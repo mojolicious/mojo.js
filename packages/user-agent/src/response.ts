@@ -1,15 +1,15 @@
-import type {UserAgentResponseOptions, WebResponse} from './types.js';
+import type {ResponseOptions, WebResponse} from './types.js';
 import type {JSONValue} from '@mojojs/util';
 import {UserAgentHeaders} from './headers.js';
 import DOM from '@mojojs/dom';
 
-export class UserAgentResponse {
+export class BrowserResponse {
   body: ReadableStream<Uint8Array> | null;
   headers: UserAgentHeaders;
   statusCode: number;
   statusMessage: string;
 
-  constructor(options: UserAgentResponseOptions) {
+  constructor(options: ResponseOptions) {
     this.body = options.body;
     this.headers = options.headers;
     this.statusCode = options.statusCode;
@@ -36,9 +36,9 @@ export class UserAgentResponse {
     return result;
   }
 
-  static fromWeb(res: WebResponse): UserAgentResponse {
+  static fromWeb(res: WebResponse): BrowserResponse {
     const headers = UserAgentHeaders.fromWeb(res.headers);
-    return new UserAgentResponse({body: res.body, headers, statusCode: res.status, statusMessage: res.statusText});
+    return new BrowserResponse({body: res.body, headers, statusCode: res.status, statusMessage: res.statusText});
   }
 
   get(name: string): string | null {
