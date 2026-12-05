@@ -17,6 +17,9 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+      # Node 22 ships npm 10, which disagrees with npm 11 about package-lock.json
+      - name: Use npm 11
+        run: npm install -g npm@11
       - name: npm ci
         run: npm ci
       - name: npm run check:package
