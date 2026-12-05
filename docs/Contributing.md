@@ -14,9 +14,9 @@ already been reported by someone else and you can just add a comment confirming 
 
 If it hasn't been reported yet, try to prepare a test case demonstrating the bug, you are not expected to fix it
 yourself, but you'll have to make sure the developers can replicate your problem. Sending in your whole application
-generally does more harm than good, the `test` directory of this distribution has many good examples for how to do it
-right. Writing a test is usually the hardest part of fixing a bug, so the better your test case the faster it can be
-fixed. ;)
+generally does more harm than good, the `packages/*/test` directories of this repository have many good examples for how
+to do it right. Writing a test is usually the hardest part of fixing a bug, so the better your test case the faster it
+can be fixed. ;)
 
 And don't forget to add a descriptive title and text, when you create a new issue. If your issue does not contain
 enough information or is unintelligible, it might get closed pretty quickly. But don't be disheartened, if there's new

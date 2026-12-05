@@ -4,8 +4,8 @@
   </a>
 </p>
 
-[![](https://github.com/mojolicious/dom.js/workflows/test/badge.svg)](https://github.com/mojolicious/dom.js/actions)
-[![Coverage Status](https://coveralls.io/repos/github/mojolicious/dom.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/dom.js?branch=main)
+[![](https://github.com/mojolicious/mojo.js/workflows/test/badge.svg)](https://github.com/mojolicious/mojo.js/actions)
+[![Coverage Status](https://coveralls.io/repos/github/mojolicious/mojo.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/mojo.js?branch=main)
 [![npm](https://img.shields.io/npm/v/@mojojs/dom.svg)](https://www.npmjs.com/package/@mojojs/dom)
 
 A fast and very small HTML/XML DOM parser with CSS selectors for Node.js and browsers. Written in TypeScript.
@@ -276,7 +276,7 @@ const text = dom.currentNode.parentNode.childNodes
 
 Additional input formats, such as fully spec compliant HTML5 documents can be supported with custom parsers. There is
 a [parse5](https://www.npmjs.com/package/parse5) based
-[example included in this distribution](https://github.com/mojolicious/dom.js/blob/main/test/support/parse5.js) that we
+[example included in this distribution](https://github.com/mojolicious/mojo.js/blob/main/packages/dom/test/support/parse5.js) that we
 use for testing.
 
 ```js

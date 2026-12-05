@@ -4,8 +4,8 @@
   </a>
 </p>
 
-[![](https://github.com/mojolicious/util.js/workflows/test/badge.svg)](https://github.com/mojolicious/util.js/actions)
-[![Coverage Status](https://coveralls.io/repos/github/mojolicious/util.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/util.js?branch=main)
+[![](https://github.com/mojolicious/mojo.js/workflows/test/badge.svg)](https://github.com/mojolicious/mojo.js/actions)
+[![Coverage Status](https://coveralls.io/repos/github/mojolicious/mojo.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/mojo.js?branch=main)
 [![npm](https://img.shields.io/npm/v/@mojojs/util.svg)](https://www.npmjs.com/package/@mojojs/util)
 
 Just a bunch of utility functions and classes shared by [mojo.js](https://mojojs.org) packages.

@@ -4,8 +4,8 @@
   </a>
 </p>
 
-[![](https://github.com/mojolicious/user-agent.js/workflows/test/badge.svg)](https://github.com/mojolicious/user-agent.js/actions)
-[![Coverage Status](https://coveralls.io/repos/github/mojolicious/user-agent.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/user-agent.js?branch=main)
+[![](https://github.com/mojolicious/mojo.js/workflows/test/badge.svg)](https://github.com/mojolicious/mojo.js/actions)
+[![Coverage Status](https://coveralls.io/repos/github/mojolicious/mojo.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/mojo.js?branch=main)
 [![npm](https://img.shields.io/npm/v/@mojojs/user-agent.svg)](https://www.npmjs.com/package/@mojojs/user-agent)
 
 A powerful user-agent for Node.js and browsers. Written in TypeScript.

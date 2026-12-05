@@ -115,3 +115,32 @@ const inlineTemplate = `
 ## Want to know more?
 
 Take a look at our excellent [documentation](https://mojojs.org/docs/)!
+
+## Packages
+
+This repository contains all packages that make up mojo.js, they are released together with the same version.
+
+| Package | Description |
+| ------- | ----------- |
+| [@mojojs/core](packages/core) | The web framework |
+| [@mojojs/user-agent](packages/user-agent) | HTTP and WebSocket user-agent for Node.js and browsers |
+| [@mojojs/dom](packages/dom) | HTML/XML DOM parser with CSS selectors |
+| [@mojojs/template](packages/template) | Embedded JavaScript templates |
+| [@mojojs/path](packages/path) | Container class for file system paths |
+| [@mojojs/util](packages/util) | Utility functions shared by all packages |
+| [@mojojs/create-full-app](packages/create-full-app) | `npm create @mojojs/full-app` |
+| [@mojojs/create-lite-app](packages/create-lite-app) | `npm create @mojojs/lite-app` |
+| [@mojojs/create-plugin](packages/create-plugin) | `npm create @mojojs/plugin` |
+
+## Development
+
+```
+npm ci                       # install dependencies for all packages
+npm test                     # build and test everything (or: npm test -w packages/dom, after npm run build)
+npm run check                # type checks and package standard
+npm run lint                 # eslint and prettier
+npm run check:package        # install the packed packages into an empty project and use them
+```
+
+To make a release, run `npm run bump -- X.Y.Z`, add a `CHANGELOG.md` entry, commit, then push the tag `vX.Y.Z`. GitHub
+Actions will publish all packages to npm.
