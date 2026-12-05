@@ -87,9 +87,8 @@ export class Static {
     if (etag !== undefined && ifNoneMatch !== null) {
       // Weak comparison, because proxies like nginx turn ETags into weak ones when compressing responses
       const etags = ifNoneMatch.split(/\s*,\s*/).map(value => value.replace(/^W\//, '').replaceAll('"', ''));
-      for (const match of etags) {
-        if (match === etag || match === '*') return true;
-      }
+      // If-Modified-Since must be ignored when If-None-Match is present
+      return etags.some(match => match === etag || match === '*');
     }
 
     // If-Modified-Since

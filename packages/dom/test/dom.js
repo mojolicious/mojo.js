@@ -2761,5 +2761,35 @@ t.test('DOM', t => {
     t.end();
   });
 
+  t.test('Deeply nested elements', t => {
+    const dom = new DOM('<div>'.repeat(1000) + 'test');
+    t.equal(dom.find('div').length, 1000);
+    t.equal(dom.at('div').children().length, 1);
+    t.equal(dom.find('div > div').length, 999);
+    t.ok(dom.find('div:empty').length > 1, 'elements beyond the limit become siblings');
+    t.equal(dom.text(), '');
+    t.equal(dom.at('div').text({recursive: true}), 'test');
+
+    const xml = new DOM('<a>'.repeat(600), {xml: true});
+    t.equal(xml.find('a').length, 600);
+
+    t.end();
+  });
+
+  t.test('Unclosed constructs', t => {
+    t.equal(new DOM('<!--'.repeat(3) + 'test').toString(), '&lt;!--&lt;!--&lt;!--test');
+    t.equal(new DOM('<!-- a --><!--<!-- b -->').toString(), '<!-- a --><!--<!-- b -->');
+    t.equal(new DOM('<![CDATA[x<![cdata[y').toString(), '&lt;![CDATA[x&lt;![cdata[y');
+    t.equal(new DOM('<?a<?b').toString(), '&lt;?a&lt;?b');
+    t.equal(new DOM('<title>a<title>b').at('title').text(), 'a');
+    t.equal(new DOM('<title>a</title><title>b').find('title').length, 2);
+
+    const start = Date.now();
+    new DOM('<!--<![CDATA[<?<title>'.repeat(20000));
+    t.ok(Date.now() - start < 2000, 'linear time');
+
+    t.end();
+  });
+
   t.end();
 });

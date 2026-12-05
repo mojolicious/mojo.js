@@ -205,6 +205,32 @@ t.test('CGI', async t => {
     t.equal((await res.form()).get('hello'), 'world');
   });
 
+  await t.test('Basic authentication edge cases', async t => {
+    const auth = value =>
+      CGI.envToRequest({HTTP_AUTHORIZATION: value, HTTP_HOST: 'localhost'}, Stream.Readable.from([])).userinfo;
+    t.equal(auth('basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=='), 'Aladdin:open sesame');
+    t.equal(auth('BASIC  QWxhZGRpbjpvcGVuIHNlc2FtZQ=='), 'Aladdin:open sesame');
+    t.equal(auth('Foo Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=='), null);
+    t.equal(auth('Bearer QWxhZGRpbjpvcGVuIHNlc2FtZQ=='), null);
+  });
+
+  await t.test('Multipart part limit', async t => {
+    const multipart = count => {
+      let body = '';
+      for (let i = 0; i < count; i++) body += `--x\r\nContent-Disposition: form-data; name="f${i}"\r\n\r\n${i}\r\n`;
+      return CGI.envToRequest(
+        {CONTENT_TYPE: 'multipart/form-data; boundary=x', HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
+        Stream.Readable.from([body + '--x--\r\n'])
+      );
+    };
+    const form = await multipart(1100).form();
+    t.equal(form.get('f999'), '999');
+    t.equal(form.get('f1000'), null);
+
+    const form2 = await multipart(1100).form({limits: {parts: 2000}});
+    t.equal(form2.get('f1099'), '1099');
+  });
+
   t.test('Parse Apache 2.2.11 CGI environment variables (HTTPS=ON)', t => {
     const res = CGI.envToRequest(
       {

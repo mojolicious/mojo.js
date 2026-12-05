@@ -189,6 +189,10 @@ t.test('Static app', async t => {
     (await ua.getOk('/static/hello.txt', {headers: {'If-None-Match': `"whatever",${etag}`}})).statusIs(304).bodyIs('');
     (await ua.getOk('/static/hello.txt', {headers: {'If-None-Match': '*'}})).statusIs(304).bodyIs('');
     (await ua.getOk('/static/hello.txt', {headers: {'If-None-Match': '"whatever"'}})).statusIs(200);
+    const future = new Date(Date.now() + 86400000).toUTCString();
+    (await ua.getOk('/static/hello.txt', {headers: {'If-None-Match': '"whatever"', 'If-Modified-Since': future}}))
+      .statusIs(200)
+      .bodyLike(/Hello World!/);
     (await ua.getOk('/static/hello.txt', {headers: {'If-None-Match': `"whatever", ${etag}, "abcdef123345"`}}))
       .statusIs(304)
       .bodyIs('');

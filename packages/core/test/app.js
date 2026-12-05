@@ -346,6 +346,12 @@ t.test('App', async t => {
   // GET /gzip
   app.get('/gzip', ctx => ctx.render({text: 'a'.repeat(2048)}));
 
+  // GET /gzip/encoded
+  app.get('/gzip/encoded', ctx => {
+    ctx.res.set('Content-Encoding', 'br');
+    return ctx.render({text: 'a'.repeat(2048)});
+  });
+
   // GET /read-twice (body consumed twice)
   app.post('/read-twice', async ctx => {
     ctx.log.debug(await ctx.req.text());
@@ -743,6 +749,10 @@ t.test('App', async t => {
       .statusIs(200)
       .jsonIs({accepts: ['json']});
 
+    (await ua.getOk('/accepts', {headers: {Accept: 'application/json;q=0, text/html'}, json: null}))
+      .statusIs(200)
+      .jsonIs({accepts: ['html']});
+
     (await ua.getOk('/accepts', {json: null})).statusIs(200).jsonIs({accepts: null});
     (await ua.getOk('/accepts', {headers: {Accept: 'application/json, text/html;Q=1.5'}, json: ['png']}))
       .statusIs(200)
@@ -970,6 +980,22 @@ t.test('App', async t => {
       .headerIs('Content-Length', '2048')
       .headerIsnt('Content-Encoding', 'gzip')
       .headerIs('Vary', 'Accept-Encoding')
+      .bodyIs('a'.repeat(2048));
+
+    (await ua.getOk('/gzip', {headers: {'Accept-Encoding': 'br, gzip;q=0'}}))
+      .statusIs(200)
+      .headerIs('Content-Length', '2048')
+      .headerIsnt('Content-Encoding', 'gzip')
+      .bodyIs('a'.repeat(2048));
+
+    (await ua.getOk('/gzip/encoded'))
+      .statusIs(200)
+      .headerIs('Content-Encoding', 'br')
+      .headerIs('Content-Length', '2048');
+
+    (await ua.getOk('/gzip', {headers: {'Accept-Encoding': 'br, GZIP;q=0.5'}}))
+      .statusIs(200)
+      .headerIs('Content-Encoding', 'gzip')
       .bodyIs('a'.repeat(2048));
   });
 

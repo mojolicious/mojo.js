@@ -168,10 +168,14 @@ export class Renderer {
     if (res.isSent) return false;
 
     let {output} = result;
-    if (this.autoCompress === true && Buffer.byteLength(output) >= this.minCompressSize) {
+    if (
+      this.autoCompress === true &&
+      res.headers.get('Content-Encoding') === null &&
+      Buffer.byteLength(output) >= this.minCompressSize
+    ) {
       res.append('Vary', 'Accept-Encoding');
       const accept = ctx.req.get('accept-encoding');
-      if (accept !== null && /gzip/i.test(accept)) {
+      if (accept !== null && acceptsGzip(accept)) {
         res.set('Content-Encoding', 'gzip');
         output = await gzipPromise(output);
       }
@@ -221,4 +225,13 @@ export class Renderer {
     options.viewPath = view.path;
     return {output: await engine.render(ctx, options), format: view.format};
   }
+}
+
+// Entries with "q=0" are not acceptable
+function acceptsGzip(accept: string): boolean {
+  for (const entry of accept.split(',')) {
+    const match = entry.match(/^\s*gzip\s*(?:;\s*q\s*=\s*(\d+(?:\.\d+)?))?\s*$/i);
+    if (match !== null) return parseFloat(match[1] ?? '1') > 0;
+  }
+  return false;
 }

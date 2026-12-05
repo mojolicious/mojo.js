@@ -13,6 +13,20 @@ All packages in this repository are released together with the same version and 
 
   * Fixed `@mojojs/dom` to decode all HTML character references, including hexadecimal, decimal and named references
     like `&#x27;`, `&#65;` and `&nbsp;`, like Mojo::DOM does. (#212)
+  * Fixed a security issue in `@mojojs/dom` where deeply nested markup could make the HTML/XML parser block the event
+    loop for a very long time. Elements are now limited to 512 levels of nesting, deeper ones are added as siblings,
+    like in browsers.
+  * Fixed a bug in `@mojojs/dom` where many unclosed comments, CDATA sections, processing instructions or RCDATA
+    elements could make parsing extremely slow.
+  * Fixed a security issue where multipart requests with many tiny parts could use large amounts of memory. The number
+    of parts is now limited to 1000 by default.
+  * Fixed a bug in the static file server where `If-Modified-Since` was not ignored when `If-None-Match` was present.
+  * Fixed a bug where the `Basic` authentication scheme was case-sensitive and matched anywhere in the `Authorization`
+    header.
+  * Fixed a bug where `q=0` values in `Accept` and `Accept-Encoding` headers were treated as acceptable.
+  * Fixed a bug where responses that already had a `Content-Encoding` header were compressed a second time.
+  * Fixed a bug where routes added, removed or renamed after the first lookup were not found by `urlFor`.
+  * Fixed unknown route conditions failing with an unhelpful `TypeError`, they now fail with a clear error message.
 
 ## v5.0.0 (2026-12-05)
 

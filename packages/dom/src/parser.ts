@@ -40,6 +40,9 @@ const TAG_END_RE = new RegExp(`\\s*(/)?\\s*>`, 'ys');
 const TAG_START_RE = new RegExp(`<(?:(\\/)\\s*)?(${NAME_RE.source})`, 'ysu');
 const RUNAWAY_RE = new RegExp(`<`, 'y');
 
+// Deeper elements are added as siblings (like in browsers), so deeply nested markup cannot make parsing quadratic
+const MAX_DEPTH = 512;
+
 const SCRIPT_NO_LT_RE = new RegExp(`[^<]*`, 'ys');
 const SCRIPT_NO_LT_OR_DASH_RE = new RegExp(`[^<\\-]*`, 'ys');
 const SCRIPT_CLOSE_RE = new RegExp(`</script(?=[\\s/>])[^>]*>?`, 'ysi');
@@ -55,6 +58,20 @@ function firstGreaterThan(sticky: {offset: number}, start: number, match: RegExp
   if (index < 0) return value;
   sticky.offset = start + match[0].indexOf('>') + 1;
   return value.slice(0, index);
+}
+
+// Once a construct has no end, there is none after any later start either
+function unclosedMatch(
+  sticky: {offset: number; value: string},
+  re: RegExp,
+  start: string,
+  unclosed: Set<string>
+): RegExpMatchArray | null {
+  const {offset, value} = sticky;
+  if (value.slice(offset, offset + start.length).toUpperCase() !== start || unclosed.has(start) === true) return null;
+  const match = stickyMatch(sticky, re);
+  if (match === null) unclosed.add(start);
+  return match;
 }
 
 function scriptContent(sticky: {offset: number; value: string}): {content: string; foundEnd: boolean} {
@@ -112,6 +129,10 @@ export class Parser {
     const doc = new FragmentNode();
     let current: Parent = doc;
 
+    // Constructs without end are remembered, so they cannot make parsing quadratic
+    const unclosed = new Set<string>();
+    const depth = new WeakMap<Parent, number>();
+
     const sticky = {offset: 0, value: text};
     const textLength = text.length;
     while (textLength > sticky.offset) {
@@ -133,14 +154,14 @@ export class Parser {
       }
 
       // Comment
-      const commentMatch = stickyMatch(sticky, COMMENT_RE);
+      const commentMatch = unclosedMatch(sticky, COMMENT_RE, '<!--', unclosed);
       if (commentMatch !== null) {
         current.appendChild(new CommentNode(commentMatch[1]));
         continue;
       }
 
       // CDATA
-      const cdataMatch = stickyMatch(sticky, CDATA_RE);
+      const cdataMatch = unclosedMatch(sticky, CDATA_RE, '<![CDATA[', unclosed);
       if (cdataMatch !== null) {
         const foreign = xml === true || this._foreign(current);
         current.appendChild(
@@ -150,7 +171,7 @@ export class Parser {
       }
 
       // Processing instruction
-      const piMatch = stickyMatch(sticky, PI_RE);
+      const piMatch = unclosedMatch(sticky, PI_RE, '<?', unclosed);
       if (piMatch !== null) {
         current.appendChild(new PINode(xml === true ? piMatch[1] : firstGreaterThan(sticky, before, piMatch)));
         continue;
@@ -179,7 +200,11 @@ export class Parser {
           if (startMatch[1] === undefined) {
             // "image" is an alias for "img"
             if (xml === false && tag === 'image') tag = 'img';
+
+            // Elements nested too deeply become siblings
+            if ((depth.get(current) ?? 0) >= MAX_DEPTH && current.parentNode !== null) current = current.parentNode;
             current = this._start(current, xml, tag, attrs);
+            if (current.parentNode !== null) depth.set(current, (depth.get(current.parentNode) ?? 0) + 1);
 
             // Element without end tag (self-closing)
             const isSelfClosing =
@@ -199,8 +224,12 @@ export class Parser {
               continue;
             }
 
+            if (unclosed.has(tag) === true) continue;
             const rawMatch = stickyMatch(sticky, new RegExp(`(.*?)</${escapeRegExp(tag)}(?=[\\s/>])[^>]*>?`, 'ysi'));
-            if (rawMatch === null) continue;
+            if (rawMatch === null) {
+              unclosed.add(tag);
+              continue;
+            }
             const text = RCDATA.has(tag) === true ? htmlUnescape(rawMatch[1]) : new SafeString(rawMatch[1]);
             current.appendChild(new TextNode(text));
             current = this._end(current, xml, tag);

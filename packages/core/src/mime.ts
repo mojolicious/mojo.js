@@ -33,7 +33,8 @@ export class Mime {
     for (const accept of accepts.split(/\s*,\s*/)) {
       const match = accept.match(/^\s*([^,; ]+)(?:\s*;\s*q\s*=\s*(\d+(?:\.\d+)?))?\s*$/i);
       if (match === null) continue;
-      types[match[1].toLowerCase()] = parseFloat(match[2] ?? 1);
+      const quality = parseFloat(match[2] ?? '1');
+      if (quality > 0) types[match[1].toLowerCase()] = quality;
     }
 
     const exts: string[] = [];

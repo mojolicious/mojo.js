@@ -150,7 +150,7 @@ export class ServerRequest extends Body {
       this._userinfo = null;
       const auth = this.get('Authorization');
       if (auth !== null) {
-        const match = auth.match(/Basic (.+)$/);
+        const match = auth.match(/^\s*Basic\s+(.+)$/i);
         if (match !== null) this._userinfo = Buffer.from(match[1], 'base64').toString();
       }
     }

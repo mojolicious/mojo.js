@@ -206,7 +206,9 @@ export class Body {
     const type = this.get('Content-Type') ?? '';
     const params = this._params;
 
-    const bb = busboy({headers: {'content-type': type, ...this.headers.toObject()}, ...options});
+    // Many tiny parts could use large amounts of memory
+    const limits = {parts: 1000, ...options?.limits};
+    const bb = busboy({headers: {'content-type': type, ...this.headers.toObject()}, ...options, limits});
     bb.on('field', (fieldname, val) => params.append(fieldname, val));
     bb.on('end', () => ac.abort()).on('close', () => ac.abort());
     const files = on(bb, 'file', {signal: ac.signal}) as FormIterator;

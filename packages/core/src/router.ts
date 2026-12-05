@@ -219,7 +219,9 @@ export class Router extends Route {
       if (root === undefined) return false;
       const conditions = root.conditions;
       for (const value of route.requirements) {
-        if (spec.ctx === undefined || (await conditions[value.condition](spec.ctx, value.requirement)) === false) {
+        const condition = conditions[value.condition];
+        if (condition === undefined) throw new Error(`Unknown condition "${value.condition}"`);
+        if (spec.ctx === undefined || (await condition(spec.ctx, value.requirement)) === false) {
           return false;
         }
       }
