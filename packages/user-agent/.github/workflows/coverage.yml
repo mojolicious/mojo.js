@@ -1,0 +1,20 @@
+name: coverage
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  coveralls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: npm install
+        run: npm i
+      - name: Install playwright browsers
+        run: npx playwright install --with-deps
+      - name: npm run coverage:ci
+        run: npm run coverage:ci
+      - name: coveralls
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
