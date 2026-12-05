@@ -11,7 +11,7 @@
 Just a bunch of utility functions and classes shared by [mojo.js](https://mojojs.org) packages.
 
 ```js
-import {SafeString, escapeRegExp, xmlEscape, xmlUnescape} from '@mojojs/util';
+import {SafeString, escapeRegExp, htmlUnescape, xmlEscape, xmlUnescape} from '@mojojs/util';
 
 // "te\*s\?t"
 const str = escapeRegExp('te*s?t');
@@ -24,6 +24,9 @@ const str = xmlEscape(new SafeString('<p>'));
 
 // "<p>"
 const str = xmlUnescape('&lt;p&gt;&apos;');
+
+// "<p>'©"
+const str = htmlUnescape('&lt;p&gt;&#x27;&copy;');
 ```
 
 ## Installation

@@ -1,4 +1,6 @@
 /// <reference types="node" preserve="true" />
+import {ENTITIES} from './entities.ts';
+
 // Plain JSON
 export type JSONValue = string | number | boolean | null | JSONValue[] | {[key: string]: JSONValue};
 export type JSONObject = {[key: string]: JSONValue};
@@ -31,6 +33,40 @@ const XML_UNESCAPE: Record<string, string> = {
   quot: '"',
   apos: "'",
   '#39': "'"
+};
+
+// HTML character references
+const ENTITY_RE = /&(?:#([0-9]{1,7}|[xX][0-9a-fA-F]{1,6});|([A-Za-z0-9]+[;=]?))/g;
+
+// Numeric character references to C1 controls are remapped through windows-1252 (WHATWG HTML)
+const C1: Record<number, number> = {
+  0x80: 0x20ac,
+  0x82: 0x201a,
+  0x83: 0x0192,
+  0x84: 0x201e,
+  0x85: 0x2026,
+  0x86: 0x2020,
+  0x87: 0x2021,
+  0x88: 0x02c6,
+  0x89: 0x2030,
+  0x8a: 0x0160,
+  0x8b: 0x2039,
+  0x8c: 0x0152,
+  0x8e: 0x017d,
+  0x91: 0x2018,
+  0x92: 0x2019,
+  0x93: 0x201c,
+  0x94: 0x201d,
+  0x95: 0x2022,
+  0x96: 0x2013,
+  0x97: 0x2014,
+  0x98: 0x02dc,
+  0x99: 0x2122,
+  0x9a: 0x0161,
+  0x9b: 0x203a,
+  0x9c: 0x0153,
+  0x9e: 0x017e,
+  0x9f: 0x0178
 };
 
 const NAME_RE = new RegExp('[;\\s]*([^=;, ]+)\\s*', 'ys');
@@ -201,6 +237,38 @@ export function headerQuote(value: string): string {
 export function headerUnquote(value: string): string {
   if (value.startsWith('"') !== true || value.endsWith('"') !== true) return value;
   return value.slice(1, -1).replaceAll('\\\\', '\\').replaceAll('\\"', '"');
+}
+
+/**
+ * HTML unescape string, with special rules for attribute values from the HTML Living Standard.
+ */
+export function htmlAttrUnescape(value: string): string {
+  return value.replace(ENTITY_RE, (match, point, name) => htmlEntity(point, name, true));
+}
+
+/**
+ * HTML unescape string.
+ */
+export function htmlUnescape(value: string): string {
+  return value.replace(ENTITY_RE, (match, point, name) => htmlEntity(point, name, false));
+}
+
+function htmlEntity(point: string | undefined, name: string, attr: boolean): string {
+  // Code point
+  if (point !== undefined) {
+    const cp = point[0] === 'x' || point[0] === 'X' ? parseInt(point.slice(1), 16) : parseInt(point, 10);
+    if (cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) return '\u{FFFD}';
+    return String.fromCodePoint(C1[cp] ?? cp);
+  }
+
+  // Named character reference (longest match, legacy references without ";" are restricted in attribute values)
+  for (let end = name.length; end > 0; end--) {
+    const prefix = name.slice(0, end);
+    if (Object.hasOwn(ENTITIES, prefix) !== true) continue;
+    if (attr === true && prefix.endsWith(';') !== true && /[A-Za-z0-9=]/.test(name.charAt(end)) === true) continue;
+    return ENTITIES[prefix] + name.slice(end);
+  }
+  return `&${name}`;
 }
 
 /**

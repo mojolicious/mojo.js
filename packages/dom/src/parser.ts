@@ -20,7 +20,7 @@ import {ElementNode} from './nodes/element.ts';
 import {FragmentNode} from './nodes/fragment.ts';
 import {PINode} from './nodes/pi.ts';
 import {TextNode} from './nodes/text.ts';
-import {SafeString, escapeRegExp, stickyMatch, xmlUnescape} from '@mojojs/util';
+import {SafeString, escapeRegExp, htmlAttrUnescape, htmlUnescape, stickyMatch} from '@mojojs/util';
 
 const NAME_RE = new RegExp(`[${NAME_START_CHAR}][${NAME_CHAR}]*`, 'u');
 
@@ -120,7 +120,7 @@ export class Parser {
       // Text
       const textMatch = stickyMatch(sticky, TEXT_RE);
       if (textMatch !== null) {
-        current.insertText(xmlUnescape(textMatch[1]));
+        current.insertText(htmlUnescape(textMatch[1]));
         continue;
       }
 
@@ -167,7 +167,7 @@ export class Parser {
           const attrMatch = stickyMatch(sticky, TAG_ATTR_RE);
           if (attrMatch === null) break;
           const name = xml === true ? attrMatch[1] : attrMatch[1].toLowerCase();
-          attrs[name] = xmlUnescape(attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '');
+          attrs[name] = htmlAttrUnescape(attrMatch[2] ?? attrMatch[3] ?? attrMatch[4] ?? '');
         }
 
         let close = false;
@@ -201,7 +201,7 @@ export class Parser {
 
             const rawMatch = stickyMatch(sticky, new RegExp(`(.*?)</${escapeRegExp(tag)}(?=[\\s/>])[^>]*>?`, 'ysi'));
             if (rawMatch === null) continue;
-            const text = RCDATA.has(tag) === true ? xmlUnescape(rawMatch[1]) : new SafeString(rawMatch[1]);
+            const text = RCDATA.has(tag) === true ? htmlUnescape(rawMatch[1]) : new SafeString(rawMatch[1]);
             current.appendChild(new TextNode(text));
             current = this._end(current, xml, tag);
           }

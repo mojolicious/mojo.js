@@ -3,6 +3,17 @@
 All packages in this repository are released together with the same version and strictly follow
 [Semantic Versioning](https://semver.org). Changelogs for earlier versions can be found in `packages/*/CHANGELOG.md`.
 
+## v5.1.0 (unreleased)
+
+### Features
+
+  * Added `htmlUnescape` and `htmlAttrUnescape` functions to `@mojojs/util`.
+
+### Bug Fixes
+
+  * Fixed `@mojojs/dom` to decode all HTML character references, including hexadecimal, decimal and named references
+    like `&#x27;`, `&#65;` and `&nbsp;`, like Mojo::DOM does. (#212)
+
 ## v5.0.0 (2026-12-05)
 
 ### Breaking Changes

@@ -2732,5 +2732,34 @@ t.test('DOM', t => {
     t.end();
   });
 
+  t.test('Character references', t => {
+    const dom = new DOM('<div><p>Alex</p></div>');
+    dom.at('div').replace('&#x27;hi');
+    t.equal(dom.toString(), '&#39;hi');
+
+    const dom2 = new DOM('<div><p>Alex</p></div>');
+    dom2.at('div').replaceContent('&#x27;hi');
+    t.equal(dom2.toString(), '<div>&#39;hi</div>');
+
+    const dom3 = new DOM('<p>&#65;&nbsp;&copy;&acE;&#x80;&#0;</p>');
+    t.equal(dom3.at('p').text(), 'A ©∾̳€�');
+    t.equal(dom3.toString(), '<p>A ©∾̳€�</p>');
+
+    const dom4 = new DOM('<a href="/?f&lt=bar&amp;x=&#x27;&copy" title="&ltr&gt;">test</a>');
+    t.equal(dom4.at('a').attr.href, "/?f&lt=bar&x='©");
+    t.equal(dom4.at('a').attr.title, '&ltr>');
+
+    const dom5 = new DOM('<title>&#x3C;/title&#x3E;&#x3c;img&#x3e;</title><textarea>&#60;/textarea&#62;</textarea>');
+    t.equal(dom5.at('title').text(), '</title><img>');
+    t.equal(dom5.at('textarea').text(), '</textarea>');
+    t.equal(dom5.toString(), '<title>&lt;/title&gt;&lt;img&gt;</title><textarea>&lt;/textarea&gt;</textarea>');
+
+    const dom6 = new DOM('<foo bar="&#x27;">&nbsp;&#x41;</foo>', {xml: true});
+    t.equal(dom6.at('foo').attr.bar, "'");
+    t.equal(dom6.at('foo').text(), ' A');
+
+    t.end();
+  });
+
   t.end();
 });

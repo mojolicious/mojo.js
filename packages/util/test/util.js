@@ -9,6 +9,8 @@ import {
   headerParams,
   headerQuote,
   headerUnquote,
+  htmlAttrUnescape,
+  htmlUnescape,
   jsonPointer,
   SafeString,
   stickyMatch,
@@ -239,6 +241,70 @@ t.test('Util', async t => {
     t.same(xmlUnescape('привет&lt;foo&gt;'), 'привет<foo>');
     t.same(xmlUnescape('la&lt;f&gt;\nbar&quot;baz&quot;&#39;yada\n&#39;&amp;lt;la'), 'la<f>\nbar"baz"\'yada\n\'&lt;la');
     t.same(xmlUnescape('&lt;p&gt;&apos;'), "<p>'");
+    t.end();
+  });
+
+  t.test('htmlUnescape', t => {
+    t.same(htmlUnescape('&#x3c;foo&#x3E;bar&lt;baz&gt;&#x0026;&#34;'), '<foo>bar<baz>&"');
+    t.same(htmlUnescape('foo&lt;baz&gt;&#x26;&#34;&OElig;&Foo;'), 'foo<baz>&"Œ&Foo;');
+    t.same(htmlUnescape('&#X27;hi'), "'hi");
+    t.same(htmlUnescape('foobar&apos;&lt;baz&gt;&#x26;&#34;'), 'foobar\'<baz>&"');
+    t.same(htmlUnescape('foobar'), 'foobar');
+    t.same(htmlUnescape('&constructor;&toString'), '&constructor;&toString');
+    t.end();
+  });
+
+  t.test('htmlUnescape (special entities)', t => {
+    t.same(htmlUnescape('foo &#x2603; &CounterClockwiseContourIntegral; bar &sup1baz'), 'foo ☃ ∳ bar ¹baz');
+    t.same(htmlUnescape('&acE;'), '∾̳');
+    t.end();
+  });
+
+  t.test('htmlUnescape (invalid code points)', t => {
+    t.same(htmlUnescape('&#0;'), '�');
+    t.same(htmlUnescape('&#x0;'), '�');
+    t.same(htmlUnescape('&#xD800;'), '�');
+    t.same(htmlUnescape('&#xDBFF;'), '�');
+    t.same(htmlUnescape('&#xDC00;'), '�');
+    t.same(htmlUnescape('&#xDFFF;'), '�');
+    t.same(htmlUnescape('&#55296;'), '�');
+    t.same(htmlUnescape('&#1114112;'), '�');
+    t.same(htmlUnescape('&#9999999;'), '�');
+    t.same(htmlUnescape('&#xD83D;&#xDE00;'), '��');
+    t.same(htmlUnescape('&#xD7FF;'), '퟿');
+    t.same(htmlUnescape('&#xE000;'), '');
+    t.same(htmlUnescape('&#x10FFFF;'), '\u{10FFFF}');
+    t.same(htmlUnescape('&#xFFFE;'), '￾');
+    t.end();
+  });
+
+  t.test('htmlUnescape (windows-1252 remap)', t => {
+    t.same(htmlUnescape('&#x80;'), '€');
+    t.same(htmlUnescape('&#128;'), '€');
+    t.same(htmlUnescape('&#0128;'), '€');
+    t.same(htmlUnescape('&#x93;'), '“');
+    t.same(htmlUnescape('&#x99;'), '™');
+    t.same(htmlUnescape('&#x9F;'), 'Ÿ');
+    t.same(htmlUnescape('&#x81;'), '\u0081');
+    t.same(htmlUnescape('&#x9D;'), '\u009D');
+    t.same(htmlUnescape('&#x7F;'), '\u007F');
+    t.same(htmlUnescape('&#xA0;'), ' ');
+    t.end();
+  });
+
+  t.test('htmlUnescape (relaxed)', t => {
+    t.same(htmlUnescape('&0&Ltf&amp&0oo&nbspba;&ltr'), '&0&Ltf&&0oo ba;<r');
+    t.same(htmlUnescape('&#০৩৯;&#x০৩৯;'), '&#০৩৯;&#x০৩৯;');
+    t.end();
+  });
+
+  t.test('htmlAttrUnescape', t => {
+    t.same(htmlAttrUnescape('/?foo&lt=bar'), '/?foo&lt=bar');
+    t.same(htmlAttrUnescape('/?f&ltoo=bar'), '/?f&ltoo=bar');
+    t.same(htmlAttrUnescape('/?f&lt-oo=bar'), '/?f<-oo=bar');
+    t.same(htmlAttrUnescape('/?foo=&lt'), '/?foo=<');
+    t.same(htmlAttrUnescape('/?f&lt;oo=bar'), '/?f<oo=bar');
+    t.same(htmlAttrUnescape('&#x27;&amp;'), "'&");
     t.end();
   });
 
