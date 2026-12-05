@@ -1,5 +1,5 @@
-import type {ElementNode} from './element.ts';
 import type {Child, Parent} from '../types.ts';
+import type {ElementNode} from './element.ts';
 
 interface Siblings {
   following: ElementNode[];

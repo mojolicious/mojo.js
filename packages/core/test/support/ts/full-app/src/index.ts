@@ -1,6 +1,6 @@
+import mojo, {yamlConfigPlugin} from '../../../../../src/core.ts';
 import {Bar} from './models/bar.ts';
 import helpersPlugin from './plugins/helpers.ts';
-import mojo, {yamlConfigPlugin} from '../../../../../src/core.ts';
 declare module '../../../../../src/core.ts' {
   interface MojoModels {
     bar: Bar;

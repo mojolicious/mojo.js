@@ -1,4 +1,3 @@
-import type {UserAgentResponse} from './response.ts';
 import type {App} from '../app.ts';
 import type {
   JSONValue,
@@ -10,6 +9,7 @@ import type {
   UserAgentWebSocketOptions
 } from '../types.ts';
 import type {WebSocket} from '../websocket.ts';
+import type {UserAgentResponse} from './response.ts';
 import type {URL} from 'node:url';
 import assert from 'node:assert/strict';
 import {on} from 'node:events';

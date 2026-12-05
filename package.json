@@ -1,0 +1,59 @@
+{
+  "name": "mojo.js",
+  "private": true,
+  "description": "Monorepo for the mojo.js real-time web framework",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/util",
+    "packages/path",
+    "packages/dom",
+    "packages/template",
+    "packages/core",
+    "packages/user-agent",
+    "packages/create-full-app",
+    "packages/create-lite-app",
+    "packages/create-plugin"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "bump": "node scripts/version.js",
+    "check": "npm run build && npm run check --workspaces && node scripts/check-packages.js",
+    "check:package": "sh scripts/check-package.sh",
+    "clean": "npm run clean --workspaces",
+    "coverage": "npm run build && c8 --include \"packages/*/src/**\" npm test --workspaces",
+    "coverage:ci": "npm run build && c8 --include \"packages/*/src/**\" --reporter lcovonly npm test --workspaces",
+    "lint": "eslint",
+    "lint:fix": "eslint --fix",
+    "test": "npm run build && npm test --workspaces"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/busboy": "^1.5.0",
+    "@types/js-yaml": "^4.0.3",
+    "@types/mime-types": "^3.0.0",
+    "@types/node": "^26.0.1",
+    "@types/stack-utils": "^2.0.3",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "autocannon": "^8.0.0",
+    "c8": "^12.0.0",
+    "concurrently": "^10.0.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.3.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-import-resolver-node": "^0.4.0",
+    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-plugin-import-x": "^4.16.2",
+    "eslint-plugin-prettier": "^5.5.5",
+    "globals": "^17.6.0",
+    "parse5": "^7.0.0",
+    "playwright": "^1.64.1",
+    "prettier": "^3.8.3",
+    "tap": "^21.8.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.59.2"
+  },
+  "engines": {
+    "node": ">= 22.19"
+  }
+}

@@ -1,5 +1,7 @@
 name: test
-on: [push, pull_request, workflow_dispatch]
+on: [push, pull_request, workflow_dispatch, workflow_call]
+permissions:
+  contents: read
 jobs:
   test:
     name: Node ${{ matrix.node-version }} and ${{ matrix.os }}
@@ -15,7 +17,10 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-      - name: npm install
-        run: npm i
+          cache: npm
+      - name: npm ci
+        run: npm ci
+      - name: Install playwright browsers
+        run: npx playwright install --with-deps
       - name: npm test
-        run: npm run test
+        run: npm test

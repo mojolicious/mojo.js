@@ -1,8 +1,8 @@
 import type {Context} from '../context.ts';
 import type {CookieOptions} from '../types.ts';
 import type {Stream} from 'node:stream';
-import {stringifyCookie} from './cookie.ts';
 import {Headers} from '../headers.ts';
+import {stringifyCookie} from './cookie.ts';
 
 type SendResponse = (res: ServerResponse, body?: string | Buffer | Stream) => void;
 

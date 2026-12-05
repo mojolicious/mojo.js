@@ -1,5 +1,7 @@
 name: coverage
 on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   coveralls:
     runs-on: ubuntu-latest
@@ -8,8 +10,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: npm install
-        run: npm i
+          cache: npm
+      - name: npm ci
+        run: npm ci
+      - name: Install playwright browsers
+        run: npx playwright install --with-deps
       - name: npm run coverage:ci
         run: npm run coverage:ci
       - name: coveralls

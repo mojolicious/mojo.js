@@ -6,7 +6,13 @@ import {config, configs as tseslintConfigs} from 'typescript-eslint';
 
 export default config(
   {
-    ignores: ['lib/**', 'node_modules/**', 'docs/**', 'vendor/**', 'benchmarks/**', 'bin/**', 'examples/**']
+    ignores: [
+      'packages/*/lib/**',
+      '**/node_modules/**',
+      '**/coverage/**',
+      'docs/**',
+      'packages/core/{benchmarks,bin,examples,vendor}/**'
+    ]
   },
   js.configs.recommended,
   tseslintConfigs.recommended,
@@ -52,7 +58,7 @@ export default config(
   },
   {
     // Only resolvable once the package has been built and installed
-    files: ['test/support/package/**'],
+    files: ['packages/*/test/support/package/**'],
     rules: {
       'import-x/no-unresolved': 'off'
     }

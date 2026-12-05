@@ -1,6 +1,6 @@
 import type {FragmentNode} from './fragment.ts';
-import {ParentNode} from './parent.ts';
 import {EMPTY} from '../constants.ts';
+import {ParentNode} from './parent.ts';
 import {xmlEscape} from '@mojojs/util';
 
 /**

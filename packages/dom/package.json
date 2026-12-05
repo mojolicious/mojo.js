@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/dom",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "A fast and minimalistic HTML/XML DOM parser with CSS selectors",
   "keywords": [
     "mojojs",
@@ -14,54 +14,35 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mojolicious/dom.js.git"
+    "url": "git+https://github.com/mojolicious/mojo.js.git",
+    "directory": "packages/dom"
   },
   "bugs": {
-    "url": "https://github.com/mojolicious/dom.js/issues"
+    "url": "https://github.com/mojolicious/mojo.js/issues"
   },
   "homepage": "https://mojojs.org",
   "scripts": {
-    "build": "npx tsc -p tsconfig.json",
-    "check": "npx tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf lib",
-    "coverage": "tap build && c8 tap --disable-coverage --allow-empty-coverage test/*.js",
-    "coverage:ci": "tap build && c8 --reporter lcovonly tap --disable-coverage --allow-empty-coverage test/*.js",
-    "lint": "eslint",
-    "lint:fix": "npm run lint -- --fix",
     "prepublishOnly": "npm run clean && npm run build",
-    "publish:minor": "npm version minor && npm publish",
-    "publish:patch": "npm version patch && npm publish",
-    "test": "tap build && tap --disable-coverage --allow-empty-coverage test/*.js",
-    "check:package": "sh test/support/package/check.sh"
+    "test": "tap build && tap --disable-coverage --allow-empty-coverage test/*.js"
   },
-  "exports": "./lib/dom.js",
-  "types": "./lib/dom.d.ts",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./lib/dom.d.ts",
+      "default": "./lib/dom.js"
+    }
+  },
   "files": [
     "lib/"
   ],
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.0.1",
-    "c8": "^12.0.0",
-    "eslint": "^10.3.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-import-resolver-node": "^0.4.0",
-    "eslint-import-resolver-typescript": "^4.4.4",
-    "eslint-plugin-import-x": "^4.16.2",
-    "eslint-plugin-prettier": "^5.5.5",
-    "globals": "^17.6.0",
-    "parse5": "^7.0.0",
-    "prettier": "^3.8.3",
-    "tap": "^21.8.0",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.59.2"
-  },
   "engines": {
-    "node": ">= 22.18"
+    "node": ">= 22.19"
   },
   "dependencies": {
-    "@mojojs/util": "^1.4.0"
+    "@mojojs/util": "^5.0.0"
   },
   "tap": {
     "plugin": [
