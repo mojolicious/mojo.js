@@ -1,0 +1,47 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@mojojs/core
+    permissions:
+      # npm trusted publishing (OIDC), no token needed and provenance is added automatically
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Update npm for trusted publishing
+        run: npm install -g npm@latest
+      - name: npm ci
+        run: npm ci
+      - name: Check that the tag matches the version of every package
+        run: node scripts/check-packages.js && test "v$(node -p "require('./packages/core/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Check that there is a changelog entry
+        run: node scripts/changelog.js "${GITHUB_REF_NAME#v}"
+      - name: Publish all packages
+        run: npm publish --workspaces --access public
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create GitHub release with the changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/changelog.js "${GITHUB_REF_NAME#v}" > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
