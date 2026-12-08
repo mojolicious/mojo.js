@@ -24,6 +24,8 @@ All packages in this repository are released together with the same version and 
     of parts is now limited to 1000 by default.
   * Fixed a bug in `@mojojs/dom` where selectors like `p + p`, `p ~ p` and `:nth-child()` could make selection
     extremely slow for elements with thousands of siblings.
+  * Fixed a bug in `@mojojs/dom` where CSS selectors could be slow on documents with many elements, because collecting
+    all elements took quadratic time.
   * Fixed a bug in the static file server where `If-Modified-Since` was not ignored when `If-None-Match` was present.
     This now also applies to `isFresh` calls without an ETag.
   * Fixed a bug in the static file server where invalid `Range` headers like `bytes=-` were not ignored. Responses with

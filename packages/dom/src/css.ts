@@ -110,13 +110,15 @@ function absolutize(group: SelectorList): SelectorList {
 }
 
 function allTags(tree: Parent): ElementNode[] {
+  // Stack in reverse document order, because shift/unshift on large arrays would be quadratic
   const tags: ElementNode[] = [];
-  const queue = [...tree.childNodes];
+  const stack = [...tree.childNodes].reverse();
   let current;
-  while ((current = queue.shift()) !== undefined) {
+  while ((current = stack.pop()) !== undefined) {
     if (current.nodeType !== '#element') continue;
     tags.push(current);
-    queue.unshift(...current.childNodes);
+    const children = current.childNodes;
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
   }
   return tags;
 }
