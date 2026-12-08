@@ -54,6 +54,15 @@ interface CompoundSelector {
 type ComplexSelector = Array<Combinator | CompoundSelector>;
 type SelectorList = ComplexSelector[];
 
+interface SiblingGroup {
+  index: Map<ElementNode, number>;
+  siblings: ElementNode[];
+}
+
+// Sibling positions, collected once per parent for the duration of a selection, so selectors like "p + p" or
+// ":nth-child()" do not have to collect them again for every element (which would be quadratic)
+let siblingCache: Map<Parent, Map<string | undefined, SiblingGroup>> | null = null;
+
 const ESCAPE_RE = '\\\\[^0-9a-fA-F]|\\\\[0-9a-fA-F]{1,6}';
 const SEPARATOR_RE = new RegExp(`\\s*,\\s*`, 'y');
 const COMBINATOR_RE = new RegExp(`\\s*([>+~])\\s*`, 'y');
@@ -81,15 +90,15 @@ export class Selector {
   }
 
   all(tree: Parent): ElementNode[] {
-    return selectElements(false, tree, this._ast);
+    return withSiblingCache(() => selectElements(false, tree, this._ast));
   }
 
   first(tree: Parent): ElementNode | null {
-    return selectElements(true, tree, this._ast)[0] ?? null;
+    return withSiblingCache(() => selectElements(true, tree, this._ast))[0] ?? null;
   }
 
   matches(tree: ElementNode): boolean {
-    return matchList(this._ast, tree, tree, tree.root() as Parent);
+    return withSiblingCache(() => matchList(this._ast, tree, tree, tree.root() as Parent));
   }
 }
 
@@ -316,6 +325,17 @@ function compileSelector(selector: string, namespaces: Record<string, string>): 
   return group;
 }
 
+function earliest(nodes: Parent[]): ElementNode[] {
+  const first = new Map<Parent, [ElementNode, number]>();
+  for (const node of nodes) {
+    if (node.nodeType !== '#element' || node.parentNode === null) continue;
+    const index = position(node)[1];
+    const seen = first.get(node.parentNode);
+    if (seen === undefined || index < seen[1]) first.set(node.parentNode, [node, index]);
+  }
+  return [...first.values()].map(([node]) => node);
+}
+
 function evaluate(group: SelectorList, tree: Parent, scope: Parent, pool: Parent[]): Parent[] {
   const results: Parent[] = [];
   const seen = new Set<Parent>();
@@ -340,9 +360,11 @@ function evaluateOne(selector: ComplexSelector, tree: Parent, scope: Parent, poo
     const next = parts.shift();
     if (next === undefined || next.type !== 'compound') return [];
 
+    // The following siblings of a node include those of all later siblings, so for "~" only the earliest node of
+    // every parent needs to be expanded, otherwise "p ~ p" would be quadratic
     const seen = new Set<Parent>();
     const newCandidates: Parent[] = [];
-    for (const node of candidates) {
+    for (const node of combinator.value === '~' ? earliest(candidates) : candidates) {
       for (const candidate of stepForward(combinator.value, node)) {
         if (seen.has(candidate) === true) continue;
         seen.add(candidate);
@@ -490,28 +512,18 @@ function matchPseudoClass(simple: PseudoClass, current: ElementNode, tree: Paren
 
   // ":only-*"
   else if (name === 'only-child' || name === 'only-of-type') {
-    let nodes = current.parentNode?.childNodes.filter(node => node.nodeType === '#element') ?? [];
-    if (name === 'only-of-type') nodes = nodes.filter(el => (el as ElementNode).tagName === current.tagName);
-    if (nodes.length === 1) return true;
+    const type = name === 'only-of-type' ? current.tagName : undefined;
+    if (current.parentNode !== null && position(current, type)[0].length === 1) return true;
   }
 
   // ":nth-*"
   else if (name === 'nth-child' || name === 'nth-last-child' || name === 'nth-of-type' || name === 'nth-last-of-type') {
     const equation = simple.value;
-    let nodes = current.parentNode?.childNodes.filter(node => node.nodeType === '#element') ?? [];
 
     // ":*-of-type"
-    if (name === 'nth-of-type' || name === 'nth-last-of-type') {
-      nodes = nodes.filter(el => (el as ElementNode).tagName === current.tagName);
-    }
-
-    let index = 0;
-    for (let i = 0; i < nodes.length; i++) {
-      if (nodes[i] !== current) continue;
-      index = i;
-      break;
-    }
-    if (name === 'nth-last-child' || name === 'nth-last-of-type') index = nodes.length - index - 1;
+    const type = name === 'nth-of-type' || name === 'nth-last-of-type' ? current.tagName : undefined;
+    const [siblings, at] = position(current, type);
+    let index = name === 'nth-last-child' || name === 'nth-last-of-type' ? siblings.length - at - 1 : at;
     index++;
 
     const delta = index - equation[1];
@@ -559,6 +571,25 @@ function matchSelector(compound: CompoundSelector, current: Parent, tree: Parent
   return true;
 }
 
+function position(current: ElementNode, type?: string): [ElementNode[], number] {
+  const parent = current.parentNode;
+  if (parent === null) return [[current], 0];
+
+  let groups = siblingCache?.get(parent);
+  let group = groups?.get(type);
+  if (group === undefined) {
+    let siblings = parent.childNodes.filter(node => node.nodeType === '#element');
+    if (type !== undefined) siblings = siblings.filter(node => node.tagName === type);
+    group = {siblings, index: new Map(siblings.map((node, i) => [node, i]))};
+    if (siblingCache !== null) {
+      if (groups === undefined) siblingCache.set(parent, (groups = new Map()));
+      groups.set(type, group);
+    }
+  }
+
+  return [group.siblings, group.index.get(current) ?? 0];
+}
+
 function selectElements(one: boolean, scope: Parent, group: SelectorList): ElementNode[] {
   // Scoped selectors require the whole tree to be searched
   let tree = scope;
@@ -595,17 +626,10 @@ function stepBack(combinator: string, node: Parent, scope: Parent): Parent[] {
   }
 
   // "~" (preceding siblings) and "+" (immediately preceding)
-  const parent = node.parentNode;
-  if (parent === null) return [];
-
-  const preceding: ElementNode[] = [];
-  for (const child of parent.childNodes) {
-    if (child.nodeType !== '#element') continue;
-    if (child === node) break;
-    preceding.push(child);
-  }
-  if (combinator === '+') return preceding.length === 0 ? [] : [preceding[preceding.length - 1]];
-  return preceding;
+  if (node.nodeType !== '#element' || node.parentNode === null) return [];
+  const [siblings, index] = position(node);
+  if (combinator === '+') return index === 0 ? [] : [siblings[index - 1]];
+  return siblings.slice(0, index);
 }
 
 function stepForward(combinator: string, node: Parent): ElementNode[] {
@@ -623,16 +647,18 @@ function stepForward(combinator: string, node: Parent): ElementNode[] {
   }
 
   // "~" (following siblings) and "+" (immediately following)
-  const parent = node.parentNode;
-  if (parent === null) return [];
+  if (node.nodeType !== '#element' || node.parentNode === null) return [];
+  const [siblings, index] = position(node);
+  if (combinator === '+') return index + 1 < siblings.length ? [siblings[index + 1]] : [];
+  return siblings.slice(index + 1);
+}
 
-  const following: ElementNode[] = [];
-  let found = false;
-  for (const child of parent.childNodes) {
-    if (child.nodeType !== '#element') continue;
-    if (found === true) following.push(child);
-    if (child === node) found = true;
+function withSiblingCache<T>(fn: () => T): T {
+  if (siblingCache !== null) return fn();
+  siblingCache = new Map();
+  try {
+    return fn();
+  } finally {
+    siblingCache = null;
   }
-  if (combinator === '+') return following.length === 0 ? [] : [following[0]];
-  return following;
 }

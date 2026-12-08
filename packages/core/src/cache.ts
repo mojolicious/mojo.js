@@ -1,5 +1,5 @@
 /**
- * Cache class.
+ * Cache class. Recently used entries are kept, and the oldest unused entries are removed first.
  */
 export class Cache<T> {
   /**
@@ -7,14 +7,17 @@ export class Cache<T> {
    */
   max = 100;
 
-  // Maps keep insertion order, so the first key is always the oldest
-  _cache = new Map<string, T>();
+  // Maps keep insertion order, so the first key is always the oldest, values are `[value, used]`
+  _cache = new Map<string, [T, boolean]>();
 
   /**
    * Get cached value.
    */
   get(key: string): T | undefined {
-    return this._cache.get(key);
+    const entry = this._cache.get(key);
+    if (entry === undefined) return undefined;
+    entry[1] = true;
+    return entry[0];
   }
 
   /**
@@ -24,9 +27,18 @@ export class Cache<T> {
     const {max} = this;
     if (max <= 0) return;
 
+    // Entries used since the last eviction get a second chance (CLOCK), so popular ones survive many distinct keys
+    // without the cost of reordering the map on every get (LRU)
     const cache = this._cache;
-    while (cache.size >= max) cache.delete(cache.keys().next().value as string);
-    if (cache.has(key) === false) cache.set(key, value);
+    while (cache.size >= max) {
+      const [oldKey, oldEntry] = cache.entries().next().value as [string, [T, boolean]];
+      cache.delete(oldKey);
+      if (oldEntry[1] === true) {
+        oldEntry[1] = false;
+        cache.set(oldKey, oldEntry);
+      }
+    }
+    if (cache.has(key) === false) cache.set(key, [value, false]);
   }
 
   /**

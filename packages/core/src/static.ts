@@ -84,10 +84,11 @@ export class Static {
 
     // If-None-Match
     const ifNoneMatch = req.get('If-None-Match');
-    if (etag !== undefined && ifNoneMatch !== null) {
+    // If-Modified-Since must be ignored when If-None-Match is present, even without an ETag (RFC 9110)
+    if (ifNoneMatch !== null) {
+      if (etag === undefined) return false;
       // Weak comparison, because proxies like nginx turn ETags into weak ones when compressing responses
       const etags = ifNoneMatch.split(/\s*,\s*/).map(value => value.replace(/^W\//, '').replaceAll('"', ''));
-      // If-Modified-Since must be ignored when If-None-Match is present
       return etags.some(match => match === etag || match === '*');
     }
 
@@ -127,30 +128,25 @@ export class Static {
       return;
     }
 
-    // Entire file
-    if (range === null) {
+    // Entire file (Range headers that cannot be parsed are ignored)
+    const bytes = range === null ? null : range.match(/^bytes=(?:(\d+)-(\d*)|-(\d+))/);
+    if (bytes === null) {
       await res.status(200).length(length).type(type).send(file.createReadStream());
       return;
     }
 
-    // Empty file
-    if (length === 0) return await this._rangeNotSatisfiable(ctx);
-
-    // Invalid range
-    const bytes = range.match(/^bytes=(\d+)?-(\d+)?/);
-    if (bytes === null) return await this._rangeNotSatisfiable(ctx);
-    let start = parseInt(bytes[1]);
-    let end = parseInt(bytes[2]);
-
     // Suffix range for the last bytes of the file
-    if (isNaN(start) && isNaN(end) === false) {
-      start = Math.max(length - end, 0);
+    let start: number, end: number;
+    if (bytes[3] !== undefined) {
+      start = Math.max(length - parseInt(bytes[3]), 0);
       end = length - 1;
+    } else {
+      start = parseInt(bytes[1]);
+      end = bytes[2] === '' ? length - 1 : Math.min(parseInt(bytes[2]), length - 1);
     }
 
-    if (isNaN(start)) start = 0;
-    if (isNaN(end) || end >= length) end = length - 1;
-    if (start > end) return await this._rangeNotSatisfiable(ctx);
+    // Not satisfiable (also empty files)
+    if (start > end) return await this._rangeNotSatisfiable(ctx, length);
 
     // Range
     await res
@@ -189,7 +185,8 @@ export class Static {
     }
   }
 
-  async _rangeNotSatisfiable(ctx: MojoContext): Promise<void> {
+  async _rangeNotSatisfiable(ctx: MojoContext, size?: number): Promise<void> {
+    if (size !== undefined) ctx.res.set('Content-Range', `bytes */${size}`);
     await ctx.res.status(416).send();
   }
 }

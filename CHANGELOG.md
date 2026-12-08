@@ -8,6 +8,8 @@ All packages in this repository are released together with the same version and 
 ### Features
 
   * Added `htmlUnescape` and `htmlAttrUnescape` functions to `@mojojs/util`.
+  * Improved routing and rendering performance by keeping recently used entries in the cache, so popular routes are not
+    removed from the cache by many distinct paths, like `/user/:id` with many ids.
 
 ### Bug Fixes
 
@@ -20,12 +22,18 @@ All packages in this repository are released together with the same version and 
     elements could make parsing extremely slow.
   * Fixed a security issue where multipart requests with many tiny parts could use large amounts of memory. The number
     of parts is now limited to 1000 by default.
+  * Fixed a bug in `@mojojs/dom` where selectors like `p + p`, `p ~ p` and `:nth-child()` could make selection
+    extremely slow for elements with thousands of siblings.
   * Fixed a bug in the static file server where `If-Modified-Since` was not ignored when `If-None-Match` was present.
+    This now also applies to `isFresh` calls without an ETag.
+  * Fixed a bug in the static file server where invalid `Range` headers like `bytes=-` were not ignored. Responses with
+    status 416 now include a `Content-Range` header.
   * Fixed a bug where the `Basic` authentication scheme was case-sensitive and matched anywhere in the `Authorization`
     header.
   * Fixed a bug where `q=0` values in `Accept` and `Accept-Encoding` headers were treated as acceptable.
   * Fixed a bug where responses that already had a `Content-Encoding` header were compressed a second time.
   * Fixed a bug where routes added, removed or renamed after the first lookup were not found by `urlFor`.
+  * Fixed a bug where `_method` values containing `:` could change the routes cached for other paths.
   * Fixed unknown route conditions failing with an unhelpful `TypeError`, they now fail with a clear error message.
 
 ## v5.0.0 (2026-12-05)

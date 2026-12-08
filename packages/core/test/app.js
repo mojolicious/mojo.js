@@ -420,6 +420,10 @@ t.test('App', async t => {
     (await ua.postOk('/method/override')).statusIs(200).bodyIs('POST');
 
     (await ua.putOk('/method/override?_method=DELETE')).statusIs(200).bodyIs('PUT');
+
+    // Overrides containing ":" do not change the routes cached for other paths
+    (await ua.postOk('/method/override?_method=GET:/FOO')).statusIs(200).bodyIs('Unhandled');
+    (await ua.getOk('/FOO:/method/override')).statusIs(404);
   });
 
   await t.test('JSON', async () => {

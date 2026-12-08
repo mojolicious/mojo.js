@@ -40,6 +40,35 @@ t.test('Cache', t => {
     t.end();
   });
 
+  t.test('Recently used entries are kept', t => {
+    const cache = new Cache();
+    cache.max = 2;
+    cache.set('a', 1);
+    cache.set('b', 2);
+    t.equal(cache.get('a'), 1);
+    cache.set('c', 3);
+    t.equal(cache.get('a'), 1);
+    t.same(cache.get('b'), undefined);
+    t.equal(cache.get('c'), 3);
+    t.equal(cache.size, 2);
+
+    // Popular entry survives many distinct keys
+    const popular = new Cache();
+    popular.max = 3;
+    popular.set('a', 1);
+    for (let i = 0; i < 10; i++) {
+      t.equal(popular.get('a'), 1);
+      popular.set(`user${i}`, i);
+    }
+    t.equal(popular.get('a'), 1);
+    t.equal(popular.get('user9'), 9);
+    t.equal(popular.get('user8'), 8);
+    t.same(popular.get('user7'), undefined);
+    t.equal(popular.size, 3);
+
+    t.end();
+  });
+
   t.test('Prototype names', t => {
     const cache = new Cache();
     t.same(cache.get('constructor'), undefined);

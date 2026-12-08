@@ -161,8 +161,8 @@ export class Router extends Route {
     // Cache deactivated
     if (this.cache === null) return await this.plot({ctx, method, path, websocket: isWebSocket});
 
-    // Cached
-    const cacheKey = `${method}:${path}:${isWebSocket.toString()}`;
+    // Cached (method can come from the query and contain ":")
+    const cacheKey = `${isWebSocket ? 1 : 0}:${method.length}:${method}:${path}`;
     const {cache} = this;
     const cachedPlan = cache.get(cacheKey);
     if (cachedPlan !== undefined) return cachedPlan;

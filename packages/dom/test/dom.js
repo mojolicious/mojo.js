@@ -2791,5 +2791,25 @@ t.test('DOM', t => {
     t.end();
   });
 
+  t.test('Many siblings', t => {
+    const dom = new DOM('<div>' + '<p>x</p><b>y</b>'.repeat(5000) + '</div>');
+    const start = Date.now();
+    t.equal(dom.find('p + b').length, 5000);
+    t.equal(dom.find('b + p').length, 4999);
+    t.equal(dom.find('p ~ p').length, 4999);
+    t.equal(dom.find('b ~ p').length, 4999);
+    t.equal(dom.find('p:nth-child(4n+1)').length, 2500);
+    t.equal(dom.find('p:nth-of-type(2n)').length, 2500);
+    t.equal(dom.find('b:nth-last-child(2)').length, 0);
+    t.equal(dom.find('p:nth-last-child(2)').length, 1);
+    t.equal(dom.find('p:only-of-type').length, 0);
+    const ps = dom.find('p');
+    t.ok(ps[ps.length - 1].matches('b + p'));
+    t.notOk(dom.at('p').matches('b + p'));
+    t.ok(dom.at('b').matches('p ~ b:nth-child(2)'));
+    t.ok(Date.now() - start < 2000, 'linear time');
+    t.end();
+  });
+
   t.end();
 });

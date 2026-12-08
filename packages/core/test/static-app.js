@@ -80,7 +80,11 @@ t.test('Static app', async t => {
       .headerIs('Content-Length', '0')
       .headerIs('Accept-Ranges', 'bytes')
       .bodyIs('');
-    (await ua.getOk('/static/empty.txt', {headers: {Range: 'bytes=1-5'}})).statusIs(416).bodyIs('');
+    (await ua.getOk('/static/empty.txt', {headers: {Range: 'bytes=1-5'}}))
+      .statusIs(416)
+      .headerIs('Content-Range', 'bytes */0')
+      .bodyIs('');
+    (await ua.getOk('/static/empty.txt', {headers: {Range: 'bytes=-5'}})).statusIs(416);
 
     (await ua.getOk('/static/hello.txt'))
       .statusIs(200)
@@ -140,18 +144,25 @@ t.test('Static app', async t => {
       .headerIs('Accept-Ranges', 'bytes')
       .headerLike('Content-Range', /^bytes 0-\d+\/\d+/)
       .bodyIs('H');
+    // Invalid ranges are ignored
     (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=-'}}))
-      .statusIs(206)
-      .headerExists('Content-Type')
-      .headerExists('Content-Length')
+      .statusIs(200)
+      .headerIs('Content-Length', '13')
       .headerIs('Accept-Ranges', 'bytes')
-      .headerLike('Content-Range', /^bytes 0-\d+\/\d+/)
-      .bodyLike(/^Hello World!/);
+      .headerExistsNot('Content-Range')
+      .bodyIs('Hello World!\n');
+    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes'}})).statusIs(200).bodyIs('Hello World!\n');
+    (await ua.getOk('/static/hello.txt', {headers: {Range: 'foo=1-5'}})).statusIs(200).bodyIs('Hello World!\n');
 
-    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes'}})).statusIs(416);
-    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=4-1'}})).statusIs(416);
-    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=13-'}})).statusIs(416);
-    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=-0'}})).statusIs(416);
+    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=4-1'}}))
+      .statusIs(416)
+      .headerIs('Content-Range', 'bytes */13');
+    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=13-'}}))
+      .statusIs(416)
+      .headerIs('Content-Range', 'bytes */13');
+    (await ua.getOk('/static/hello.txt', {headers: {Range: 'bytes=-0'}}))
+      .statusIs(416)
+      .headerIs('Content-Range', 'bytes */13');
   });
 
   await t.test('Etag', async () => {
@@ -205,6 +216,14 @@ t.test('Static app', async t => {
       .headerExists('Etag')
       .headerExists('Last-Modified')
       .bodyLike(/Hello World!/);
+  });
+
+  await t.test('If-None-Match without ETag', async () => {
+    const future = new Date(Date.now() + 86400000).toUTCString();
+    (await ua.getOk('/fresh', {headers: {'If-Modified-Since': future}})).statusIs(304);
+    (await ua.getOk('/fresh', {headers: {'If-None-Match': '*', 'If-Modified-Since': future}}))
+      .statusIs(200)
+      .bodyIs('Not fresh');
   });
 
   await t.test('If-Modified-Since', async () => {
