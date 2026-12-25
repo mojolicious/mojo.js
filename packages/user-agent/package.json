@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/user-agent",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "A powerful user-agent for Node.js and browsers",
   "keywords": [
     "mojojs",
@@ -45,14 +45,14 @@
     "node": ">= 22.19"
   },
   "dependencies": {
-    "@mojojs/dom": "^5.0.0",
-    "@mojojs/util": "^5.0.0",
+    "@mojojs/dom": "^5.1.0",
+    "@mojojs/util": "^5.1.0",
     "tough-cookie": "^6.0.2",
     "undici": "^8.12.3"
   },
   "devDependencies": {
-    "@mojojs/core": "^5.0.0",
-    "@mojojs/path": "^5.0.0"
+    "@mojojs/core": "^5.1.0",
+    "@mojojs/path": "^5.1.0"
   },
   "tap": {
     "plugin": [

@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/create-plugin",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Create a mojo.js plugin",
   "keywords": [
     "mojojs"
@@ -34,10 +34,10 @@
     "node": ">= 22.19"
   },
   "dependencies": {
-    "@mojojs/core": "^5.0.0"
+    "@mojojs/core": "^5.1.0"
   },
   "devDependencies": {
-    "@mojojs/path": "^5.0.0"
+    "@mojojs/path": "^5.1.0"
   },
   "tap": {
     "plugin": [

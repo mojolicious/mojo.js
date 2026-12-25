@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/path",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Convenient container class for file system paths",
   "keywords": [
     "mojojs",

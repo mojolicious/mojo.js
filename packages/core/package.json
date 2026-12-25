@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/core",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Real-time web framework",
   "keywords": [
     "mojojs",
@@ -50,10 +50,10 @@
     "node": ">= 22.19"
   },
   "dependencies": {
-    "@mojojs/dom": "^5.0.0",
-    "@mojojs/path": "^5.0.0",
-    "@mojojs/template": "^5.0.0",
-    "@mojojs/util": "^5.0.0",
+    "@mojojs/dom": "^5.1.0",
+    "@mojojs/path": "^5.1.0",
+    "@mojojs/template": "^5.1.0",
+    "@mojojs/util": "^5.1.0",
     "@types/stack-utils": "^2.0.1",
     "@types/ws": "^8.5.3",
     "ajv": "^8.5.0",
