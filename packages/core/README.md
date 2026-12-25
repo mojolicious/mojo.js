@@ -38,7 +38,7 @@ If you want to stay up to date on the
 
 ## Installation
 
-All you need is Node.js 22.18.0 (or newer).
+All you need is Node.js 22.19.0 (or newer).
 
 ```
 $ npm install @mojojs/core

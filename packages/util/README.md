@@ -31,7 +31,7 @@ const str = htmlUnescape('&lt;p&gt;&#x27;&copy;');
 
 ## Installation
 
-All you need is Node.js 22.18.0 (or newer).
+All you need is Node.js 22.19.0 (or newer).
 
 ```
 $ npm install @mojojs/util

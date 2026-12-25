@@ -24,13 +24,13 @@ activity it will get reopened just as quickly.
 
 ### Reporting Security Issues
 
-Please report security issues directly to Sebastian Riedel (`kraih@mojolicious.org`), and give us a few days to develop
-and release a proper fix.
+Please report security issues privately, as described in our
+[security policy](https://github.com/mojolicious/mojo.js/blob/main/SECURITY.md).
 
 ### Resolving Issues
 
 There are many ways in which you can help us resolve existing issues on the
-[GitHub issue tracker](https://github.com/mojolicious/mojo/issues).
+[GitHub issue tracker](https://github.com/mojolicious/mojo.js/issues).
 
 Can you replicate the problem on your computer? Add a comment saying that you're seeing the same. Perhaps you can
 provide additional information that will make it easier for others to replicate the problem, maybe even contribute a
