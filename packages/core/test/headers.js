@@ -126,6 +126,17 @@ t.test('Headers', t => {
     t.end();
   });
 
+  t.test('Line breaks', t => {
+    const headers = new Headers();
+    for (const value of ['a\r\nX-Injected: b', 'a\nb', 'a\rb']) {
+      t.throws(() => headers.set('X-Test', value), /Invalid characters in X-Test header/);
+      t.throws(() => headers.append('X-Test', value), /Invalid characters in X-Test header/);
+    }
+    t.throws(() => headers.set('X-Test', 'a').append('X-Test', 'b\n'), /Invalid characters in X-Test header/);
+    t.equal(headers.toString(), 'X-Test: a\r\n\r\n');
+    t.end();
+  });
+
   t.test('Prototype names', t => {
     const headers = new Headers(['constructor', 'works', '__proto__', 'too', 'toString', 'also']);
     t.equal(headers.get('constructor'), 'works');

@@ -101,16 +101,16 @@ export class Logger {
    * Log formatter without color highlighting.
    */
   static stringFormatter(data: LogEvent): string {
-    if (data.requestId !== undefined) return `[${data.time}] [${data.level}] [${data.requestId}] ${data.msg}\n`;
-    return `[${data.time}] [${data.level}] ${data.msg}\n`;
+    const id = data.requestId === undefined ? '' : `[${data.requestId}] `;
+    return escapeControl(`[${data.time}] [${data.level}] ${id}${data.msg}\n`);
   }
 
   /**
    * Log formatter for systemd.
    */
   static systemdFormatter(data: LogEvent): string {
-    if (data.requestId === undefined) return `<${LEVEL[data.level]}>[${data.level.substring(0, 1)}] ${data.msg}\n`;
-    return `<${LEVEL[data.level]}>[${data.level.substring(0, 1)}] [${data.requestId}] ${data.msg}\n`;
+    const id = data.requestId === undefined ? '' : `[${data.requestId}] `;
+    return escapeControl(`<${LEVEL[data.level]}>[${data.level.substring(0, 1)}] ${id}${data.msg}\n`);
   }
 
   /**
@@ -269,4 +269,13 @@ export class ChildLogger {
   warn(msg: string): void {
     this.parent.warn(msg, this.context);
   }
+}
+
+// Terminals could interpret control characters, only line breaks and tabs are harmless
+function escapeControl(value: string): string {
+  return value.replace(
+    // eslint-disable-next-line no-control-regex
+    /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g,
+    char => '\\x' + char.charCodeAt(0).toString(16).padStart(2, '0')
+  );
 }

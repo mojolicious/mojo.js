@@ -62,8 +62,9 @@ export class ServerRequest extends Body {
     this.method = options.method ?? null;
     const url = (this.url = options.url ?? null);
 
-    const pathMatch = (url ?? '').match(URL_RE);
-    this.path = pathMatch === null ? '' : (decodeURIComponentSafe(pathMatch[5]) ?? '');
+    // Targets like "//example.com/foo" are paths too, and not URLs without protocol
+    const path = url?.startsWith('/') === true ? url.split(/[?#]/, 1)[0] : (url ?? '').match(URL_RE)?.[5];
+    this.path = decodeURIComponentSafe(path ?? '') ?? '';
 
     this.isWebSocket = options.isWebSocket;
     this.isSecure = options.isSecure;
@@ -102,8 +103,8 @@ export class ServerRequest extends Body {
       if (this.reverseProxy === true) {
         const forwarded = this.get('X-Forwarded-For');
         if (forwarded !== null) {
-          const match = forwarded.match(/([^,\s]+)$/);
-          if (match !== null) this._ip = match[1];
+          const last = forwarded.split(/[,\s]/).pop();
+          if (last !== undefined && last !== '') this._ip = last;
         }
       }
     }

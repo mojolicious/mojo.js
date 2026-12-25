@@ -16,6 +16,9 @@ const OP = {
   wildcard: Symbol('wildcard')
 };
 
+// Two or more successive placeholders in the same path segment
+const SUCCESSIVE_RE = /((?:\(\[\^\/\.\]\+\)\??(?:[^\\/()[?]|\\[^.])*){2,})(?=\/|\\\.|\)|$)/g;
+
 /**
  * Route pattern class.
  */
@@ -157,17 +160,36 @@ export class Pattern {
       block = part + block;
     }
 
-    if (withExtension) {
-      parts.push(this._compileExtension(this.constraints.ext, this.defaults.ext !== undefined));
-    }
-
-    return new RegExp('^' + parts.join(''), 's');
+    const regex = parts.join('').replace(SUCCESSIVE_RE, match => this._compileSuccessive(match));
+    const extension = withExtension
+      ? this._compileExtension(this.constraints.ext, this.defaults.ext !== undefined)
+      : '';
+    return new RegExp('^' + regex + extension, 's');
   }
 
   _compileExtension(ext: PlaceholderType, withDefault: boolean): string {
     if (ext === undefined) return '';
     const regex = '\\.' + this._compileType(ext);
     return withDefault ? `/?(?:${regex})?$` : `/?${regex}$`;
+  }
+
+  _compileSuccessive(successive: string): string {
+    // Only try to find the end of a placeholder if everything after it can still match, otherwise backtracking could take
+    // cubic time (or worse)
+    let regex = '';
+    let rest = '';
+    for (const [i, part] of successive
+      .split(/(?=\(\[)/)
+      .reverse()
+      .entries()) {
+      regex = part + (i > 1 ? `(?=${rest})` : '') + regex;
+      const [, optional, text] = part.match(/^\(\[\^\/\.\]\+\)(\??)(.*)$/s) as RegExpMatchArray;
+      const end = i === 0 ? `[^/.]*${text}(?![^/.])` : `(?:(?!${text})[^/.])*${text}`;
+      rest = (optional === '?' ? '' : '[^/.]') + end + rest;
+    }
+
+    // Lookaheads are never tried again once they matched
+    return `(?=${rest})(?=${regex}(?![^/.]))[^/.]*`;
   }
 
   _compileType(type: PlaceholderType): string {

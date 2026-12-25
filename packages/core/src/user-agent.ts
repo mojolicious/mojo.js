@@ -151,7 +151,9 @@ class UserAgent {
     const transport = filtered.url.protocol === 'https:' ? this.httpsTransport : this.httpTransport;
     let res = await transport.request(filtered);
 
-    if (this.cookieJar !== null) await this.cookieJar.storeCookies(filtered.url, res.headers.getAll('Set-Cookie'));
+    if (this.cookieJar !== null && config.withJar !== false) {
+      await this.cookieJar.storeCookies(filtered.url, res.headers.getAll('Set-Cookie'));
+    }
     if (this.maxRedirects > 0) res = await this._handleRedirect(config, filtered.url, res);
     return res;
   }
@@ -215,7 +217,7 @@ class UserAgent {
     // Headers
     if (this.name !== undefined) config.headers['User-Agent'] = this.name;
     if (config.headers['Accept-Encoding'] === undefined) config.headers['Accept-Encoding'] = 'gzip';
-    if (this.cookieJar !== null) {
+    if (this.cookieJar !== null && config.withJar !== false) {
       const cookies = await this.cookieJar.loadCookies(config.url);
       if (cookies !== null) config.headers.Cookie = cookies;
     }
@@ -248,7 +250,7 @@ class UserAgent {
     const url = new URL(location, base);
 
     // Credentials must not leak to other hosts (header names are case-insensitive)
-    const remove = ['authorization', 'cookie', 'host', 'referer'];
+    const remove = ['authorization', 'cookie', 'host', 'proxy-authorization', 'referer'];
     const headers: Record<string, string> = {...config.headers};
 
     // New followup request
@@ -263,7 +265,8 @@ class UserAgent {
         insecure: config.insecure,
         method: res.statusCode === 303 || config.method === 'POST' ? 'GET' : config.method,
         redirected: redirected + 1,
-        url
+        url,
+        withJar: config.withJar
       };
       return this.request(newConfig);
 

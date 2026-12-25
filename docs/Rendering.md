@@ -208,6 +208,12 @@ Character strings (as well as binary buffers) can be rendered with the `text` st
 await ctx.render({text: 'I ♥ Mojolicious!'});
 ```
 
+The content is not escaped and will be served as HTML by default, for plain text you can change the `format`.
+
+```js
+await ctx.render({text: params.get('msg'), format: 'txt'});
+```
+
 ### Rendering JSON
 
 The `json` stash value allows you to pass JavaScript data structures to the renderer which get directly encoded to

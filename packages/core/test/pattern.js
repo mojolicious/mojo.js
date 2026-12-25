@@ -320,3 +320,50 @@ t.test('Missing placeholder type (never matches)', t => {
   t.same(pattern.match('/foo', {isEndpoint: true}), null);
   t.end();
 });
+
+t.test('Successive placeholders', t => {
+  const match = (pattern, path, isEndpoint = false) => new Pattern(...pattern).match(path, {isEndpoint});
+
+  t.test('Extension', t => {
+    const pattern = ['/<a>-<b>-<c>', {constraints: {ext: ['html']}}];
+    t.same(match(pattern, '/1-2-3-4.html', true), {a: '1-2', b: '3', c: '4', ext: 'html'});
+    t.same(match(pattern, '/-----.html', true), {a: '-', b: '-', c: '-', ext: 'html'});
+    t.same(match(pattern, '/1-2.html', true), null);
+    t.same(match(pattern, '/1-2-3/4.html', true), null);
+    t.end();
+  });
+
+  t.test('More text', t => {
+    const pattern = ['/foo-<a>-<b>-bar/<c><d>.baz'];
+    t.same(match(pattern, '/foo-1-bar-2-bar/345.baz'), {a: '1-bar', b: '2', c: '34', d: '5'});
+    t.same(match(pattern, '/foo-1-2/34.baz'), null);
+    const pattern2 = ['/<a>-<b>-<c>-edit'];
+    t.same(match(pattern2, '/1-2-3-4-edit'), {a: '1-2', b: '3', c: '4'});
+    t.same(match(pattern2, '/1-edit-2-3-edit'), {a: '1-edit', b: '2', c: '3'});
+    t.same(match(pattern2, '/-------edit'), {a: '--', b: '-', c: '-'});
+    t.same(match(pattern2, '/1-2-edit'), null);
+    t.same(match(pattern2, '/1-edit-2-3'), null);
+    t.same(match(pattern2, '/1-2-3-edit-4'), null);
+    t.same(match(pattern2, '/1-edit' + '-'.repeat(2000)), null);
+    t.end();
+  });
+
+  t.test('Other placeholder types', t => {
+    t.same(match(['/<a>-<b><#c>'], '/1-2-34'), {a: '1-2', b: '3', c: '4'});
+    t.same(match(['/<a>-<b><c>', {constraints: {c: /\d+/}}], '/1-2-34'), {a: '1-2', b: '3', c: '4'});
+    t.end();
+  });
+
+  t.test('Optional placeholder', t => {
+    const pattern = ['/<a>-<b>', {defaults: {b: 'test'}}];
+    t.same(match(pattern, '/1-2-3', true), {a: '1-2', b: '3'});
+    t.same(match(pattern, '/1-2-', true), {a: '1-2', b: 'test'});
+    const pattern2 = ['/<a>-<b>-edit', {defaults: {b: 'test'}}];
+    t.same(match(pattern2, '/1-2-edit'), {a: '1', b: '2'});
+    t.same(match(pattern2, '/1--edit'), {a: '1', b: 'test'});
+    t.same(match(pattern2, '/1-edit'), null);
+    t.end();
+  });
+
+  t.end();
+});

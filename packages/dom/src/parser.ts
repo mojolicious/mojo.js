@@ -26,17 +26,23 @@ const NAME_RE = new RegExp(`[${NAME_START_CHAR}][${NAME_CHAR}]*`, 'u');
 
 const TEXT_RE = new RegExp(`([^<]+)`, 'ys');
 const DOCTYPE_RE = new RegExp(
-  `<!DOCTYPE\\s*(\\w+(?:(?:\\s+\\w+)?(?:\\s+(?:"[^"]*"|'[^']*'))+)?(?:\\s+\\[.+?\\])?\\s*)>`,
+  `<!DOCTYPE\\s*(\\w+(?:(?:\\s+\\w+)?(?:\\s+(?:"[^"]*"|'[^']*'))+)?(?:\\s+\\[(?:[^<\\]]|<(?!!DOCTYPE)|\\](?!\\s*>))*\\])?\\s*)>`,
   'ysi'
 );
 const COMMENT_RE = new RegExp(`<!--(.*?)(?:--!?|(?<=<!--)-?(?=>))>`, 'ys');
 const CDATA_RE = new RegExp(`<!\\[CDATA\\[(.*?)\\]\\]>`, 'ysi');
 const PI_RE = new RegExp(`<\\?(.*?)\\?>`, 'ys');
+
+// DOCTYPE, CDATA (outside of foreign content) and processing instructions end at the first ">" in HTML
+const HTML_DOCTYPE_RE = new RegExp(`<!DOCTYPE([^>]*)>`, 'yi');
+const HTML_CDATA_RE = new RegExp(`<!\\[CDATA\\[([^>]*?)(?:\\]\\])?>`, 'yi');
+const HTML_PI_RE = new RegExp(`<\\?([^>]*?)\\??>`, 'y');
+
 const TAG_ATTR_RE = new RegExp(
   `\\s*(${NAME_RE.source})(?:\\s*=\\s*(?:(?:"([^"]*)")|(?:'([^']*)')|([^>\\s]*)))?`,
   'ysu'
 );
-const TAG_END_RE = new RegExp(`\\s*(/)?\\s*>`, 'ys');
+const TAG_END_RE = new RegExp(`\\s*(?:(/)\\s*)?>`, 'ys');
 const TAG_START_RE = new RegExp(`<(?:(\\/)\\s*)?(${NAME_RE.source})`, 'ysu');
 const RUNAWAY_RE = new RegExp(`<`, 'y');
 
@@ -51,26 +57,19 @@ const SCRIPT_COMMENT_START_RE = new RegExp(`<!--`, 'ys');
 const SCRIPT_COMMENT_END_RE = new RegExp(`-->`, 'ys');
 const SCRIPT_OPEN_RE = new RegExp(`<script(?=[\\s/>])`, 'ysi');
 
-// DOCTYPE, CDATA and processing instructions end at the first ">" in HTML
-function firstGreaterThan(sticky: {offset: number}, start: number, match: RegExpMatchArray): string {
-  const value = match[1];
-  const index = value.indexOf('>');
-  if (index < 0) return value;
-  sticky.offset = start + match[0].indexOf('>') + 1;
-  return value.slice(0, index);
-}
-
 // Once a construct has no end, there is none after any later start either
 function unclosedMatch(
   sticky: {offset: number; value: string},
   re: RegExp,
   start: string,
-  unclosed: Set<string>
+  unclosed: Set<RegExp | string>
 ): RegExpMatchArray | null {
   const {offset, value} = sticky;
-  if (value.slice(offset, offset + start.length).toUpperCase() !== start || unclosed.has(start) === true) return null;
+  if (value.slice(offset, offset + start.length).toUpperCase() !== start || unclosed.has(re) === true) return null;
   const match = stickyMatch(sticky, re);
-  if (match === null) unclosed.add(start);
+
+  // DOCTYPE can fail for other reasons in XML
+  if (match === null && re !== DOCTYPE_RE) unclosed.add(re);
   return match;
 }
 
@@ -130,8 +129,12 @@ export class Parser {
     let current: Parent = doc;
 
     // Constructs without end are remembered, so they cannot make parsing quadratic
-    const unclosed = new Set<string>();
+    const unclosed = new Set<RegExp | string>();
     const depth = new WeakMap<Parent, number>();
+
+    // Attributes of incomplete tags are only parsed once for all the "<" characters in them
+    let incomplete = 0;
+    const tried = new Set<number>();
 
     const sticky = {offset: 0, value: text};
     const textLength = text.length;
@@ -146,10 +149,9 @@ export class Parser {
       }
 
       // DOCTYPE
-      const doctypeMatch = stickyMatch(sticky, DOCTYPE_RE);
+      const doctypeMatch = unclosedMatch(sticky, xml === true ? DOCTYPE_RE : HTML_DOCTYPE_RE, '<!DOCTYPE', unclosed);
       if (doctypeMatch !== null) {
-        const value = xml === true ? doctypeMatch[1] : firstGreaterThan(sticky, before, doctypeMatch);
-        current.appendChild(new DoctypeNode(value, '', ''));
+        current.appendChild(new DoctypeNode(doctypeMatch[1].trimStart(), '', ''));
         continue;
       }
 
@@ -161,19 +163,17 @@ export class Parser {
       }
 
       // CDATA
-      const cdataMatch = unclosedMatch(sticky, CDATA_RE, '<![CDATA[', unclosed);
+      const cdataRegex = xml === true || this._foreign(current) === true ? CDATA_RE : HTML_CDATA_RE;
+      const cdataMatch = unclosedMatch(sticky, cdataRegex, '<![CDATA[', unclosed);
       if (cdataMatch !== null) {
-        const foreign = xml === true || this._foreign(current);
-        current.appendChild(
-          new CDATANode(foreign === true ? cdataMatch[1] : firstGreaterThan(sticky, before, cdataMatch))
-        );
+        current.appendChild(new CDATANode(cdataMatch[1]));
         continue;
       }
 
       // Processing instruction
-      const piMatch = unclosedMatch(sticky, PI_RE, '<?', unclosed);
+      const piMatch = unclosedMatch(sticky, xml === true ? PI_RE : HTML_PI_RE, '<?', unclosed);
       if (piMatch !== null) {
-        current.appendChild(new PINode(xml === true ? piMatch[1] : firstGreaterThan(sticky, before, piMatch)));
+        current.appendChild(new PINode(piMatch[1]));
         continue;
       }
 
@@ -184,7 +184,12 @@ export class Parser {
 
         // Attributes
         const attrs: Record<string, string> = {};
+        const retry = before < incomplete;
         while (textLength > sticky.offset) {
+          if (retry === true) {
+            if (tried.has(sticky.offset) === true) break;
+            tried.add(sticky.offset);
+          }
           const attrMatch = stickyMatch(sticky, TAG_ATTR_RE);
           if (attrMatch === null) break;
           const name = xml === true ? attrMatch[1] : attrMatch[1].toLowerCase();
@@ -252,6 +257,7 @@ export class Parser {
 
         // No full tag (reset offset)
         else {
+          incomplete = Math.max(incomplete, sticky.offset);
           sticky.offset = before;
         }
       }
@@ -302,13 +308,12 @@ export class Parser {
         // Right tag
         if (tagName === tag) {
           // "template"
-          if (tag === 'template') {
+          if (xml === false && tag === 'template') {
             const fragment = new FragmentNode();
             node.content = fragment;
-            for (const child of node.childNodes) {
-              child.detach();
-              fragment.appendChild(child);
-            }
+            const children = node.childNodes;
+            node.childNodes = [];
+            for (const child of children) fragment.appendChild(child);
           }
 
           return parent;

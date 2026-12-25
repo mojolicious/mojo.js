@@ -1,3 +1,4 @@
+import mojo, {mountPlugin} from '../src/core.ts';
 import {app} from './support/js/mount-app/embedded.js';
 import t from 'tap';
 
@@ -8,6 +9,21 @@ t.test('Mount app', async t => {
     t.ok(app.home);
     t.ok(await app.home.exists());
     t.ok(await app.home.child('embedded.js').exists());
+  });
+
+  await t.test('Mode', async t => {
+    const outer = mojo({mode: 'production'});
+    const inner = mojo({mode: 'development'});
+    outer.plugin(mountPlugin, {app: inner, path: '/inner'});
+    t.equal(inner.mode, 'production');
+
+    // Mounted before the parent application gets mounted
+    const parent = mojo({mode: 'development'});
+    const nested = mojo({mode: 'development'});
+    parent.plugin(mountPlugin, {app: nested, path: '/nested'});
+    outer.plugin(mountPlugin, {app: parent, path: '/parent'});
+    await outer.warmup();
+    t.equal(nested.mode, 'production');
   });
 
   await t.test('Hello World', async () => {

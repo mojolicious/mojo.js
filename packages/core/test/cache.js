@@ -78,6 +78,18 @@ t.test('Cache', t => {
     t.end();
   });
 
+  t.test('Replaced values', t => {
+    const cache = new Cache();
+    cache.max = 2;
+    cache.set('foo', 1);
+    cache.set('bar', 2);
+    cache.set('bar', 3);
+    t.equal(cache.get('foo'), 1);
+    t.equal(cache.get('bar'), 3);
+    t.equal(cache.size, 2);
+    t.end();
+  });
+
   t.test('Cache disabled', t => {
     const cache = new Cache();
     cache.max = 0;

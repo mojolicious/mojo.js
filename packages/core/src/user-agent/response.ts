@@ -87,8 +87,10 @@ export class UserAgentResponse extends Body {
     const decoder = new TextDecoder();
     let buffer = '';
     for await (const chunk of this.createReadStream()) {
+      // The end of an event has up to three characters, and could have been cut off
+      const offset = buffer.length - 2;
       buffer += decoder.decode(chunk, {stream: true});
-      let [event, rest] = parseEvent(buffer);
+      let [event, rest] = parseEvent(buffer, offset);
       while (event !== null) {
         yield event;
         [event, rest] = parseEvent(rest);

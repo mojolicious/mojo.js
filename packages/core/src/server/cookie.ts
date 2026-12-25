@@ -7,13 +7,15 @@ import {decodeURIComponentSafe} from '@mojojs/util';
 export function parseCookie(cookie: string): Record<string, string> {
   const values: Record<string, string> = Object.create(null);
 
-  for (const pair of cookie.split(/[,;]/)) {
-    const match = pair.match(/^\s*([^=\s]+)\s*=\s*(\S+)\s*$/);
-    if (match === null) continue;
-    let value = match[2];
+  for (const pair of cookie.split(';')) {
+    const index = pair.indexOf('=');
+    if (index < 0) continue;
+    const name = pair.slice(0, index).trim();
+    let value = pair.slice(index + 1).trim();
+    if (name === '' || value === '') continue;
     if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
     const decoded = decodeURIComponentSafe(value);
-    if (decoded !== null) values[match[1]] = decoded;
+    if (decoded !== null) values[name] = decoded;
   }
 
   return values;
@@ -23,6 +25,11 @@ export function parseCookie(cookie: string): Record<string, string> {
  * Stringify cookie.
  */
 export function stringifyCookie(name: string, value: string, options: CookieOptions = {}): string {
+  // Browsers would treat everything after a semicolon as attributes
+  for (const part of [name, options.domain, options.path]) {
+    if (part?.includes(';') === true) throw new Error(`Invalid characters in cookie "${name}"`);
+  }
+
   const cookie: string[] = [name + '=' + encodeURIComponent(value)];
 
   if (options.domain !== undefined) cookie.push(`Domain=${options.domain}`);

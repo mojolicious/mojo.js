@@ -899,6 +899,8 @@ will be used to encrypt new cookies, but all of them to decrypt existing ones.
 app.secrets = ['My secret passphrase here'];
 ```
 
+As long as the insecure default secret is in use, a warning will be logged the first time a session is stored.
+
 ### File Uploads
 
 Files uploaded with `multipart/form-data` requests are available via `ctx.req.files()`. They are not cached to disk, but
@@ -1005,7 +1007,7 @@ const inlineTemplate = `
     <script>
       var ws = new WebSocket('<%= ctx.urlFor('echo') %>');
       ws.onmessage = event => {
-        document.body.innerHTML += JSON.parse(event.data).hello;
+        document.body.append(JSON.parse(event.data).hello);
       };
       ws.onopen = event => {
         ws.send(JSON.stringify({hello: 'I ♥ mojo.js!'}));

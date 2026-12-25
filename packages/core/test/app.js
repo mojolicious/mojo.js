@@ -642,12 +642,19 @@ t.test('App', async t => {
       .statusIs(200)
       .bodyIs('Member: not logged in, no extra cookie');
 
-    const encrypted = await Session.encrypt(app.secrets[0], '{"user":"test"}');
-    t.same(await Session.decrypt(app.secrets, encrypted), '{"user":"test"}');
-    t.same(await Session.decrypt(app.secrets, `fails${encrypted}`), null);
+    const encrypted = await Session.encrypt(app.secrets[0], '{"user":"test"}', 'mojo');
+    t.same(await Session.decrypt(app.secrets, encrypted, 'mojo'), '{"user":"test"}');
+    t.same(await Session.decrypt(app.secrets, `fails${encrypted}`, 'mojo'), null);
     (await ua.getOk('/session/members', {headers: {Cookie: `mojo=${encrypted}`}}))
       .statusIs(200)
       .bodyIs('Member: test, no extra cookie');
+
+    for (const name of ['', 'other']) {
+      const encrypted = await Session.encrypt(app.secrets[0], '{"user":"test"}', name);
+      (await ua.getOk('/session/members', {headers: {Cookie: `mojo=${encrypted}`}}))
+        .statusIs(200)
+        .bodyIs('Member: not logged in, no extra cookie');
+    }
 
     ua.cookieJar = cookieJar;
   });

@@ -384,6 +384,9 @@ Perform `POST` request and forward response as efficiently as possible.
 await ctx.proxyRequest({method: 'PATCH', url: 'http://mojolicious.org'});
 ```
 
+The cookie jar of `ctx.ua` is not used for proxied requests, because it would be shared by all users. Cookies have to be
+forwarded with a `Cookie` header if they are needed.
+
 Perform a custom HTTP request and forward response as efficiently as possible.
 
 ```js

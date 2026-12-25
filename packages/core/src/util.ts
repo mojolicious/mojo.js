@@ -18,6 +18,9 @@ interface FixOptions {
   version?: string;
 }
 
+// Maximum size of files to show source code from
+const MAX_SOURCE_SIZE = 1048576;
+
 // Unmarked codes are from RFC 7231
 export const httpStatusMessages: Record<number, string> = {
   100: 'Continue',
@@ -206,12 +209,18 @@ export async function exceptionContext(
   error: Error,
   options: {lines?: number} = {}
 ): Promise<{file: string; line: number; column: number; source: {num: number; code: string}[]} | null> {
-  const stack = error.stack ?? '';
-  const match = stack.split('\n')[1].match(/^\s*at .+ \(([^)]+):(\d+):(\d+)\)\s*$/);
+  // The message could contain lines that look like stack frames
+  const {message, stack = ''} = error;
+  const index = stack.indexOf(message);
+  if (index < 0) return null;
+  const frame = stack.slice(index + message.length).split('\n')[1] ?? '';
+  const match = frame.match(/^\s*at .+ \(([^)]+):(\d+):(\d+)\)\s*$/);
   if (match === null || match[1].startsWith('file://') === false) return null;
 
   const lines = options.lines ?? 3;
   const file = Path.fromFileURL(match[1]);
+  const stat = await file.stat().catch(() => null);
+  if (stat === null || stat.isFile() === false || stat.size > MAX_SOURCE_SIZE) return null;
   const lineNumber = parseInt(match[2]);
   const column = parseInt(match[3]);
 

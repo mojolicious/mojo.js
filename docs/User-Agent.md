@@ -201,6 +201,13 @@ Of course you can also just disable cookies completely.
 const ua = new UserAgent({cookieJar: null});
 ```
 
+Or just for a single request, including redirects. Cookies are then neither sent from the cookie jar, nor stored in it.
+Note that this feature is **EXPERIMENTAL** and might change without warning!
+
+```js
+const res = await ua.get('https://mojojs.org', {withJar: false});
+```
+
 ### Timeouts
 
 You can use an `AbortController` to make sure a request does not take longer than a certain amount of time. Once

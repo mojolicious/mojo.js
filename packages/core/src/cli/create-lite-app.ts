@@ -50,7 +50,7 @@ const indexTemplate = \`
 <h1>Waiting...</h1>
 <script>
   const ws = new WebSocket('<%%= ctx.urlFor('heading') %>');
-  ws.onmessage = event => { document.querySelector('h1').innerHTML = event.data };
+  ws.onmessage = event => { document.querySelector('h1').textContent = event.data };
 </script>
 \`;
 

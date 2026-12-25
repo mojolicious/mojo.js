@@ -27,6 +27,12 @@ export class Cache<T> {
     const {max} = this;
     if (max <= 0) return;
 
+    const existing = this._cache.get(key);
+    if (existing !== undefined) {
+      existing[0] = value;
+      return;
+    }
+
     // Entries used since the last eviction get a second chance (CLOCK), so popular ones survive many distinct keys
     // without the cost of reordering the map on every get (LRU)
     const cache = this._cache;
@@ -38,7 +44,7 @@ export class Cache<T> {
         cache.set(oldKey, oldEntry);
       }
     }
-    if (cache.has(key) === false) cache.set(key, [value, false]);
+    cache.set(key, [value, false]);
   }
 
   /**

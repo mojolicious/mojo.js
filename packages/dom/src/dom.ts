@@ -55,10 +55,7 @@ export default class DOM {
    * Ancestor elements of this element.
    */
   ancestors(selector?: string): DOM[] {
-    return this._filter(
-      selector,
-      this.currentNode.ancestors().map(node => this._newDOM(node))
-    );
+    return this._filter(selector, this.currentNode.ancestors());
   }
 
   /**
@@ -97,7 +94,7 @@ export default class DOM {
   children(selector?: string): DOM[] {
     return this._filter(
       selector,
-      this.currentNode.childNodes.filter(node => node.nodeType === '#element').map(node => this._newDOM(node as Parent))
+      this.currentNode.childNodes.filter(node => node.nodeType === '#element')
     );
   }
 
@@ -119,10 +116,7 @@ export default class DOM {
    * Sibling elements after this element.
    */
   following(selector?: string): DOM[] {
-    return this._filter(
-      selector,
-      this.currentNode.siblings().following.map(node => this._newDOM(node))
-    );
+    return this._filter(selector, this.currentNode.siblings().following);
   }
 
   /**
@@ -166,9 +160,7 @@ export default class DOM {
    * Sibling element after this element.
    */
   next(): DOM | null {
-    const following = this.currentNode.siblings().following;
-    if (following.length === 0) return null;
-    return this._newDOM(following[0]);
+    return this._sibling(1);
   }
 
   /**
@@ -213,10 +205,7 @@ export default class DOM {
    * Sibling elements before this element.
    */
   preceding(selector?: string): DOM[] {
-    return this._filter(
-      selector,
-      this.currentNode.siblings().preceding.map(node => this._newDOM(node))
-    );
+    return this._filter(selector, this.currentNode.siblings().preceding);
   }
 
   /**
@@ -237,9 +226,7 @@ export default class DOM {
    * Sibling element before this element.
    */
   previous(): DOM | null {
-    const preceding = this.currentNode.siblings().preceding;
-    if (preceding.length === 0) return null;
-    return this._newDOM(preceding[preceding.length - 1]);
+    return this._sibling(-1);
   }
 
   /**
@@ -260,7 +247,9 @@ export default class DOM {
    * Replace this element's content with HTML/XML fragment.
    */
   replaceContent(content: string | DOM): void {
-    this.currentNode.childNodes.forEach(node => node.detach());
+    const current = this.currentNode;
+    for (const node of current.childNodes) node.parentNode = null;
+    current.childNodes = [];
     this.appendContent(content);
   }
 
@@ -295,8 +284,7 @@ export default class DOM {
     const parent = current.parentNode;
     if (parent === null) return;
 
-    const children = this.currentNode.childNodes;
-    for (const child of children) {
+    for (const child of [...current.childNodes]) {
       child.detach();
       parent.insertBefore(unraw(child, parent), current as Child);
     }
@@ -329,10 +317,11 @@ export default class DOM {
     const type = current.nodeType;
     if (type !== '#element' && type !== '#fragment' && type !== '#document') return '';
 
-    const nodes = [...current.childNodes];
+    // Stack in reverse document order, because shift/unshift on large arrays would be quadratic
+    const stack = [...current.childNodes].reverse();
     const buffer: string[] = [];
     let node;
-    while ((node = nodes.shift()) !== undefined) {
+    while ((node = stack.pop()) !== undefined) {
       const type = node.nodeType;
 
       // Text
@@ -342,7 +331,9 @@ export default class DOM {
 
       // Element
       else if (recursive === true && type === '#element') {
-        if (this._xml === true || RAW.has(node.tagName) === false) nodes.unshift(...node.childNodes);
+        if (this._xml === false && RAW.has(node.tagName) === true) continue;
+        const children = node.childNodes;
+        for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
       }
     }
 
@@ -439,8 +430,9 @@ export default class DOM {
     return type === '#document' || type === '#fragment' ? current.childNodes : [current];
   }
 
-  _filter(selector: string | undefined, elements: DOM[]): DOM[] {
-    return selector === undefined ? elements : elements.filter(el => el.matches(selector));
+  _filter(selector: string | undefined, nodes: ElementNode[]): DOM[] {
+    const filtered = selector === undefined ? nodes : new Selector(selector).filter(nodes);
+    return filtered.map(node => this._newDOM(node));
   }
 
   _innermostElement(node: Parent): Parent {
@@ -450,6 +442,16 @@ export default class DOM {
 
   _newDOM(node: Parent): DOM {
     return new DOM(node, {xml: this._xml});
+  }
+
+  _sibling(step: 1 | -1): DOM | null {
+    const current = this.currentNode;
+    const nodes = current.parentNode?.childNodes ?? [];
+    for (let i = nodes.indexOf(current as Child) + step; i >= 0 && i < nodes.length; i += step) {
+      const node = nodes[i];
+      if (node.nodeType === '#element') return this._newDOM(node);
+    }
+    return null;
   }
 
   _wrap(content: string | DOM, outer: boolean): void {

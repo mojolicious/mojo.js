@@ -768,6 +768,9 @@ router.get('/secrets/show').to('secrets#show').name('show_secrets');
 router.find('show_secrets').remove();
 ```
 
+Once the application has started handling requests, all routes are considered final. Changing them later can have
+unexpected results, because routing results and route names are cached.
+
 Especially for rearranging routes created by plugins this can be very useful, to find routes by their name you can use
 `router.find()`.
 
@@ -830,6 +833,13 @@ app.get('/', async ctx => {
 });
 
 app.start();
+```
+
+Mounted applications use the secrets, logger and operating mode of the application they are mounted in. That also means
+sessions are shared between all of them, so applications with their own users should use a different cookie name.
+
+```js
+myOtherApp.session.cookieName = 'my-other-app';
 ```
 
 ## More

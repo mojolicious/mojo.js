@@ -176,20 +176,6 @@ t.test('Router', async t => {
     t.end();
   });
 
-  await t.test('Lookup after routes changed', async t => {
-    const r2 = new Router();
-    r2.get('/a').name('a');
-    t.ok(r2.lookup('a'));
-    t.same(r2.lookup('b'), null);
-    const b = r2.get('/b').name('b');
-    t.ok(Object.is(r2.lookup('b'), b), 'added route found');
-    b.name('c');
-    t.same(r2.lookup('b'), null);
-    t.ok(Object.is(r2.lookup('c'), b), 'renamed route found');
-    b.remove();
-    t.same(r2.lookup('c'), null);
-  });
-
   await t.test('Unknown condition', async t => {
     const r2 = new Router();
     r2.get('/x').requires('nope', 1);

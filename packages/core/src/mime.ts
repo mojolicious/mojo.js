@@ -23,15 +23,15 @@ export class Mime {
     if (this._reverseCustom === undefined) {
       this._reverseCustom = {};
       for (const [name, value] of Object.entries(this.custom)) {
-        const match = value.match(/^\s*([^,; ]+)/);
+        const match = value.match(/^\s*([^,;\s]+)/);
         if (match !== null) this._reverseCustom[match[1]] = name;
       }
     }
     const reverse = this._reverseCustom;
 
     const types: Record<string, number> = {};
-    for (const accept of accepts.split(/\s*,\s*/)) {
-      const match = accept.match(/^\s*([^,; ]+)(?:\s*;\s*q\s*=\s*(\d+(?:\.\d+)?))?\s*$/i);
+    for (const accept of accepts.split(',')) {
+      const match = accept.match(/^\s*([^,;\s]+)(?:\s*;\s*q\s*=\s*(\d+(?:\.\d+)?))?\s*$/i);
       if (match === null) continue;
       const quality = parseFloat(match[2] ?? '1');
       if (quality > 0) types[match[1].toLowerCase()] = quality;

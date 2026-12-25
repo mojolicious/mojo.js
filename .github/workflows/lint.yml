@@ -17,3 +17,9 @@ jobs:
         run: npm run check
       - name: npm run lint
         run: npm run lint
+      - name: npm run build:assets
+        run: npm run build:assets -w packages/core
+      - name: Built assets are up to date
+        run: |
+          git status --porcelain packages/core/vendor
+          test -z "$(git status --porcelain packages/core/vendor)"

@@ -155,6 +155,9 @@ export class Server {
     const server = ((isHttps ? https : http) as any).createServer(options, this._handleRequest.bind(this));
     this._servers.push(server);
 
+    // Otherwise some versions of Node.js silently ignore headers after the limit (the total size is limited as well)
+    server.maxHeadersCount = 0;
+
     if (this.maxRequestsPerSocket !== undefined) server.maxRequestsPerSocket = this.maxRequestsPerSocket;
     if (this.headersTimeout !== undefined) server.headersTimeout = this.headersTimeout;
     if (this.keepAliveTimeout !== undefined) server.keepAliveTimeout = this.keepAliveTimeout;
@@ -287,6 +290,14 @@ function sendResponse(res: ServerResponse, body: ServerResponseBody, raw: http.S
     raw.end(body);
   } else if (body instanceof Stream) {
     sendHeaders(res, raw);
+
+    // Client is gone or does not expect any content
+    if (raw.destroyed === true || raw.req.method === 'HEAD') {
+      (body as Readable).on('error', () => {}).destroy();
+      raw.end();
+      return;
+    }
+
     // Both streams need to be cleaned up, and only aborted connections are expected
     pipeline(body as Readable, raw, error => {
       if (

@@ -31,6 +31,7 @@ export class Headers {
     const lowerCase = name.toLowerCase();
     const headers = this._getHeaders();
     if (headers[lowerCase] === undefined) return this.set(name, value);
+    checkValue(name, value);
 
     if (lowerCase === 'set-cookie') {
       headers[lowerCase].values.push(value);
@@ -109,6 +110,7 @@ export class Headers {
    * Set header value.
    */
   set(name: string, value: string): this {
+    checkValue(name, value);
     const lowerCase = name.toLowerCase();
     this._getHeaders()[lowerCase] = {normalCase: name, values: [value]};
     return this;
@@ -187,4 +189,9 @@ export class Headers {
     }
     return this._headers;
   }
+}
+
+// Line breaks would allow for more headers to be injected
+function checkValue(name: string, value: string): void {
+  if (/[\r\n]/.test(value) === true) throw new Error(`Invalid characters in ${name} header`);
 }

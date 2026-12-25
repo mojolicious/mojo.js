@@ -7,6 +7,9 @@ import {promisify} from 'node:util';
 const scrypt = promisify(crypto.scrypt);
 const randomBytes = promisify(crypto.randomBytes);
 
+// Everybody knows this one
+export const DEFAULT_SECRET = 'Insecure';
+
 // Deriving keys with scrypt is slow on purpose, so it is only done once per secret
 const keys = new Map<string, Promise<crypto.CipherKey>>();
 function deriveKey(secret: string): Promise<crypto.CipherKey> {
@@ -58,15 +61,16 @@ export class Session {
   secure = false;
 
   _app: WeakRef<App>;
+  _warned = false;
 
   constructor(app: App) {
     this._app = new WeakRef(app);
   }
 
   /**
-   * Decrypt cookie.
+   * Decrypt cookie. An optional name can be used to bind the value to a specific cookie name.
    */
-  static async decrypt(secrets: string[], encrypted: string): Promise<string | null> {
+  static async decrypt(secrets: string[], encrypted: string, name = ''): Promise<string | null> {
     const match = encrypted.match(/^([^-]+)--([^-]+)--([^-]+)$/);
     if (match === null) return null;
 
@@ -79,6 +83,7 @@ export class Session {
         const key = await deriveKey(secret);
 
         const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, {authTagLength: 16});
+        decipher.setAAD(Buffer.from(name));
         decipher.setAuthTag(authTag);
         const decrypted = decipher.update(value, 'base64', 'utf8');
         return decrypted + decipher.final('utf8');
@@ -91,13 +96,14 @@ export class Session {
   }
 
   /**
-   * Encrypt cookie.
+   * Encrypt cookie. An optional name can be used to bind the value to a specific cookie name.
    */
-  static async encrypt(secret: string, value: string): Promise<string> {
+  static async encrypt(secret: string, value: string, name = ''): Promise<string> {
     const key = await deriveKey(secret);
     const iv = await randomBytes(12);
 
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    cipher.setAAD(Buffer.from(name));
     const encrypted = cipher.update(value, 'utf8', 'base64') + cipher.final('base64');
     return encrypted + '--' + iv.toString('base64') + '--' + cipher.getAuthTag().toString('base64');
   }
@@ -111,7 +117,7 @@ export class Session {
 
     const app = this._app.deref();
     if (app === undefined) return null;
-    const decrypted = await Session.decrypt(app.secrets, cookie);
+    const decrypted = await Session.decrypt(app.secrets, cookie, this.cookieName);
     if (decrypted === null) return null;
 
     const data = JSON.parse(decrypted);
@@ -139,8 +145,13 @@ export class Session {
     const app = this._app.deref();
     if (app === undefined) return;
 
+    if (this._warned === false && app.secrets[0] === DEFAULT_SECRET) {
+      this._warned = true;
+      app.log.warn('Your secret passphrase needs to be changed (see "app.secrets")');
+    }
+
     delete data.flash;
-    const encrypted = await Session.encrypt(app.secrets[0], JSON.stringify(data));
+    const encrypted = await Session.encrypt(app.secrets[0], JSON.stringify(data), this.cookieName);
 
     const {expires} = data;
     ctx.res.setCookie(this.cookieName, encrypted, {

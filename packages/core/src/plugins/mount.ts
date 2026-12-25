@@ -13,7 +13,12 @@ export default function mountPlugin(app: MojoApp, options: MountOptions): MojoRo
   const mountApp = options.app;
   mountApp.secrets = app.secrets;
   mountApp.log = app.log;
-  app.addAppHook('app:warmup', () => mountApp.warmup());
+  mountApp.mode = app.mode;
+  app.addAppHook('app:warmup', () => {
+    // The mode might have changed if this application has been mounted as well
+    mountApp.mode = app.mode;
+    return mountApp.warmup();
+  });
   app.addAppHook('app:start', () => mountApp.hooks.serverStart(mountApp));
   app.addAppHook('app:stop', () => mountApp.hooks.serverStop(mountApp));
 

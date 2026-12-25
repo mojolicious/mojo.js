@@ -79,18 +79,18 @@ const TABLE = new Set(['colgroup', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr'])
 
 // HTML elements with optional end tags and scoping rules
 export const CLOSE: Record<string, Record<string, Set<string>>> = {
-  li: {allowed: new Set(['li']), scope: new Set(['ul', 'ol'])},
-  tr: {allowed: new Set(['tr']), scope: new Set(['table'])},
-  colgroup: {allowed: TABLE, scope: new Set(['table'])},
-  tbody: {allowed: TABLE, scope: new Set(['table'])},
-  tfoot: {allowed: TABLE, scope: new Set(['table'])},
-  thead: {allowed: TABLE, scope: new Set(['table'])},
-  dd: {allowed: new Set(['dd', 'dt']), scope: new Set(['dl'])},
-  dt: {allowed: new Set(['dd', 'dt']), scope: new Set(['dl'])},
-  rp: {allowed: new Set(['rp', 'rt']), scope: new Set(['dl'])},
-  rt: {allowed: new Set(['rp', 'rt']), scope: new Set(['dl'])},
-  td: {allowed: new Set(['th', 'td']), scope: new Set(['table'])},
-  th: {allowed: new Set(['th', 'td']), scope: new Set(['table'])}
+  li: {allowed: new Set(['li']), scope: new Set(['ul', 'ol', ...SCOPE])},
+  tr: {allowed: new Set(['tr']), scope: new Set(['table', ...SCOPE])},
+  colgroup: {allowed: TABLE, scope: new Set(['table', ...SCOPE])},
+  tbody: {allowed: TABLE, scope: new Set(['table', ...SCOPE])},
+  tfoot: {allowed: TABLE, scope: new Set(['table', ...SCOPE])},
+  thead: {allowed: TABLE, scope: new Set(['table', ...SCOPE])},
+  dd: {allowed: new Set(['dd', 'dt']), scope: new Set(['dl', ...SCOPE])},
+  dt: {allowed: new Set(['dd', 'dt']), scope: new Set(['dl', ...SCOPE])},
+  rp: {allowed: new Set(['rp', 'rt']), scope: new Set(['ruby', ...SCOPE])},
+  rt: {allowed: new Set(['rp', 'rt']), scope: new Set(['ruby', ...SCOPE])},
+  td: {allowed: new Set(['th', 'td']), scope: new Set(['table', ...SCOPE])},
+  th: {allowed: new Set(['th', 'td']), scope: new Set(['table', ...SCOPE])}
 };
 
 // HTML parent elements that signal no more content when closed, but that are also phrasing content

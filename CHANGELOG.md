@@ -10,6 +10,12 @@ All packages in this repository are released together with the same version and 
   * Added `htmlUnescape` and `htmlAttrUnescape` functions to `@mojojs/util`.
   * Improved routing and rendering performance by keeping recently used entries in the cache, so popular routes are not
     removed from the cache by many distinct paths, like `/user/:id` with many ids.
+  * Added EXPERIMENTAL support for the `withJar` option to `ctx.ua`, to perform requests without the cookie jar.
+  * Redesigned the built-in development pages, with a dark mode, a filter for routes, and information about the
+    application and request headers. The assets are now bundled with Vite.
+  * Added a warning that is logged once when a session is stored with the insecure default secret.
+  * Mounted applications now use the mode of the application they are mounted in.
+  * Routes are now considered final once the application has started handling requests.
 
 ### Bug Fixes
 
@@ -21,7 +27,7 @@ All packages in this repository are released together with the same version and 
   * Fixed a bug in `@mojojs/dom` where many unclosed comments, CDATA sections, processing instructions or RCDATA
     elements could make parsing extremely slow.
   * Fixed a security issue where multipart requests with many tiny parts could use large amounts of memory. The number
-    of parts is now limited to 1000 by default.
+    of parts is now limited to 1000 by default, requests with more parts result in a `413` response.
   * Fixed a bug in `@mojojs/dom` where selectors like `p + p`, `p ~ p` and `:nth-child()` could make selection
     extremely slow for elements with thousands of siblings.
   * Fixed a bug in `@mojojs/dom` where CSS selectors could be slow on documents with many elements, because collecting
@@ -34,9 +40,54 @@ All packages in this repository are released together with the same version and 
     header.
   * Fixed a bug where `q=0` values in `Accept` and `Accept-Encoding` headers were treated as acceptable.
   * Fixed a bug where responses that already had a `Content-Encoding` header were compressed a second time.
-  * Fixed a bug where routes added, removed or renamed after the first lookup were not found by `urlFor`.
   * Fixed a bug where `_method` values containing `:` could change the routes cached for other paths.
   * Fixed unknown route conditions failing with an unhelpful `TypeError`, they now fail with a clear error message.
+  * Fixed a security issue where the value of one encrypted cookie could be used for another one. Encrypted cookies are
+    now bound to their name. Note that this invalidates all existing sessions, so users will have to log in again.
+  * Fixed a security issue where the proxy helpers stored cookies from the backend in the shared cookie jar, and sent
+    them with the requests of other users.
+  * Fixed a security issue where clients closing the connection before a proxied response had started could crash the
+    server.
+  * Fixed a security issue where request targets like `//example.com/foo` were routed as `/foo`.
+  * Fixed a security issue where `urlFor` could generate links to other hosts for paths starting with `//`. They are now
+    prefixed with `/.`.
+  * Fixed a security issue where exception messages could make the development exception page show the content of
+    arbitrary files.
+  * Fixed a security issue where line breaks were allowed in header values set with `set` and `append`, as well as `;`
+    in the name, domain and path of cookies.
+  * Fixed a security issue where paths could take cubic time to match routes with multiple placeholders in the same path
+    segment, like `/<a>-<b>-<c>`.
+  * Fixed a security issue where `Accept`, `Accept-Encoding`, `If-None-Match` and `X-Forwarded-For` headers with a lot
+    of whitespace could take quadratic time to parse.
+  * Fixed a security issue where unencoded control characters could be used to forge log output.
+  * Fixed a security issue where older versions of Node.js could silently ignore headers like `X-Forwarded-For` in
+    requests with very many headers.
+  * Fixed a security issue in `@mojojs/util` where header values with unclosed quotes could take exponential time to
+    parse with `headerParams`.
+  * Fixed a security issue in `@mojojs/dom` where many incomplete tags, or tags with a lot of whitespace, could make
+    parsing extremely slow.
+  * Fixed a security issue in `@mojojs/dom` where many selectors with combinators, `:has()`, `:is()` or `:not()` could
+    make selection extremely slow for large documents.
+  * Fixed `application/x-www-form-urlencoded` forms with too many parameters using large amounts of memory. The number
+    of parameters is now limited to 1000 by default, requests with more parameters result in a `413` response. This
+    also applies to custom `fields` and `parts` limits, everything after the limit used to be ignored.
+  * Fixed `HEAD` requests downloading the whole response body for proxied requests and static files.
+  * Fixed a bug in the Server-Sent Events parser where events without data and comments were not handled correctly, and
+    more than one leading space was removed. Line breaks in event types and ids are now an error.
+  * Fixed a bug where request cookies were also separated by `,`.
+  * Fixed a bug where replacing a value in a full cache removed another entry.
+  * Fixed a bug in `@mojojs/dom` where `strip`, `replaceContent` and the parser lost every second child of an element,
+    or of a `<template>`.
+  * Fixed a bug in `@mojojs/dom` where the content of `<template>` elements was missing from XML documents.
+  * Fixed a bug in `@mojojs/dom` where `:has()` and `:not()` with combinators could match the wrong elements.
+  * Fixed a bug in `@mojojs/dom` where `<!DOCTYPE>`, CDATA sections and processing instructions were not parsed like in
+    browsers for HTML documents, and internal DOCTYPE subsets were not supported for XML documents.
+  * Fixed a bug in `@mojojs/dom` where tags in SVG and MathML could close HTML elements outside of them, and `<rp>` and
+    `<rt>` elements were not closed correctly.
+  * Fixed a bug in `@mojojs/dom` where `text({recursive: true})` failed for elements with very many children.
+  * Fixed a bug where the development exception page could crash the server if the request body had already been
+    consumed.
+  * Fixed unescaped WebSocket messages in the chat example, the documentation and generated applications.
 
 ## v5.0.0 (2026-12-05)
 

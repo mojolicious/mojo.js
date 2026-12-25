@@ -551,7 +551,10 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
     if (options.fragment !== undefined) queryFragment += '#' + querystring.escape(options.fragment);
 
-    if (options.absolute !== true && isWebSocket === false) return path + queryFragment;
+    // Browsers would treat everything up to the next slash as a host (they also accept backslashes and ignore tabs)
+    if (options.absolute !== true && isWebSocket === false) {
+      return (/^\/[\t\r\n]*[/\\]/.test(path) === true ? '/.' : '') + path + queryFragment;
+    }
 
     const url = this.req.baseURL + path + queryFragment;
     return isWebSocket ? url.replace(/^http/, 'ws') : url;

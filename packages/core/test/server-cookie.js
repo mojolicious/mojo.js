@@ -22,16 +22,6 @@ t.test('parseCookie', t => {
     PART_NUMBER: 'ROCKET_LAUNCHER_0001',
     SHIPPING: 'FEDEX'
   });
-  t.same(parseCookie('CUSTOMER=WILE_E_COYOTE; PART_NUMBER=ROCKET_LAUNCHER_0001, SHIPPING=FEDEX'), {
-    CUSTOMER: 'WILE_E_COYOTE',
-    PART_NUMBER: 'ROCKET_LAUNCHER_0001',
-    SHIPPING: 'FEDEX'
-  });
-  t.same(parseCookie('CUSTOMER=WILE_E_COYOTE, PART_NUMBER=ROCKET_LAUNCHER_0001, SHIPPING=FEDEX'), {
-    CUSTOMER: 'WILE_E_COYOTE',
-    PART_NUMBER: 'ROCKET_LAUNCHER_0001',
-    SHIPPING: 'FEDEX'
-  });
   t.same(parseCookie('CUSTOMER=WILE_E_COYOTE; PART_NUMBER="ROCKET_LAUNCHER_0001"; SHIPPING=FEDEX'), {
     CUSTOMER: 'WILE_E_COYOTE',
     PART_NUMBER: 'ROCKET_LAUNCHER_0001',
@@ -43,11 +33,16 @@ t.test('parseCookie', t => {
     PART_NUMBER: 'ROCKET=LAUNCHER=0001',
     SHIPPING: 'FEDEX'
   });
-  t.same(parseCookie('CUSTOMER=WILE_E_COYOTE;;,; PART_NUMBER=ROCKET_LAUNCHER_0001,,, SHIPPING=FEDEX'), {
+  t.same(parseCookie('CUSTOMER=WILE_E_COYOTE;;,; PART_NUMBER=ROCKET_LAUNCHER_0001; ; SHIPPING=FEDEX'), {
     CUSTOMER: 'WILE_E_COYOTE',
     PART_NUMBER: 'ROCKET_LAUNCHER_0001',
     SHIPPING: 'FEDEX'
   });
+
+  // Only separated by semicolons
+  t.same(parseCookie('a=b, c=d;e = f g=h ;; i'), {a: 'b, c=d', e: 'f g=h'});
+  t.same(parseCookie('session=1; theme="x,session=2'), {session: '1', theme: '"x,session=2'});
+  t.same(parseCookie(' ; =a; ="b";'), {});
 
   t.same(parseCookie('CUSTOMER=WILE_%2E%3A_COYOTE'), {CUSTOMER: 'WILE_.:_COYOTE'});
 
@@ -95,6 +90,11 @@ t.test('stringifyCookie', t => {
     stringifyCookie('CUSTOMER', 'WILE_E_COYOTE', {httpOnly: true, secure: true}),
     'CUSTOMER=WILE_E_COYOTE; HttpOnly; Secure'
   );
+
+  t.equal(stringifyCookie('foo', 'a; b'), 'foo=a%3B%20b');
+  t.throws(() => stringifyCookie('foo; a', 'bar'), /Invalid characters in cookie "foo; a"/);
+  t.throws(() => stringifyCookie('foo', 'bar', {domain: 'a; b'}), /Invalid characters in cookie "foo"/);
+  t.throws(() => stringifyCookie('foo', 'bar', {path: '/; b'}), /Invalid characters in cookie "foo"/);
 
   t.end();
 });

@@ -83,6 +83,16 @@ t.test('Limits app', async t => {
     (await ua.postOk('/form', {formData: {a: 'b'}})).statusIs(413);
   });
 
+  await t.test('Too many form parameters', async () => {
+    app.maxRequestSize = 1024 * 1024;
+    const form = count => Object.fromEntries(Array.from({length: count}, (_, i) => [`f${i}`, 'x']));
+    (await ua.postOk('/form', {form: form(1000)})).statusIs(200).jsonIs('x', '/f999');
+    (await ua.postOk('/form', {form: form(1001)})).statusIs(413).headerIs('Connection', 'close');
+    (await ua.postOk('/form', {formData: form(1000)})).statusIs(200).jsonIs('x', '/f999');
+    (await ua.postOk('/form', {formData: form(1001)})).statusIs(413).headerIs('Connection', 'close');
+    app.maxRequestSize = 10;
+  });
+
   await t.test('Limit for one request', async () => {
     (await ua.postOk('/large', {body: 'a'.repeat(100)})).statusIs(200).bodyIs('a'.repeat(100));
     (await ua.postOk('/large', {body: 'a'.repeat(101)})).statusIs(413);

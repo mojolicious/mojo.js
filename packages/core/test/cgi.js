@@ -215,20 +215,55 @@ t.test('CGI', async t => {
   });
 
   await t.test('Multipart part limit', async t => {
-    const multipart = count => {
+    const multipart = (count, filename = '') => {
       let body = '';
-      for (let i = 0; i < count; i++) body += `--x\r\nContent-Disposition: form-data; name="f${i}"\r\n\r\n${i}\r\n`;
+      for (let i = 0; i < count; i++) {
+        body += `--x\r\nContent-Disposition: form-data; name="f${i}"${filename}\r\n\r\n${i}\r\n`;
+      }
       return CGI.envToRequest(
         {CONTENT_TYPE: 'multipart/form-data; boundary=x', HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
         Stream.Readable.from([body + '--x--\r\n'])
       );
     };
-    const form = await multipart(1100).form();
-    t.equal(form.get('f999'), '999');
-    t.equal(form.get('f1000'), null);
+    const upload = async count => {
+      let files = 0;
+      for await (const {file} of multipart(count, '; filename="a.txt"').files()) {
+        file.resume();
+        files++;
+      }
+      return files;
+    };
 
-    const form2 = await multipart(1100).form({limits: {parts: 2000}});
-    t.equal(form2.get('f1099'), '1099');
+    t.equal((await multipart(1000).form()).get('f999'), '999');
+    await t.rejects(multipart(1001).form(), {status: 413});
+    t.equal(await upload(1000), 1000);
+    await t.rejects(upload(1001), {status: 413, message: 'Maximum number of parts exceeded'});
+
+    t.equal((await multipart(1100).form({limits: {parts: 2000}})).get('f1099'), '1099');
+    t.equal((await multipart(2).form({limits: {fields: 2}})).get('f1'), '1');
+    await t.rejects(multipart(3).form({limits: {fields: 2}}), {
+      status: 413,
+      message: 'Maximum number of parameters exceeded'
+    });
+  });
+
+  await t.test('Form parameter limit', async t => {
+    const form = count =>
+      CGI.envToRequest(
+        {CONTENT_TYPE: 'application/x-www-form-urlencoded', HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
+        Stream.Readable.from([Array.from({length: count}, (_, i) => `f${i}=${i}`).join('&')])
+      );
+    t.equal((await form(1000).form()).get('f999'), '999');
+    await t.rejects(form(1001).form(), {status: 413, message: 'Maximum number of parameters exceeded'});
+    t.equal((await form(1100).form({limits: {fields: 2000}})).get('f1099'), '1099');
+    await t.rejects(form(3).form({limits: {fields: 2}}), {status: 413});
+  });
+
+  t.test('Path starting with two slashes', t => {
+    const req = CGI.envToRequest({PATH_INFO: '//example.com/foo', QUERY_STRING: 'a=b'}, process.stdin);
+    t.equal(req.path, '//example.com/foo');
+    t.equal(req.query.get('a'), 'b');
+    t.end();
   });
 
   t.test('Parse Apache 2.2.11 CGI environment variables (HTTPS=ON)', t => {

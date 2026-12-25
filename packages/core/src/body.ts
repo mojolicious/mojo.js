@@ -206,10 +206,14 @@ export class Body {
     const type = this.get('Content-Type') ?? '';
     const params = this._params;
 
-    // Many tiny parts could use large amounts of memory
-    const limits = {parts: 1000, ...options?.limits};
+    // Many tiny parts or parameters could use large amounts of memory
+    const parts = options?.limits?.parts ?? 1000;
+    // busboy already reports the last allowed part
+    const limits = {fields: parts, ...options?.limits, parts: parts + 1};
     const bb = busboy({headers: {'content-type': type, ...this.headers.toObject()}, ...options, limits});
     bb.on('field', (fieldname, val) => params.append(fieldname, val));
+    bb.on('fieldsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parameters exceeded')));
+    bb.on('partsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parts exceeded')));
     bb.on('end', () => ac.abort()).on('close', () => ac.abort());
     const files = on(bb, 'file', {signal: ac.signal}) as FormIterator;
     this.createReadStream()

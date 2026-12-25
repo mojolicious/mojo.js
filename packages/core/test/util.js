@@ -127,6 +127,24 @@ t.test('Util', async t => {
         }
       ]
     });
+
+    // Message with fake stack frame
+    const file = Path.currentFile().toFileURL();
+    const fake = new Error(`Test\n    at fake (${file}:1:1)`);
+    t.equal((await exceptionContext(fake)).line, 133);
+    fake.message = 'Changed';
+    t.same(await exceptionContext(fake), null);
+
+    // Not a file or too large
+    const stack = file => Object.assign(new Error('Test'), {stack: `Error: Test\n    at test (${file}:1:1)`});
+    const dir = await Path.tempDir();
+    const large = dir.child('large.js');
+    await large.writeFile('x'.repeat(1048577));
+    t.same(await exceptionContext(stack(large.toFileURL())), null);
+    t.same(await exceptionContext(stack(dir.toFileURL())), null);
+    t.same(await exceptionContext(stack(dir.child('missing.js').toFileURL())), null);
+    await large.writeFile('x'.repeat(1048576));
+    t.equal((await exceptionContext(stack(large.toFileURL()))).line, 1);
   });
 
   t.test('httpStatusMessages', t => {

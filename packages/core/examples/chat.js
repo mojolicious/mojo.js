@@ -34,7 +34,9 @@ const inlineTemplate = `
 <script>
   const ws = new WebSocket('<%= ctx.urlFor('channel') %>');
   ws.onmessage = function (e) {
-    document.getElementById('log').innerHTML += '<p>' + e.data + '</p>';
+    const message = document.createElement('p');
+    message.textContent = e.data;
+    document.getElementById('log').append(message);
   };
   function sendChat(input) { ws.send(input.value); input.value = '' }
 </script>

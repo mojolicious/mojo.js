@@ -226,6 +226,7 @@ interface SharedUserAgentRequestOptions {
   query?: Record<string, string>;
   socketPath?: string;
   url?: string | URL;
+  withJar?: boolean;
 }
 export interface UserAgentRequestOptions extends SharedUserAgentRequestOptions {
   agent?: Agent;

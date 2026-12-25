@@ -483,7 +483,7 @@ t.test('DOM', t => {
 
     const dom5 = new DOM('A<div>B<p>C<b>D<i><u>E</u></i>F</b>G</p><div>H</div></div>I');
     dom5.find(':not(div):not(i):not(u)').forEach(el => el.strip());
-    t.equal(dom5.toString(), 'A<div>BCG<div>H</div></div>I');
+    t.equal(dom5.toString(), 'A<div>BCD<i><u>E</u></i>FG<div>H</div></div>I');
 
     const dom6 = new DOM('<div><div>A</div><div>B</div>C</div>');
     t.equal(dom6.at('div').at('div').text(), 'A');
@@ -2808,6 +2808,213 @@ t.test('DOM', t => {
     t.notOk(dom.at('p').matches('b + p'));
     t.ok(dom.at('b').matches('p ~ b:nth-child(2)'));
     t.ok(Date.now() - start < 2000, 'linear time');
+    t.end();
+  });
+
+  t.test('Markup that ends at the first ">" in HTML', t => {
+    t.test('HTML', t => {
+      const dom = new DOM('<!DOCTYPE html><p>a<?php echo 1>b<![CDATA[ c >d<!DOCTYPE a [ b>e</p>');
+      t.same(
+        dom.at('p').currentNode.childNodes.map(node => node.nodeType),
+        ['#text', '#pi', '#text', '#cdata', '#text', '#doctype', '#text']
+      );
+      t.equal(dom.toString(), '<!DOCTYPE html><p>a<?php echo 1?>b<![CDATA[ c ]]>d<!DOCTYPE a [ b>e</p>');
+      t.equal(new DOM('<!DOCTYPE>a').currentNode.childNodes[0].nodeType, '#doctype');
+      t.end();
+    });
+
+    t.test('Foreign content', t => {
+      const dom = new DOM('<svg><![CDATA[a>b]]></svg><![CDATA[a>b]]>');
+      t.equal(dom.at('svg').text(), 'a>b');
+      t.equal(dom.toString(), '<svg><![CDATA[a>b]]></svg><![CDATA[a]]>b]]&gt;');
+      t.end();
+    });
+
+    t.end();
+  });
+
+  t.test('DOCTYPE with internal subset in XML', t => {
+    const dom = new DOM('<?xml version="1.0"?><!DOCTYPE a [ <!ENTITY b "[c]"> ]><a>d</a>', {xml: true});
+    t.equal(dom.at('a').text(), 'd');
+    t.equal(dom.currentNode.childNodes[1].name, 'a [ <!ENTITY b "[c]"> ]');
+
+    const dom2 = new DOM('<?xml version="1.0"?><!DOCTYPE a []><a>d<b>]></b></a>', {xml: true});
+    t.equal(dom2.at('a > b').text(), ']>');
+    t.equal(dom2.currentNode.childNodes[1].name, 'a []');
+    t.end();
+  });
+
+  t.test('Tags in the attributes of incomplete tags', t => {
+    const dom = new DOM('<a b=<a b=<a b=x 1<p c=<i d="e">f</p>');
+    t.equal(dom.toString(), '&lt;a b=&lt;a b=&lt;a b=x 1<p c="&lt;i" d="e">f</p>');
+    const dom2 = new DOM('<a b="<p>c</p>" 1 <a b="<i>d</i>" 1');
+    t.equal(dom2.toString(), '&lt;a b=&quot;<p>c</p>&quot; 1 &lt;a b=&quot;<i>d</i>&quot; 1');
+    t.end();
+  });
+
+  t.test('Optional end tags do not cross SVG elements', t => {
+    const dom = new DOM('<table><tr><td>a<svg><tr><b>c<tr>d<svg><b><tr>e');
+    t.equal(
+      dom.toString(),
+      '<table><tr><td>a<svg><tr><b>c</b></tr><tr>d<svg><b><tr>e</tr></b></svg></tr></svg></td></tr></table>'
+    );
+    t.end();
+  });
+
+  t.test('Optional end tags in ruby', t => {
+    const dom = new DOM('<ruby><rt>a<ruby>b<rt>c</ruby><rt>d</ruby>');
+    t.equal(dom.toString(), '<ruby><rt>a<ruby>b<rt>c</rt></ruby></rt><rt>d</rt></ruby>');
+    t.end();
+  });
+
+  t.test('Combinators in pseudo-classes', t => {
+    const dom = new DOM(`<main>
+  <div id="a"><p id="b"><i id="c">C</i></p><p id="d">D</p><b id="e">E</b><p id="f">F</p></div>
+  <div id="g"><div id="h"><p id="i"><b id="j">J</b><i id="k">K</i></p></div><i id="l">L</i></div>
+</main>`);
+    const ids = elements => elements.map(el => el.attr.id).join(' ');
+
+    t.test(':not() and :is()', t => {
+      t.equal(ids(dom.find('p:not(div div p)')), 'b d f');
+      t.equal(ids(dom.find('p:is(div > p)')), 'b d f i');
+      t.equal(ids(dom.find('p:not(p ~ p)')), 'b i');
+      t.equal(ids(dom.find('p:is(b ~ p)')), 'f');
+      t.equal(ids(dom.find('p:is(b + p)')), 'f');
+      t.equal(ids(dom.find('p:not(p + b ~ p)')), 'b d i');
+      t.equal(ids(dom.find('i:is(div p > i)')), 'c k');
+      t.end();
+    });
+
+    t.test(':not() and :is() can match ancestors outside of the element', t => {
+      t.equal(ids(dom.at('#a').find('p:not(main p)')), '');
+      t.equal(ids(dom.at('#a').find('p:is(main > * p)')), 'b d f');
+      t.end();
+    });
+
+    t.test(':has()', t => {
+      t.equal(ids(dom.find('div:has(i)')), 'a g h');
+      t.equal(ids(dom.find('div:has(> i)')), 'g');
+      t.equal(ids(dom.find('div:has(p b, > b)')), 'a g h');
+      t.equal(ids(dom.find('div:has(p > b + i)')), 'g h');
+      t.equal(ids(dom.find('p:has(~ b)')), 'b d');
+      t.equal(ids(dom.find('p:has(+ b)')), 'd');
+      t.equal(ids(dom.find('p:has(~ p ~ b)')), 'b');
+      t.equal(ids(dom.find('div:has(p:not(#a p))')), 'g h');
+      t.equal(ids(dom.find('div:has(u)')), '');
+      t.end();
+    });
+
+    t.test(':has() does not match the element itself', t => {
+      t.equal(ids(dom.find('p:has(* i)')), '');
+      t.equal(ids(dom.find('div:has(div p)')), 'g');
+      t.end();
+    });
+
+    t.test('Deeply nested elements', t => {
+      const dom = new DOM('<b>'.repeat(300));
+      t.equal(dom.find('b:has(b b)').length, 298);
+      t.equal(dom.find('b:has(b u)').length, 0);
+      t.equal(dom.find('b:not(b b)').length, 1);
+      t.equal(dom.find('b b b').length, 298);
+      t.end();
+    });
+
+    t.test('Relatives', t => {
+      t.equal(ids(dom.at('#a').children('b ~ p')), 'f');
+      t.equal(ids(dom.at('#f').preceding('p + p')), 'd');
+      t.equal(ids(dom.at('#b').following('p ~ p')), 'd f');
+      t.equal(ids(dom.at('#j').ancestors('div div')), 'h');
+      t.end();
+    });
+
+    t.end();
+  });
+
+  t.test('Relative selectors only match descendants and siblings', t => {
+    const dom = new DOM(
+      '<div id="a"><p id="b"><i id="c"></i></p><p id="d"></p></div><div id="e"><p id="f"><i id="g"></i></p></div>'
+    );
+    const ids = elements => elements.map(el => el.attr.id).join(' ');
+
+    t.test('Nested ":has"', t => {
+      t.equal(ids(dom.at('#a').find('p:has(> i)')), 'b');
+      t.equal(ids(dom.at('#a').find('> p:has(> i)')), 'b');
+      t.equal(ids(dom.at('#a').find('p:not(:has(> i))')), 'd');
+      t.equal(ids(dom.at('#e').find('p:has(:scope > i)')), 'f');
+      t.equal(ids(dom.at(':root').find('+ div:has(p:has(> i))')), 'e');
+      t.equal(ids(dom.find('div:has(p:has(> i))')), 'a e');
+      t.equal(ids(dom.find('div:has(p:has(+ p))')), 'a');
+      t.end();
+    });
+
+    t.test('Siblings', t => {
+      t.equal(ids(dom.at('#a').find('~ div i')), 'g');
+      t.equal(ids(dom.at('#b').find('+ p, > i')), 'c d');
+      t.equal(ids(dom.at('#d').find('+ p')), '');
+      t.equal(ids(dom.at('#a').find('> p:not(+ p)')), 'b d');
+      t.equal(ids(dom.find('> div, + div')), 'a e');
+      t.end();
+    });
+
+    t.test('Results for parents', t => {
+      t.equal(ids(dom.find('p:not(div:has(> #d) p)')), 'f');
+      t.equal(ids(dom.find('p:is(div:has(> #d) > p)')), 'b d');
+      t.equal(ids(dom.at('#a').children('#a > p, #e > p')), 'b d');
+      t.end();
+    });
+
+    t.end();
+  });
+
+  t.test('Class names separated by a lot of whitespace', t => {
+    const dom = new DOM(`<p class=" a \n\t b${' '.repeat(100)}c ">x</p>`);
+    for (const name of ['a', 'b', 'c']) t.equal(dom.find(`.${name}`).length, 1);
+    t.equal(dom.find('.d').length, 0);
+    t.end();
+  });
+
+  t.test('Siblings used in different order', t => {
+    const html = [1, 2, 3, 4, 5].map(n => `<b>${n}</b>-`).join('');
+    const dom = new DOM(html);
+    t.equal(
+      dom
+        .find('b')
+        .map(el => el.next() ?? 'x')
+        .join(''),
+      '<b>2</b><b>3</b><b>4</b><b>5</b>x'
+    );
+    t.equal(
+      dom
+        .find('b')
+        .map(el => el.previous() ?? 'x')
+        .join(''),
+      'x<b>1</b><b>2</b><b>3</b><b>4</b>'
+    );
+    t.same(new DOM('<p></p>').next(), null);
+    t.same(new DOM('<p></p>').previous(), null);
+    dom.find('b').forEach(el => el.strip());
+    t.equal(dom.toString(), '1-2-3-4-5-');
+    t.end();
+  });
+
+  t.test('Elements with multiple children', t => {
+    const html = '<p>a<b>b</b>c<i>d</i></p>';
+
+    const dom = new DOM(`<div>${html}</div>`);
+    dom.at('p').strip();
+    t.equal(dom.toString(), '<div>a<b>b</b>c<i>d</i></div>');
+
+    const dom2 = new DOM(html);
+    dom2.at('p').replaceContent('<u>e</u>f');
+    t.equal(dom2.toString(), '<p><u>e</u>f</p>');
+
+    t.equal(new DOM(`<template>${html}<p>e</p></template>`).toString(), `<template>${html}<p>e</p></template>`);
+
+    t.equal(new DOM('<template><b>1</b><i>2</i></template>', {xml: true}).at('template > i').text(), '2');
+
+    const dom3 = new DOM('<div>' + '<b>x</b>'.repeat(200000) + '</div>');
+    t.equal(dom3.text({recursive: true}).length, 200000);
+    t.equal(new DOM('a<b>b<i>c</i>d</b>e').text({recursive: true}), 'abcde');
     t.end();
   });
 

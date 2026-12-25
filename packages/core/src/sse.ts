@@ -1,12 +1,16 @@
 import type {SSEEvent} from './types.ts';
 
-const SPLIT_RE = /\r\n|(?<!\r)\n|\r(?!\n)/;
-const EVENT_RE = /^([\s\S]*?)(?:\r\n|(?<!\r)\n|\r(?!\n)){2}/;
+const SPLIT_RE = /\r\n?|\n/;
+const END_RE = /(?:\n[\r\n]|\r(?:\r|\n[\r\n]))[\r\n]*/g;
 
 /**
  * Build Server-Sent Event. Note that this function is EXPERIMENTAL and might change without warning!
  */
 export function buildEvent(event: SSEEvent): Buffer {
+  if (/[\r\n]/.test(`${event.type ?? ''}${event.id ?? ''}`) === true) {
+    throw new Error('Invalid characters in server-sent event');
+  }
+
   const data = splitLines(event.text);
   const comment = splitLines(event.comment);
 
@@ -23,36 +27,37 @@ export function buildEvent(event: SSEEvent): Buffer {
 }
 
 /**
- * Parse Server-Sent Event, returns the event (or `null` if no complete event was found) and the remaining buffer. Note
- * that this function is EXPERIMENTAL and might change without warning!
+ * Parse Server-Sent Event, returns the event (or `null` if no complete event was found) and the remaining buffer.
+ * Everything before the optional offset has already been searched. Note that this function is EXPERIMENTAL and might
+ * change without warning!
  */
-export function parseEvent(buffer: string): [SSEEvent | null, string] {
-  const event: SSEEvent = {id: null, type: 'message', text: ''};
+export function parseEvent(buffer: string, offset = 0): [SSEEvent | null, string] {
+  let start = 0;
+  END_RE.lastIndex = Math.max(offset, 0);
+  for (let match = END_RE.exec(buffer); match !== null; match = END_RE.exec(buffer)) {
+    const lines = buffer.slice(start, match.index);
+    start = END_RE.lastIndex;
 
-  for (let match = buffer.match(EVENT_RE); match !== null; match = buffer.match(EVENT_RE)) {
-    buffer = buffer.slice(match[0].length);
-
-    // Skip comments
-    const lines = match[1];
-    if (/^\s*:/.test(lines) === true) continue;
-
-    let first = true;
+    const event: SSEEvent = {id: null, type: 'message', text: ''};
+    const data: string[] = [];
     for (const line of lines.split(SPLIT_RE)) {
       let field: RegExpMatchArray | null;
-      if ((field = line.match(/^event(?::\s*(\S.*))?$/)) !== null) {
+      if ((field = line.match(/^event(?:: ?(.+)?)?$/s)) !== null) {
         event.type = field[1] ?? 'message';
-      } else if ((field = line.match(/^data(?::\s*(.*))?$/)) !== null) {
-        event.text += (first === true ? '' : '\n') + (field[1] ?? '');
-        first = false;
-      } else if ((field = line.match(/^id(?::\s*(.*))?$/)) !== null) {
+      } else if ((field = line.match(/^data(?:: ?(.*))?$/s)) !== null) {
+        data.push(field[1] ?? '');
+      } else if ((field = line.match(/^id(?:: ?(.*))?$/s)) !== null) {
         event.id = field[1] ?? null;
       }
     }
 
-    return [event, buffer];
+    // Skip comments and events without data
+    if (data.length === 0) continue;
+    event.text = data.join('\n');
+    return [event, buffer.slice(start)];
   }
 
-  return [null, buffer];
+  return [null, buffer.slice(start)];
 }
 
 // Split like Perl, without trailing empty lines

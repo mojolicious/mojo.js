@@ -83,6 +83,10 @@ t.test('Util', async t => {
     t.same(headerParams('a=b; b="c=d"'), {params: {a: 'b', b: 'c=d'}, remainder: ''});
     t.same(headerParams('a=b, c=d'), {params: {a: 'b'}, remainder: ', c=d'});
     t.same(headerParams(`rel="x"; t*=UTF-8'de'a%20b`), {params: {rel: 'x', 't*': "UTF-8'de'a%20b"}, remainder: ''});
+    t.same(headerParams('a="b\\\\\\"c"; d=e'), {params: {a: 'b\\"c', d: 'e'}, remainder: ''});
+    t.same(headerParams('a="C:\\foo"'), {params: {a: 'C:\\foo'}, remainder: ''});
+    const unclosed = '"' + '\\'.repeat(100);
+    t.same(headerParams(`a=${unclosed}`), {params: {a: unclosed}, remainder: ''});
     t.end();
   });
 

@@ -9,6 +9,7 @@ import type {
   UserAgentRequestOptions
 } from '../types.ts';
 import {inspect, type InspectOptions} from 'node:util';
+import {version} from '../core.ts';
 import {Logger} from '../logger.ts';
 import {exceptionContext, HTTPError, httpStatusMessages, SafeString} from '../util.ts';
 import DOM from '@mojojs/dom';
@@ -170,7 +171,7 @@ async function htmlException(ctx: MojoContext, error: Error): Promise<boolean> {
   if (await ctx.render({view: 'exception', maybe: true, status})) return true;
 
   const view = mode === 'development' ? 'mojo/debug' : 'mojo/exception';
-  return await ctx.render({view, status, stringFormatter: Logger.stringFormatter, exceptionContext});
+  return await ctx.render({view, status, stringFormatter: Logger.stringFormatter, exceptionContext, version});
 }
 
 async function htmlNotFound(ctx: MojoContext): Promise<boolean> {
@@ -181,7 +182,7 @@ async function htmlNotFound(ctx: MojoContext): Promise<boolean> {
   if (await ctx.render({view: 'not-found', maybe: true, status: 404})) return true;
 
   const view = mode === 'development' ? 'mojo/debug' : 'mojo/not-found';
-  return await ctx.render({view, status: 404, stringFormatter: Logger.stringFormatter});
+  return await ctx.render({view, status: 404, stringFormatter: Logger.stringFormatter, version});
 }
 
 async function httpException(ctx: MojoContext, error: any): Promise<boolean> {
@@ -289,7 +290,8 @@ async function proxyPost(ctx: MojoContext, url: string | URL, config: UserAgentR
 }
 
 async function proxyRequest(ctx: MojoContext, config: UserAgentRequestOptions): Promise<void> {
-  const proxyRes = await ctx.ua.request(config);
+  // Cookies belong to the client and not the application
+  const proxyRes = await ctx.ua.request({withJar: false, ...config});
   proxyRes.autoDecompress = false;
   const {statusCode, headers} = proxyRes;
   const stream = proxyRes.createReadStream();
@@ -297,7 +299,12 @@ async function proxyRequest(ctx: MojoContext, config: UserAgentRequestOptions): 
   const {res} = ctx;
   res.statusCode = statusCode;
   res.headers = headers.clone().dehop();
-  process.nextTick(() => res.send(stream));
+  process.nextTick(() => {
+    res.send(stream).catch(error => {
+      stream.destroy();
+      ctx.log.error(`Proxy response failed: ${error.stack}`);
+    });
+  });
 }
 
 async function radioButtonTag(ctx: MojoContext, name: string, attrs: TagAttrs = {}) {

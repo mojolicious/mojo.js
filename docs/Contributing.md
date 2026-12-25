@@ -60,6 +60,14 @@ requires three positive reviews from voting members of the core team.
 All code changes should emulate the style of the surrounding code, include tests that fail without them, and update
 relevant documentation.
 
+The JavaScript and CSS of the built-in development pages is located in `packages/core/assets`, and bundled with
+[Vite](https://vite.dev). The generated files in `packages/core/vendor/public/mojo` are part of the repository, so
+please rebuild and include them with your changes.
+
+```
+$ npm run build:assets -w packages/core
+```
+
 While the [mojo.js](https://mojojs.org) distribution covers a wide range of features, we are rather conservative when
 it comes to adding new ones. So if your contribution is not a simple bug fix, it is **strongly recommended** that you
 discuss it in advance in the [Forum](https://forum.mojolicious.org), or the official

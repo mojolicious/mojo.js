@@ -36,7 +36,7 @@ const XML_UNESCAPE: Record<string, string> = {
 };
 
 // HTML character references
-const ENTITY_RE = /&(?:#([0-9]{1,7}|[xX][0-9a-fA-F]{1,6});|([A-Za-z0-9]+[;=]?))/g;
+const ENTITY_RE = /&(?:#([0-9]{1,7}|[xX][0-9a-fA-F]{1,6});|([A-Za-z0-9]{1,31}[;=]?))/g;
 
 // Numeric character references to C1 controls are remapped through windows-1252 (WHATWG HTML)
 const C1: Record<number, number> = {
@@ -70,7 +70,7 @@ const C1: Record<number, number> = {
 };
 
 const NAME_RE = new RegExp('[;\\s]*([^=;, ]+)\\s*', 'ys');
-const QUOTED_RE = new RegExp('=\\s*("(?:\\\\\\\\|\\\\"|[^"])*")', 'ys');
+const QUOTED_RE = new RegExp('=\\s*("(?:\\\\.|[^"\\\\])*")', 'ys');
 const UNQUOTED_RE = new RegExp('=\\s*([^;, ]*)', 'ys');
 
 /**

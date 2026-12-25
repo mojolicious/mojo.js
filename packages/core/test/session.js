@@ -25,6 +25,13 @@ t.test('Session', async t => {
     t.equal(calls, 2);
   });
 
+  await t.test('Bound to a name', async t => {
+    const encrypted = await Session.encrypt('s3cret', 'value', 'foo');
+    t.equal(await Session.decrypt(['s3cret'], encrypted, 'foo'), 'value');
+    t.equal(await Session.decrypt(['s3cret'], encrypted, 'bar'), null);
+    t.equal(await Session.decrypt(['s3cret'], encrypted), null);
+  });
+
   await t.test('Failures are not cached', async t => {
     fail = true;
     await t.rejects(Session.encrypt('another', 'value'), /Temporary failure/);

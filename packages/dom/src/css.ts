@@ -54,14 +54,20 @@ interface CompoundSelector {
 type ComplexSelector = Array<Combinator | CompoundSelector>;
 type SelectorList = ComplexSelector[];
 
+interface HasOptions {
+  scoped: boolean;
+  start: number[];
+}
+
 interface SiblingGroup {
   index: Map<ElementNode, number>;
   siblings: ElementNode[];
 }
 
-// Sibling positions, collected once per parent for the duration of a selection, so selectors like "p + p" or
-// ":nth-child()" do not have to collect them again for every element (which would be quadratic)
-let siblingCache: Map<Parent, Map<string | undefined, SiblingGroup>> | null = null;
+// Sibling positions and the results of combinators, collected once for the duration of a selection, so selectors like
+// "p + p", ":nth-child()", ":not(div p)" or ":has(p)" do not have to collect them again for every element (which would
+// be quadratic)
+let cache: Map<unknown, any> | null = null;
 
 const ESCAPE_RE = '\\\\[^0-9a-fA-F]|\\\\[0-9a-fA-F]{1,6}';
 const SEPARATOR_RE = new RegExp(`\\s*,\\s*`, 'y');
@@ -90,15 +96,21 @@ export class Selector {
   }
 
   all(tree: Parent): ElementNode[] {
-    return withSiblingCache(() => selectElements(false, tree, this._ast));
+    return withCache(() => selectElements(false, tree, this._ast));
+  }
+
+  filter(nodes: ElementNode[]): ElementNode[] {
+    if (nodes.length === 0) return nodes;
+    const root = nodes[0].root() as Parent;
+    return withCache(() => nodes.filter(node => matchList(this._ast, node, root) === true));
   }
 
   first(tree: Parent): ElementNode | null {
-    return withSiblingCache(() => selectElements(true, tree, this._ast))[0] ?? null;
+    return withCache(() => selectElements(true, tree, this._ast))[0] ?? null;
   }
 
   matches(tree: ElementNode): boolean {
-    return withSiblingCache(() => matchList(this._ast, tree, tree, tree.root() as Parent));
+    return withCache(() => matchList(this._ast, tree, tree.root() as Parent));
   }
 }
 
@@ -109,18 +121,32 @@ function absolutize(group: SelectorList): SelectorList {
   });
 }
 
-function allTags(tree: Parent): ElementNode[] {
+function allTags(tree: Parent, seen?: Set<ElementNode>): ElementNode[] {
   // Stack in reverse document order, because shift/unshift on large arrays would be quadratic
   const tags: ElementNode[] = [];
   const stack = [...tree.childNodes].reverse();
   let current;
   while ((current = stack.pop()) !== undefined) {
-    if (current.nodeType !== '#element') continue;
+    if (current.nodeType !== '#element' || seen?.has(current) === true) continue;
+    seen?.add(current);
     tags.push(current);
     const children = current.childNodes;
     for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
   }
   return tags;
+}
+
+function cached<T>(keys: unknown[], create: () => T): T {
+  let map = cache as Map<unknown, any>;
+  const last = keys.length - 1;
+  for (let i = 0; i < last; i++) {
+    let next = map.get(keys[i]);
+    if (next === undefined) map.set(keys[i], (next = new Map()));
+    map = next;
+  }
+  let value = map.get(keys[last]);
+  if (value === undefined) map.set(keys[last], (value = create()));
+  return value;
 }
 
 function compileAttrValue(op: string, value: string | undefined, insensitive: boolean): RegExp | null {
@@ -129,7 +155,7 @@ function compileAttrValue(op: string, value: string | undefined, insensitive: bo
   value = escapeRegExp(cssUnescape(value));
 
   // "~=" (word)
-  if (op === '~') return new RegExp(`(?:^|\\s+)${value}(?:\\s+|$)`, flags);
+  if (op === '~') return new RegExp(`(?:^|\\s)${value}(?:\\s|$)`, flags);
 
   // "|=" (hyphen-separated)
   if (op === '|') return new RegExp(`^${value}(?:-|$)`, flags);
@@ -338,11 +364,11 @@ function earliest(nodes: Parent[]): ElementNode[] {
   return [...first.values()].map(([node]) => node);
 }
 
-function evaluate(group: SelectorList, tree: Parent, scope: Parent, pool: Parent[]): Parent[] {
+function evaluate(group: SelectorList, scope: Parent, pool: Parent[]): Parent[] {
   const results: Parent[] = [];
   const seen = new Set<Parent>();
   for (const selector of group) {
-    for (const node of evaluateOne(selector, tree, scope, pool)) {
+    for (const node of evaluateOne(selector, scope, pool)) {
       if (seen.has(node) === true) continue;
       seen.add(node);
       results.push(node);
@@ -351,11 +377,11 @@ function evaluate(group: SelectorList, tree: Parent, scope: Parent, pool: Parent
   return results;
 }
 
-function evaluateOne(selector: ComplexSelector, tree: Parent, scope: Parent, pool: Parent[]): Parent[] {
+function evaluateOne(selector: ComplexSelector, scope: Parent, pool: Parent[]): Parent[] {
   const parts = [...selector];
   const compound = parts.shift();
   if (compound === undefined || compound.type !== 'compound') return [];
-  let candidates = pool.filter(node => matchSelector(compound, node, tree, scope) === true);
+  let candidates = pool.filter(node => matchSelector(compound, node, scope) === true);
 
   while (parts.length > 0) {
     const combinator = parts.shift() as Combinator;
@@ -364,19 +390,81 @@ function evaluateOne(selector: ComplexSelector, tree: Parent, scope: Parent, poo
 
     // The following siblings of a node include those of all later siblings, so for "~" only the earliest node of
     // every parent needs to be expanded, otherwise "p ~ p" would be quadratic
-    const seen = new Set<Parent>();
+    const seen = new Set<ElementNode>();
     const newCandidates: Parent[] = [];
     for (const node of combinator.value === '~' ? earliest(candidates) : candidates) {
-      for (const candidate of stepForward(combinator.value, node)) {
-        if (seen.has(candidate) === true) continue;
-        seen.add(candidate);
-        if (matchSelector(next, candidate, tree, scope) === true) newCandidates.push(candidate);
+      for (const candidate of stepForward(combinator.value, node, seen)) {
+        if (matchSelector(next, candidate, scope) === true) newCandidates.push(candidate);
       }
     }
     candidates = newCandidates;
   }
 
   return candidates;
+}
+
+function has(group: SelectorList, current: ElementNode, scope: Parent): boolean {
+  const {scoped, start} = cached<HasOptions>(['has', group], () => ({
+    // Selectors can start with ":scope", but if it is used anywhere else the whole tree has to be searched
+    scoped: group.some(selector => isScoped(selector) === true && isRelative(selector) === false),
+
+    // Relative selectors continue after ":scope"
+    start: group.map(selector => (isRelative(selector) === true ? 2 : 0))
+  }));
+  if (scoped === true) return selectElements(true, current, group).length > 0;
+  return group.some((selector, i) => hasOne(selector, current, scope, start[i]));
+}
+
+function hasMatch(selector: ComplexSelector, current: ElementNode, scope: Parent, i: number): boolean {
+  const compound = selector[i];
+  if (compound.type !== 'compound' || matchSelector(compound, current, scope) === false) return false;
+  return i === selector.length - 1 || hasOne(selector, current, scope, i + 2);
+}
+
+// Propagate forward through combinators until every compound has matched at least one node
+function hasOne(selector: ComplexSelector, current: ElementNode, scope: Parent, i: number): boolean {
+  if (selector[i] === undefined) return false;
+  const combinator = i === 0 ? ' ' : (selector[i - 1] as Combinator).value;
+
+  // " " (descendants)
+  if (combinator === ' ') {
+    const results = cached(['descendants', selector, i], () => new Map<ElementNode, boolean>());
+    let result = results.get(current);
+    if (result === undefined) {
+      result = current.childNodes.some(
+        node =>
+          node.nodeType === '#element' &&
+          (hasMatch(selector, node, scope, i) === true || hasOne(selector, node, scope, i) === true)
+      );
+      results.set(current, result);
+    }
+    return result;
+  }
+
+  // ">" (children only)
+  if (combinator === '>') {
+    return current.childNodes.some(node => node.nodeType === '#element' && hasMatch(selector, node, scope, i));
+  }
+
+  // "+" (immediately following)
+  const [siblings, index] = position(current);
+  if (combinator === '+') return index + 1 < siblings.length && hasMatch(selector, siblings[index + 1], scope, i);
+
+  // "~" (following siblings, only the last match matters)
+  const last = cached(['following', selector, i, siblings], () => ({match: -1, next: siblings.length - 1}));
+  while (last.match < 0 && last.next > index) {
+    const next = last.next--;
+    if (hasMatch(selector, siblings[next], scope, i) === true) last.match = next;
+  }
+  return last.match > index;
+}
+
+// Selector that starts with ":scope", but does not use it anywhere else
+function isRelative(selector: ComplexSelector): boolean {
+  const [first, ...rest] = selector;
+  if (rest.length === 0 || first.type !== 'compound' || first.value.length !== 1) return false;
+  const simple = first.value[0];
+  return simple.type === 'pc' && simple.class === 'scope' && isScoped(rest) === false;
 }
 
 function isScoped(selector: ComplexSelector): boolean {
@@ -390,8 +478,8 @@ function isScoped(selector: ComplexSelector): boolean {
       const name = simple.class;
       if (name === 'scope') return true;
 
-      // Argument of functional pseudo-class with ":scope"
-      if ((name === 'has' || name === 'is' || name === 'not') && simple.value.some(isScoped) === true) return true;
+      // Argument of functional pseudo-class with ":scope" (":has" has its own scope)
+      if ((name === 'is' || name === 'not') && simple.value.some(isScoped) === true) return true;
     }
   }
 
@@ -407,39 +495,64 @@ function matchAttribute(selector: Attribute, current: ElementNode): boolean {
   return valueRegex === null || valueRegex.test(attrs[name]) === true;
 }
 
-function matchList(group: SelectorList, current: ElementNode, tree: Parent, scope: Parent): boolean {
+function matchList(group: SelectorList, current: ElementNode, scope: Parent): boolean {
   for (const selector of group) {
-    if (matchOne(selector, current, tree, scope) === true) return true;
+    if (matchOne(selector, current, scope) === true) return true;
   }
   return false;
 }
 
-function matchOne(selector: ComplexSelector, current: ElementNode, tree: Parent, scope: Parent): boolean {
-  const parts = [...selector].reverse();
-  const compound = parts.shift();
+// Match the rightmost compound, then propagate backward through combinators
+function matchOne(selector: ComplexSelector, current: Parent, scope: Parent, i = selector.length - 1): boolean {
+  const compound = selector[i];
   if (compound === undefined || compound.type !== 'compound') return false;
-  if (matchSelector(compound, current, tree, scope) === false) return false;
+  if (matchSelector(compound, current, scope) === false) return false;
+  if (i === 0) return true;
+  if (current.nodeType !== '#element') return false;
+  const combinator = (selector[i - 1] as Combinator).value;
+  i -= 2;
 
-  let candidates: Parent[] = [current];
-  while (parts.length > 0) {
-    const combinator = parts.shift() as Combinator;
-    const next = parts.shift();
-    if (next === undefined || next.type !== 'compound') return false;
+  // ">" (parent only)
+  if (combinator === '>') return current.parentNode !== null && matchParent(selector, current.parentNode, scope, i);
 
-    const seen = new Set<Parent>();
-    const newCandidates: Parent[] = [];
-    for (const node of candidates) {
-      for (const candidate of stepBack(combinator.value, node, scope)) {
-        if (seen.has(candidate) === true) continue;
-        seen.add(candidate);
-        if (matchSelector(next, candidate, tree, scope) === true) newCandidates.push(candidate);
+  // " " (ancestors, the result is the same for all nodes on the way up to the closest match)
+  if (combinator === ' ') {
+    const results = cached(['ancestors', selector, i, scope], () => new Map<Parent, boolean>());
+    const nodes: Parent[] = [];
+    let node: Parent = current;
+    let result = results.get(node);
+    while (result === undefined) {
+      nodes.push(node);
+      const parent: Parent | null = node.parentNode;
+      if (parent === null) {
+        result = false;
+      } else if (matchParent(selector, parent, scope, i) === true) {
+        result = true;
+      } else {
+        node = parent;
+        result = results.get(node);
       }
     }
-    if (newCandidates.length === 0) return false;
-    candidates = newCandidates;
+    for (const node of nodes) results.set(node, result);
+    return result;
   }
 
-  return true;
+  // "+" (immediately preceding)
+  const [siblings, index] = position(current);
+  if (combinator === '+') return index > 0 && matchOne(selector, siblings[index - 1], scope, i);
+
+  // "~" (preceding siblings, only the first match matters)
+  const first = cached(['preceding', selector, i, scope, siblings], () => ({match: Infinity, next: 0}));
+  while (first.match === Infinity && first.next < index) {
+    const next = first.next++;
+    if (matchOne(selector, siblings[next], scope, i) === true) first.match = next;
+  }
+  return first.match < index;
+}
+
+// Only once for all children
+function matchParent(selector: ComplexSelector, current: Parent, scope: Parent, i: number): boolean {
+  return cached(['parent', selector, i, scope, current], () => matchOne(selector, current, scope, i));
 }
 
 function matchNamespace(namespace: string, current: ElementNode): boolean {
@@ -457,7 +570,7 @@ function matchNamespace(namespace: string, current: ElementNode): boolean {
   return namespace === '';
 }
 
-function matchPseudoClass(simple: PseudoClass, current: ElementNode, tree: Parent, scope: Parent): boolean {
+function matchPseudoClass(simple: PseudoClass, current: ElementNode, scope: Parent): boolean {
   const name = simple.class;
 
   // ":scope"
@@ -467,17 +580,17 @@ function matchPseudoClass(simple: PseudoClass, current: ElementNode, tree: Paren
 
   // ":not"
   else if (name === 'not') {
-    if (matchList(simple.value, current, tree, scope) === false) return true;
+    if (matchList(simple.value, current, scope) === false) return true;
   }
 
   // ":is"
   else if (name === 'is') {
-    if (matchList(simple.value, current, tree, scope) === true) return true;
+    if (matchList(simple.value, current, scope) === true) return true;
   }
 
   // ":has"
   else if (name === 'has') {
-    if (selectElements(true, current, simple.value).length > 0) return true;
+    if (has(simple.value, current, scope) === true) return true;
   }
 
   // ":root"
@@ -537,7 +650,7 @@ function matchPseudoClass(simple: PseudoClass, current: ElementNode, tree: Paren
   return false;
 }
 
-function matchSelector(compound: CompoundSelector, current: Parent, tree: Parent, scope: Parent): boolean {
+function matchSelector(compound: CompoundSelector, current: Parent, scope: Parent): boolean {
   // The root might be the scope
   if (current.nodeType !== '#element') {
     return current === scope && compound.value.every(selector => selector.type === 'pc' && selector.class === 'scope');
@@ -561,7 +674,7 @@ function matchSelector(compound: CompoundSelector, current: Parent, tree: Parent
 
     // Pseudo-class
     else if (type === 'pc') {
-      if (matchPseudoClass(selector, current, tree, scope) === false) return false;
+      if (matchPseudoClass(selector, current, scope) === false) return false;
     }
 
     // No match
@@ -577,32 +690,53 @@ function position(current: ElementNode, type?: string): [ElementNode[], number] 
   const parent = current.parentNode;
   if (parent === null) return [[current], 0];
 
-  let groups = siblingCache?.get(parent);
-  let group = groups?.get(type);
-  if (group === undefined) {
-    let siblings = parent.childNodes.filter(node => node.nodeType === '#element');
-    if (type !== undefined) siblings = siblings.filter(node => node.tagName === type);
-    group = {siblings, index: new Map(siblings.map((node, i) => [node, i]))};
-    if (siblingCache !== null) {
-      if (groups === undefined) siblingCache.set(parent, (groups = new Map()));
-      groups.set(type, group);
+  // Siblings are grouped by type in one pass, so many different types do not have to be collected one by one
+  const groups = cached(['siblings', parent, type !== undefined], () => {
+    const groups = new Map<string | undefined, SiblingGroup>();
+    for (const node of parent.childNodes) {
+      if (node.nodeType !== '#element') continue;
+      const key = type === undefined ? undefined : node.tagName;
+      let group = groups.get(key);
+      if (group === undefined) groups.set(key, (group = {index: new Map(), siblings: []}));
+      group.index.set(node, group.siblings.length);
+      group.siblings.push(node);
     }
-  }
+    return groups;
+  });
 
-  return [group.siblings, group.index.get(current) ?? 0];
+  const group = groups.get(type) as SiblingGroup;
+  return [group.siblings, group.index.get(current) as number];
 }
 
 function selectElements(one: boolean, scope: Parent, group: SelectorList): ElementNode[] {
-  // Scoped selectors require the whole tree to be searched
+  // Scoped selectors require the whole tree to be searched, unless they are relative to the scope
   let tree = scope;
   if (group.some(isScoped) === true) {
     group = absolutize(group);
-    tree = scope.root() as Parent;
+    if (group.every(isRelative) === false) {
+      tree = scope.root() as Parent;
+    } else if (group.some(([, combinator]) => /[+~]/.test((combinator as Combinator).value)) === true) {
+      tree = scope.parentNode ?? scope;
+    }
+  }
+
+  // Without combinators the first match in document order can be returned right away
+  if (one === true && group.every(selector => selector.length === 1) === true) {
+    const stack = [...tree.childNodes].reverse();
+    let current;
+    while ((current = stack.pop()) !== undefined) {
+      if (current.nodeType !== '#element') continue;
+      const node = current;
+      if (group.some(([compound]) => matchSelector(compound as CompoundSelector, node, scope)) === true) return [node];
+      const children = node.childNodes;
+      for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+    }
+    return [];
   }
 
   // Pool includes tree so ":scope" can match it, but results exclude it
   const tags = allTags(tree);
-  const matches = new Set(evaluate(group, tree, scope, [tree, ...tags]));
+  const matches = new Set(evaluate(group, scope, [tree, ...tags]));
 
   const results: ElementNode[] = [];
   for (const node of tags) {
@@ -614,29 +748,9 @@ function selectElements(one: boolean, scope: Parent, group: SelectorList): Eleme
   return results;
 }
 
-function stepBack(combinator: string, node: Parent, scope: Parent): Parent[] {
-  // " " (ancestors) and ">" (parent only)
-  if (combinator === ' ' || combinator === '>') {
-    const ancestors: Parent[] = [];
-    let current: Parent = node;
-    while (current !== scope && current.nodeType === '#element' && current.parentNode !== null) {
-      current = current.parentNode;
-      ancestors.push(current);
-      if (combinator === '>' || current === scope) break;
-    }
-    return ancestors;
-  }
-
-  // "~" (preceding siblings) and "+" (immediately preceding)
-  if (node.nodeType !== '#element' || node.parentNode === null) return [];
-  const [siblings, index] = position(node);
-  if (combinator === '+') return index === 0 ? [] : [siblings[index - 1]];
-  return siblings.slice(0, index);
-}
-
-function stepForward(combinator: string, node: Parent): ElementNode[] {
-  // " " (descendants)
-  if (combinator === ' ') return allTags(node);
+function stepForward(combinator: string, node: Parent, seen: Set<ElementNode>): ElementNode[] {
+  // " " (descendants, only once for nested nodes)
+  if (combinator === ' ') return allTags(node, seen);
 
   // ">" (children only)
   if (combinator === '>') {
@@ -655,12 +769,11 @@ function stepForward(combinator: string, node: Parent): ElementNode[] {
   return siblings.slice(index + 1);
 }
 
-function withSiblingCache<T>(fn: () => T): T {
-  if (siblingCache !== null) return fn();
-  siblingCache = new Map();
+function withCache<T>(fn: () => T): T {
+  cache = new Map();
   try {
     return fn();
   } finally {
-    siblingCache = null;
+    cache = null;
   }
 }

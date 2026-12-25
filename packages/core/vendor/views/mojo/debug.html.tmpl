@@ -1,53 +1,30 @@
+% const theme = ctx.req.getCookie('mojo_theme') === 'dark' ? 'dark' : 'light';
+% const version = {query: {v: view.version}};
 <!DOCTYPE html>
 <!-- Request ID: <%= ctx.req.requestId %> -->
-<html>
+<html data-bs-theme="<%= theme %>">
   <head>
-    <title>Debug</title>
+    <title><%= exception === null ? 'Page Not Found' : 'Server Error' %> (<%= ctx.app.mode %> mode)</title>
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="-1">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     %= await tags.favicon()
-    %= await tags.script('mojo/bootstrap/bootstrap.bundle.min.js')
-    %= await tags.script('mojo/highlight.js/highlight.pack.js')
-    %= await tags.style('mojo/bootstrap/bootstrap.min.css')
-    %= await tags.style('mojo/highlight.js/highlight-mojo-dark.css')
-    %= await tags.style('mojo/mojo.css')
-    <script>
-      hljs.initHighlightingOnLoad();
-      window.onload = function() {
-        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        const tooltipList = tooltipTriggerList.map(tooltipTriggerEl => {
-          return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-      };
-    </script>
-    <style>
-      .fa-copyright {
-        line-height: 12px;
-        height: 12px;
-        width: 12px;
-        display: inline-block;
-      }
-
-      .fa-icon {
-        width: 32px;
-        display: inline-block;
-        line-height: 24px;
-      }
-    </style>
+    <script src="<%= ctx.urlForFile('mojo/mojo.js', version) %>" type="module"></script>
+    <link rel="stylesheet" href="<%= ctx.urlForFile('mojo/mojo.css', version) %>">
   </head>
   <body class="d-flex flex-column h-100">
     <header>
       <nav class="navbar navbar-expand-lg navbar-dark mojobar">
-        <div class="container-fluid">
+        <div class="container">
           <a href="https://mojojs.org" id="mojobar-brand" class="navbar-brand">
-            <picture>
-              <img src="<%= ctx.urlForFile('mojo/logo-white.png') %>"
-                srcset="<%= ctx.urlForFile('mojo/logo-white-2x.png') %> 2x">
-            </picture>
+            <img src="<%= ctx.urlForFile('mojo/cloud.png') %>"
+              srcset="<%= ctx.urlForFile('mojo/cloud-2x.png') %> 2x" alt="mojo.js">
           </a>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent"
-            aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+            aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
           </button>
-          <div class="collapse navbar-collapse" id="navbarContent">
+          <div id="navbarNav" class="collapse navbar-collapse">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
               <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle" href="#" id="docDropdown" role="button"
@@ -87,165 +64,220 @@
                 <a class="nav-link" href="https://github.com/mojolicious/mojo.js/">Contribute on GitHub</a>
               </li>
             </ul>
-            <form action="https://www.google.com/cse" target="_blank" class="form-inline my-2 my-lg-0">
-              <input type="hidden" name="cx" value="047dacf0d8b084ef8">
-              <input type="hidden" name="ie" value="URF-8">
-              <input type="search" name="q" placeholder="Search...">
-            </form>
+            <button type="button" class="theme-toggle my-2 my-lg-0" role="switch" aria-label="Dark mode"
+              aria-checked="<%= theme === 'dark' %>">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="3"/>
+                <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13"/>
+              </svg>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 10A6 6 0 0 1 6 2.5a6 6 0 1 0 7.5 7.5z"/></svg>
+            </button>
           </div>
         </div>
       </nav>
     </header>
-    <div class="container flex-grow-1">
-      <div class="row flex-wrap">
-        <main class="col-sm-12 col-md-8 col-lg-10 py-md-3 pl-md-5">
-          <div class="row mojo-divider">
-            % if (exception !== null) {
-              <div class="alert alert-danger mojo-wide" role="alert">
-                <h2>Server Error</h2>
-                This application is in <b>development</b> mode and will show internal information to help you with
-                debugging.
-              </div>
-              <div id="showcase" class="mojo-box mojo-code mojo-no-bottom-border mojo-no-top-border mojo-border-radius-top">
-                <pre id="error" class="mojo-error"><%= exception %></pre>
-                % const context = await view.exceptionContext(exception);
-                % if (context !== null) {
-                  <div>
-                    <table class="mojo-wide">
-                      % for (const line of context.source) {
-                        % const extra = context.line === line.num ? ' mojo-important' : '';
-                        <tr>
-                          <td class="text-right<%= extra %>"><%= line.num %></td>
-                          <td class="mojo-context mojo-wide<%= extra %>"><pre><code><%= line.code %></code></pre></td>
-                        </tr>
-                      % }
-                    </table>
+    <main class="container flex-grow-1 pt-3">
+      <{tapBlock(target, count)}>
+        <button type="button" class="tap collapsed" data-bs-toggle="collapse" data-bs-target="<%= target %>"
+          aria-expanded="false">
+          <span class="tap-more visually-hidden">Show <%= count === undefined ? 'more' : `${count} more` %></span>
+          <span class="tap-less visually-hidden">Show less</span>
+          <svg class="tap-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </button>
+      <{/tapBlock}>
+      <{keyValueBlock(key, value)}>
+        <tr>
+          <td class="key"><%= key %></td>
+          <td class="value">
+            % if (typeof value === 'object' && value !== null) {
+              % const isEmpty = Object.keys(value).length === 0;
+              % const dump = isEmpty ? (Array.isArray(value) ? '[]' : '{}') : ctx.inspect(value);
+              <pre><code class="<%= isEmpty ? 'nohighlight empty' : 'language-javascript' %>"><%= dump %></code></pre>
+            % } else {
+              <pre><%= value %></pre>
+            % }
+          </td>
+        </tr>
+      <{/keyValueBlock}>
+      % if (exception !== null) {
+        <div class="mojo-title mojo-title-error" role="alert">
+          <h2>Server Error</h2>
+          This application is in <b>development</b> mode and will show internal information to help you with
+          debugging.
+        </div>
+        <div id="showcase" class="mojo-panel">
+          <pre id="error" class="error"><%= exception %></pre>
+          % const context = await view.exceptionContext(exception, {lines: 5});
+          % if (context !== null) {
+            <div id="context" class="mojo-source">
+              <table>
+                % for (const line of context.source) {
+                  <tr<% if (context.line === line.num) { %> class="important"<% } %>>
+                    <td class="line-number"><%= line.num %></td>
+                    <td class="context-value"><pre><code><%= line.code %></code></pre></td>
+                  </tr>
+                % }
+              </table>
+            </div>
+          % }
+          <{framesBlock(frames, offset)}>
+            <table>
+              % for (const [i, frame] of frames.entries()) {
+                % const [, name, file, position] = frame.match(/^(?:(.+) \(|async )?(.+?)((?::\d+)*)\)?$/);
+                <tr>
+                  <td class="line-number"><%= offset + i + 1 %></td>
+                  <td class="frame-name"><%= name ?? '<anonymous>' %></td>
+                  <td class="frame-file"><%= file.replace(/^file:\/\//, '') %><span><%= position %></span></td>
+                </tr>
+              % }
+            </table>
+          <{/framesBlock}>
+          % const frames = [...(exception.stack ?? '').matchAll(/^\s*at (.+)$/gm)].map(match => match[1]);
+          % if (frames.length > 0) {
+            <div id="trace">
+              <div class="trace-title">Stack trace</div>
+              <div class="mojo-frames">
+                %= await framesBlock(frames.slice(0, 5), 0)
+                % if (frames.length > 5) {
+                  <div id="frames" class="collapse">
+                    %= await framesBlock(frames.slice(5), 5)
                   </div>
                 % }
               </div>
-              <div id="trace" class="mojo-box mojo-no-padding more mojo-no-top-border mojo-border-radius-bottom">
-                <div id="frames" class="more">
-                  <table class="mojo-striped-grey mojo-wide">
-                    % const stack = exception.stack ?? '';
-                    % const lines = stack.split('\n').filter(line => line.match(/^\s*at\ /));
-                    % const trace = lines.map(val => val.replace(/^\s+/, ''));
-                    % for (const frame of trace) {
-                      <tr><td class="mojo-value"><pre><%= frame %></pre></td></tr>
-                    % }
-                  </table>
-                </div>
-              </div>
-            % } else {
-              <div class="alert alert-warning mojo-wide" role="alert">
-                <h2>Page Not Found</h2>
-                This application is in <b>development</b> mode and will show internal information to help you with
-                debugging.
-              </div>
-              <div id="routes" class="mojo-box mojo-no-padding mojo-border-radius-both">
-                <div class="mojo-padded-content">
-                  <p>
-                    None of these routes could generate a response for your <code><%= ctx.req.method %></code> request
-                    for <code><%= ctx.req.path %></code>, maybe you need to add a new one?
-                  </p>
-                </div>
-                <{walkBlock(route, depth)}>
-                  % const pattern = route.pattern;
-                  % let unparsed = pattern.unparsed || '/';
-                  % if (depth > 0) unparsed = `+${unparsed}`;
-                  % pattern.match('/', {isEndpoint: route.isEndpoint});
-                  % const regex = pattern.regex.toString();
-                  <tr data-bs-toggle="tooltip" data-bs-placement="left" data-bs-html="true"
-                    title="<b>Regex:</b> <code><%= regex %></code>">
-                    <td class="mojo-value">
-                      <pre><%= ' '.repeat(depth * 2) %><%= unparsed %></pre>
-                    </td>
-                    <td class="mojo-value">
-                      <pre><%= route.methods.join(', ').toUpperCase() || '*' %></pre>
-                    </td>
-                    <td class="mojo-value">
-                      % if (route.customName !== undefined) {
-                        <span class="badge bg-success"><%= route.customName %></span>
-                      % } else if (route.defaultName !== undefined) {
-                        <span class="badge bg-secondary"><%= route.defaultName %></span>
-                      % }
-                    </td>
-                  </tr>
-                  % depth++;
-                  %== (await Promise.all(route.children.map(child => walkBlock(child, depth)))).join('')
-                  % depth--;
-                <{/walkBlock}>
-                <table class="mojo-striped-light mojo-wide">
-                  <thead>
-                    <tr>
-                      <th>Pattern</th>
-                      <th>Methods</th>
-                      <th>Name</th>
-                    </tr>
-                  </thead>
-                  %== (await Promise.all(ctx.app.router.children.map(child => walkBlock(child, 0)))).join('')
+              % if (frames.length > 5) {
+                %= await tapBlock('#frames', frames.length - 5)
+              % }
+            </div>
+          % }
+        </div>
+      % } else {
+        <div class="mojo-title" role="alert">
+          <h2>Page Not Found</h2>
+          This application is in <b>development</b> mode and will show internal information to help you with
+          debugging.
+        </div>
+        % const routes = [];
+        % const walk = (route, depth, parent) => {
+          % const path = parent + route.pattern.unparsed;
+          % routes.push({route, depth, path: path === '' ? '/' : path});
+          % for (const child of route.children) walk(child, depth + 1, path);
+        % };
+        % for (const child of ctx.app.router.children) walk(child, 0, '');
+        <{routesBlock(routes)}>
+          % for (const {route, depth, path} of routes) {
+            % const pattern = route.pattern;
+            % pattern.match('/', {isEndpoint: route.isEndpoint()});
+            % const parts = (pattern.unparsed || '/').split(/(<[^>]+>|[:#*]\w+)/);
+            % const methods = route.websocketRoute ? 'WebSocket' : route.methods.join(', ').toUpperCase();
+            % const name = route.customName ?? route.defaultName ?? '';
+            <tr data-depth="<%= depth %>" data-route="<%= `${path} ${methods} ${name}` %>" style="--depth: <%= depth %>">
+              <td class="route-pattern">
+                <details>
+                  <summary>
+                    <pre><% for (const [i, part] of parts.entries()) { %><% if (i % 2 === 1) { %><span class="route-placeholder"><%= part %></span><% } else { %><%= part %><% } %><% } %></pre>
+                  </summary>
+                  <pre class="route-regex"><%= pattern.regex.source %></pre>
+                </details>
+              </td>
+              <td class="value">
+                <pre<% if (methods === '') { %> class="empty"<% } %>><%= methods || '*' %></pre>
+              </td>
+              <td class="value">
+                % if (name !== '') {
+                  <span class="badge <%= route.customName === undefined ? 'name-generated' : 'name-custom' %>"><%= name %></span>
+                % }
+              </td>
+            </tr>
+          % }
+        <{/routesBlock}>
+        <div id="routes" class="mojo-panel" role="region" aria-label="Routes">
+          <pre class="failed-request">No route could generate a response for <%= ctx.req.method %> <%= ctx.req.path %></pre>
+          <input type="search" class="route-filter" placeholder="Filter by path, method or name"
+            aria-label="Filter routes" autocomplete="off">
+          <div class="route-list">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pattern</th>
+                  <th>Methods</th>
+                  <th>Name</th>
+                </tr>
+              </thead>
+              %= await routesBlock(routes.slice(0, 15))
+            </table>
+            % if (routes.length > 15) {
+              <div id="more-routes" class="collapse">
+                <table>
+                  %= await routesBlock(routes.slice(15))
                 </table>
               </div>
             % }
           </div>
-          <div class="row mojo-divider">
-            <div id="request" class="mojo-box mojo-no-padding mojo-border-radius-both">
-              % const keyValue = function (key, value) {
-                <tr>
-                  <td class="mojo-key text-right"><%= key %>:</td>
-                  <td class="mojo-value"><pre><%= value %></pre></td>
-                </tr>
-              % };
-              <table class="mojo-striped mojo-fixed-table mojo-wide">
-                % keyValue('Request ID', ctx.req.requestId);
-                % keyValue('Method', ctx.req.method);
-                % keyValue('Path', ctx.req.path);
-                % keyValue('Base URL', ctx.req.baseURL);
-                % keyValue('Parameters', ctx.inspect((await ctx.params()).toObject()));
-                % keyValue('Stash', ctx.inspect(ctx.stash));
-                % const headers = ctx.req.headers.toArray();
-                % for (let i = 0; i < headers.length; i += 2) {
-                  % keyValue(headers[i], headers[i + 1]);
-                % }
-              </table>
-            </div>
-          </div>
-          <div class="row">
-            % if (ctx.app.log.history.length > 0) {
-              % const log = ctx.app.log.history.map(view.stringFormatter).join('');
-              <pre class="mojo-terminal"><code class="nohighlight"><%= log %></code></pre>
-            % } else {
-              <div class="alert alert-warning mojo-wide" role="alert">
-                The application log appears to be empty, perhaps the log level <b><%= ctx.app.log.level %></b> is too
-                high? Try lowering it to <b>trace</b> for framework specific information.
-              </div>
-            % }
-          </div>
-        </main>
-      </div>
-    </div>
-    <footer>
-      <div class="container-fluid p-3 mojo-footer">
-        <div class="row">
-          <div class="col-sm align-self-center text-center mojo-free">
-            <b>Free</b> and <b>Open Source</b>.
-          </div>
-          <div class="col-sm align-self-center text-center mojo-copy">
-              <i class="far fa-copyright"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M256 8C119.033 8 8 119.033 8 256s111.033 248 248 248s248-111.033 248-248S392.967 8 256 8zm0 448c-110.532 0-200-89.451-200-200c0-110.531 89.451-200 200-200c110.532 0 200 89.451 200 200c0 110.532-89.451 200-200 200zm107.351-101.064c-9.614 9.712-45.53 41.396-104.065 41.396c-82.43 0-140.484-61.425-140.484-141.567c0-79.152 60.275-139.401 139.762-139.401c55.531 0 88.738 26.62 97.593 34.779a11.965 11.965 0 0 1 1.936 15.322l-18.155 28.113c-3.841 5.95-11.966 7.282-17.499 2.921c-8.595-6.776-31.814-22.538-61.708-22.538c-48.303 0-77.916 35.33-77.916 80.082c0 41.589 26.888 83.692 78.277 83.692c32.657 0 56.843-19.039 65.726-27.225c5.27-4.857 13.596-4.039 17.82 1.738l19.865 27.17a11.947 11.947 0 0 1-1.152 15.518z"/></svg></i> 2021-2024 Sebastian Riedel and the
-              <a href="https://github.com/mojolicious/mojo.js/AUTHORS">mojo.js contributors</a>.
-          </div>
-          <div class="col-sm align-self-center text-center mojo-social">
-            <a alt="GitHub" href="https://github.com/mojolicious/mojo" class="fa-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 512" style="height: 23px;"><path fill="currentColor" d="M186.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1s10.9-55.1 36.7-55.1s36.7 34.2 36.7 55.1zM480 278.2c0 31.9-3.2 65.7-17.5 95c-37.9 76.6-142.1 74.8-216.7 74.8c-75.8 0-186.2 2.7-225.6-74.8c-14.6-29-20.2-63.1-20.2-95c0-41.9 13.9-81.5 41.5-113.6c-5.2-15.8-7.7-32.4-7.7-48.8c0-21.5 4.9-32.3 14.6-51.8c45.3 0 74.3 9 108.8 36c29-6.9 58.8-10 88.7-10c27 0 54.2 2.9 80.4 9.2c34-26.7 63-35.2 107.8-35.2c9.8 19.5 14.6 30.3 14.6 51.8c0 16.4-2.6 32.7-7.7 48.2c27.5 32.4 39 72.3 39 114.2zm-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6c-18.9 0-37 3.4-56 6c-14.9 2.3-29.8 3.2-45.1 3.2c-15.2 0-30.1-.9-45.1-3.2c-18.7-2.6-37-6-56-6c-46.8 0-73.5 38.7-73.5 82.6c0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3zm-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1s36.7-34.2 36.7-55.1s-10.9-55.1-36.7-55.1z"/></svg>
-            </a>
-            <a alt="Mastodon" href="https://fosstodon.org/@mojolicious" class="fa-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" style="height: 23px;"><path fill="currentColor" d="M433 179.11c0-97.2-63.71-125.7-63.71-125.7c-62.52-28.7-228.56-28.4-290.48 0c0 0-63.72 28.5-63.72 125.7c0 115.7-6.6 259.4 105.63 289.1c40.51 10.7 75.32 13 103.33 11.4c50.81-2.8 79.32-18.1 79.32-18.1l-1.7-36.9s-36.31 11.4-77.12 10.1c-40.41-1.4-83-4.4-89.63-54a102.54 102.54 0 0 1-.9-13.9c85.63 20.9 158.65 9.1 178.75 6.7c56.12-6.7 105-41.3 111.23-72.9c9.8-49.8 9-121.5 9-121.5zm-75.12 125.2h-46.63v-114.2c0-49.7-64-51.6-64 6.9v62.5h-46.33V197c0-58.5-64-56.6-64-6.9v114.2H90.19c0-122.1-5.2-147.9 18.41-175c25.9-28.9 79.82-30.8 103.83 6.1l11.6 19.5l11.6-19.5c24.11-37.1 78.12-34.8 103.83-6.1c23.71 27.3 18.4 53 18.4 175z"/></svg>
-            </a>
-            <a alt="LinkedIn" href="https://www.linkedin.com/groups/8963713/" class="fa-icon">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" style="height: 23px;"><path fill="currentColor" d="M416 32H31.9C14.3 32 0 46.5 0 64.3v383.4C0 465.5 14.3 480 31.9 480H416c17.6 0 32-14.5 32-32.3V64.3c0-17.8-14.4-32.3-32-32.3zM135.4 416H69V202.2h66.5V416zm-33.2-243c-21.3 0-38.5-17.3-38.5-38.5S80.9 96 102.2 96c21.2 0 38.5 17.3 38.5 38.5c0 21.3-17.2 38.5-38.5 38.5zm282.1 243h-66.4V312c0-24.8-.5-56.7-34.5-56.7c-34.6 0-39.9 27-39.9 54.9V416h-66.4V202.2h63.7v29.2h.9c8.9-16.8 30.6-34.5 62.9-34.5c67.2 0 79.7 44.3 79.7 101.9V416z"/></svg>
-            </a>
-          </div>
+          % if (routes.length > 15) {
+            %= await tapBlock('#more-routes', routes.length - 15)
+          % }
         </div>
+      % }
+      <div id="request" class="mojo-card">
+        <div class="mojo-bar">Request</div>
+        <table class="request-table">
+          %= await keyValueBlock('Request ID', ctx.req.requestId)
+          %= await keyValueBlock('Method', ctx.req.method)
+          %= await keyValueBlock('URL', ctx.req.url)
+          %= await keyValueBlock('Base URL', ctx.req.baseURL)
+          %# The request body might be invalid or have been consumed already
+          % const params = await ctx.params().then(params => params.toObject(), error => String(error));
+          %= await keyValueBlock('Parameters', params)
+          % const {exception: _, ...snapshot} = ctx.stash;
+          %= await keyValueBlock('Stash', snapshot)
+          %# Loading the session with "ctx.session()" would also store it again
+          %= await keyValueBlock('Session', ctx.isSessionActive ? await ctx.session() : (await ctx.app.session.load(ctx)) ?? {})
+        </table>
       </div>
+      <div id="headers" class="mojo-card">
+        <div class="mojo-bar">Headers</div>
+        <table class="request-table">
+          % for (const [name, value] of Object.entries(ctx.req.headers.toObject()).sort()) {
+            %= await keyValueBlock(name, value)
+          % }
+        </table>
+      </div>
+      <div id="more" class="mojo-card">
+        <div class="mojo-bar">Application</div>
+        <table class="request-table">
+          %= await keyValueBlock('Node.js', `${process.version} (${process.platform})`)
+          %= await keyValueBlock('mojo.js', view.version)
+          %= await keyValueBlock('Home', String(ctx.app.home))
+        </table>
+        <div id="infos" class="collapse">
+          <table class="request-table">
+            %= await keyValueBlock('View paths', ctx.app.renderer.viewPaths)
+            %= await keyValueBlock('Static paths', ctx.app.static.publicPaths)
+            %= await keyValueBlock('Controller paths', ctx.app.router.controllerPaths)
+            %= await keyValueBlock('Config', ctx.app.config)
+            %= await keyValueBlock('Name', process.argv[1])
+            %= await keyValueBlock('Executable', process.execPath)
+            %= await keyValueBlock('PID', process.pid)
+            %= await keyValueBlock('Time', new Date().toString())
+          </table>
+        </div>
+        %= await tapBlock('#infos')
+      </div>
+      <div class="mojo-panel mojo-terminal">
+        <div class="mojo-bar">Log</div>
+        % const log = ctx.app.log;
+        % if (log.history.length > 0) {
+          <pre><% for (const event of log.history) { %><span class="mojo-log-<%= event.level %>"><%= view.stringFormatter(event) %></span><% } %></pre>
+        % } else {
+          <p>
+            The application log appears to be empty, perhaps the log level <b><%= log.level %></b> is too high?
+          </p>
+        % }
+      </div>
+    </main>
+    <footer class="mojo-footer pb-4 pt-2 px-3 text-center">
+      &copy; Sebastian Riedel and the
+      <a href="https://github.com/mojolicious/mojo.js/graphs/contributors">mojo.js contributors</a>.
     </footer>
   </body>
 </html>

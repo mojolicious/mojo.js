@@ -26,7 +26,7 @@ import {Renderer} from './renderer.ts';
 import {Router} from './router.ts';
 import {ServerRequest} from './server/request.ts';
 import {ServerResponse} from './server/response.ts';
-import {Session} from './session.ts';
+import {DEFAULT_SECRET, Session} from './session.ts';
 import {Static} from './static.ts';
 import {MockUserAgent} from './user-agent/mock.ts';
 import {TestUserAgent} from './user-agent/test.ts';
@@ -202,7 +202,7 @@ export class App {
     this.config = options.config ?? {};
     this.detectImport = options.detectImport ?? true;
     this.exceptionFormat = options.exceptionFormat ?? 'html';
-    this.secrets = options.secrets ?? ['Insecure'];
+    this.secrets = options.secrets ?? [DEFAULT_SECRET];
 
     this.mode = options.mode ?? process.env.NODE_ENV ?? 'development';
 

@@ -155,4 +155,46 @@ t.test('Server', async t => {
 
     await ua.stop();
   });
+
+  await t.test('Path starting with two slashes', async t => {
+    const app = mojo({mode: 'production'});
+    app.get('/*path', ctx => ctx.render({text: `${ctx.req.path} ${ctx.urlFor('current')}`}));
+    const server = new Server(app, {listen: ['http://127.0.0.1'], quiet: true});
+    await server.start();
+    const {port} = server.urls[0];
+    const get = async path => {
+      const res = await new Promise((resolve, reject) => {
+        http.get({agent: false, host: '127.0.0.1', path, port}, resolve).on('error', reject);
+      });
+      return Buffer.concat(await res.toArray()).toString();
+    };
+
+    t.equal(await get('//example.com/foo?bar'), '//example.com/foo /.//example.com/foo');
+    t.equal(await get('/%2Fexample.com/foo'), '//example.com/foo /.//example.com/foo');
+
+    // Browsers treat backslashes like slashes, and ignore tabs
+    t.equal(await get('/%5Cexample.com/foo'), '/\\example.com/foo /./\\example.com/foo');
+    t.equal(await get('/%09/example.com/foo'), '/\t/example.com/foo /./\t/example.com/foo');
+    t.equal(await get('http://example.com/foo?bar'), '/foo /foo');
+    await server.stop();
+  });
+
+  await t.test('Insecure default secret', async t => {
+    for (const secrets of [undefined, ['s3cret']]) {
+      const app = mojo({mode: 'production', secrets});
+      app.log.level = 'fatal';
+      app.get('/', async ctx => {
+        (await ctx.session()).user = 'kraih';
+        await ctx.render({text: 'works'});
+      });
+      const ua = await app.newTestUserAgent({tap: t});
+      const logs = app.log.capture('warn');
+      (await ua.getOk('/')).statusIs(200);
+      (await ua.getOk('/')).statusIs(200);
+      logs.stop();
+      t.equal(logs.length, secrets === undefined ? 1 : 0);
+      if (secrets === undefined) t.match(logs.toString(), /Your secret passphrase needs to be changed/);
+      await ua.stop();
+    }
+  });
 });

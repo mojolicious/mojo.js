@@ -408,4 +408,11 @@ t.test('Logger', async t => {
     t.match(output2, /<3>\[e\] \[24\] Five\n/);
     t.match(output2, /<2>\[f\] \[24\] Six\n/);
   });
+
+  await t.test('Control characters', async t => {
+    const data = {level: 'warn', time: 'now', msg: 'a\x1b[31mb\r\n\tc\x7f\x9b♥', requestId: 'd\x00'};
+    const escaped = 'a\\x1b[31mb\\x0d\n\tc\\x7f\\x9b♥\n';
+    t.equal(Logger.stringFormatter(data), `[now] [warn] [d\\x00] ${escaped}`);
+    t.equal(Logger.systemdFormatter(data), `<4>[w] [d\\x00] ${escaped}`);
+  });
 });

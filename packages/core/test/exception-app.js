@@ -1,5 +1,6 @@
 import mojo from '../src/core.ts';
 import {sleep} from '../src/util.ts';
+import DOM from '@mojojs/dom';
 import Path from '@mojojs/path';
 import t from 'tap';
 
@@ -92,6 +93,112 @@ t.test('Exception app', async t => {
       t.match(app.log.history[2].msg, /Error: Test exception/);
       t.same(app.log.history[3], undefined);
       t.match(await file.readFile(), /Error: Test exception/);
+    });
+
+    await ua.stop();
+  });
+
+  await t.test('Development pages', async t => {
+    const app = mojo({mode: 'development'});
+    app.log.level = 'fatal';
+    app.router.addType('num', /\d+/);
+
+    app.any('/user/<name:num>', ctx => ctx.render({text: 'User'}));
+    for (let i = 1; i <= 9; i++) app.get(`/route${i}`);
+    app.get('/regex/:foo', {foo: /[^<]+/});
+    app.any('/parent').get('/:child').name('nested');
+
+    app.get('/frames/:num', ctx => {
+      const error = new Error('<Frames>');
+      const frames = Array.from({length: ctx.stash.num}, (_, i) => `    at foo${i} (file:///tmp/foo.js:23:${i})`);
+      error.stack = ['Error: <Frames>', ...frames, '    at /tmp/bar.js:1:2'].join('\n');
+      throw error;
+    });
+
+    app.post('/consumed', async ctx => {
+      await ctx.req.buffer();
+      throw new Error('Consumed');
+    });
+
+    const ua = await app.newTestUserAgent({tap: t});
+    app.exceptionFormat = 'html';
+
+    await t.test('Few routes', async t => {
+      (await ua.getOk('/does_not_exist?foo=bar'))
+        .statusIs(404)
+        .elementExists('script[src^="/static/mojo/mojo.js?v="][type=module]')
+        .elementExists('link[href^="/static/mojo/mojo.css?v="]')
+        .textLike('title', /^Page Not Found \(development mode\)$/)
+        .textLike('.failed-request', /^No route could generate a response for GET \/does_not_exist$/)
+        .textLike('.route-placeholder', /^<name:num>$/)
+        .textLike('#routes pre.empty', /^\*$/)
+        .elementExists('.badge.name-generated')
+        .elementExists('[data-depth="1"][data-route="/parent/:child GET nested"] .name-custom')
+        .textLike('[data-route^="/regex"] .route-regex', /\[\^<\]\+/)
+        .elementExists('.route-filter')
+        .elementExistsNot('#more-routes')
+        .textLike('#headers .mojo-bar', /^Headers$/)
+        .textLike('#more .mojo-bar', /^Application$/)
+        .elementExists('#infos.collapse tr')
+        .elementExists('button[data-bs-target="#infos"]')
+        .textLike('#request code.language-javascript', /foo: 'bar'/)
+        .textLike('#request code.nohighlight.empty', /^{}$/)
+        .textLike('#infos .key', /^View paths$/)
+        .bodyUnlike(/exception: null/)
+        .bodyLike(/<pre>\/does_not_exist\?foo=bar<\/pre>/)
+        .headerExistsNot('Set-Cookie');
+      t.equal(new DOM(ua.body.toString()).find('.route-list > table tr[data-route]').length, 15);
+    });
+
+    await t.test('Many routes', async t => {
+      app.websocket('/socket').name('socket');
+      (await ua.getOk('/does_not_exist'))
+        .statusIs(404)
+        .textLike('#more-routes [data-route="/socket WebSocket socket"] .value pre', /^WebSocket$/)
+        .textLike('button[data-bs-target="#more-routes"] .tap-more', /^Show 1 more$/)
+        .textLike('button[data-bs-target="#more-routes"] .tap-less', /^Show less$/);
+      t.equal(new DOM(ua.body.toString()).find('.route-list > table tr[data-route]').length, 15);
+    });
+
+    await t.test('Stack trace', async t => {
+      (await ua.getOk('/frames/0'))
+        .statusIs(500)
+        .textLike('#error', /^Error: <Frames>$/)
+        .textLike('.frame-name', /^<anonymous>$/)
+        .textLike('.frame-file', /^\/tmp\/bar\.js$/)
+        .textLike('.frame-file span', /^:1:2$/)
+        .elementExistsNot('#frames');
+      (await ua.getOk('/frames/6'))
+        .statusIs(500)
+        .textLike('.frame-name', /^foo0$/)
+        .textLike('.frame-file', /^\/tmp\/foo\.js$/)
+        .textLike('.frame-file span', /^:23:0$/)
+        .textLike('button[data-bs-target="#frames"] .tap-more', /^Show 2 more$/);
+      const html = new DOM(ua.body.toString());
+      t.equal(html.find('.mojo-frames > table tr').length, 5);
+      t.equal(html.find('#frames tr').length, 2);
+    });
+
+    await t.test('Request body already consumed', async () => {
+      (await ua.postOk('/consumed', {form: {foo: 'bar'}}))
+        .statusIs(500)
+        .textLike('#error', /^Error: Consumed$/)
+        .bodyLike(/Request body has already been consumed/);
+    });
+
+    await t.test('Log', async () => {
+      const {level} = app.log;
+      app.log.level = 'error';
+      app.log.destination = (await Path.tempDir()).child('development.log').createWriteStream();
+      (await ua.getOk('/frames/1')).statusIs(500).textLike('.mojo-terminal .mojo-log-error', /Error: <Frames>/);
+      app.log.level = level;
+    });
+
+    await t.test('Theme', async () => {
+      const page = async theme => await ua.getOk('/does_not_exist', {headers: {Cookie: `mojo_theme=${theme}`}});
+      (await ua.getOk('/does_not_exist')).elementExists('html[data-bs-theme=light] .theme-toggle[aria-checked=false]');
+      (await page('dark')).elementExists('html[data-bs-theme=dark] .theme-toggle[aria-checked=true]');
+      (await page('unknown')).elementExists('html[data-bs-theme=light]');
     });
 
     await ua.stop();

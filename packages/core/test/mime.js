@@ -77,6 +77,7 @@ t.test('MIME', t => {
     const mime = new Mime();
     t.same(mime.detect('text/plain'), ['txt']);
     t.same(mime.detect('text/plain,text/html'), ['txt', 'html']);
+    t.same(mime.detect(`text/plain${' '.repeat(100)},\ttext/html\t`), ['txt', 'html']);
     t.same(mime.detect('TEXT/HTML; q=0.8 '), ['html']);
     t.same(mime.detect('TEXT/HTML  ;  q  =  0.8 '), ['html']);
     t.same(mime.detect('TEXT/HTML;Q=0.8,text/plain;Q=0.9'), ['txt', 'html']);

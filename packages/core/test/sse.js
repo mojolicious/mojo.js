@@ -1,4 +1,6 @@
+import {Readable} from 'node:stream';
 import {buildEvent, parseEvent} from '../src/sse.ts';
+import {UserAgentResponse} from '../src/user-agent/response.ts';
 import t from 'tap';
 
 t.test('SSE', async t => {
@@ -73,7 +75,7 @@ t.test('SSE', async t => {
     [event, buffer] = parseEvent(buffer);
     t.same(event, {id: null, type: 'message', text: 'second event'});
     [event, buffer] = parseEvent(buffer);
-    t.same(event, {id: null, type: 'message', text: 'third event'});
+    t.same(event, {id: null, type: 'message', text: ' third event'});
     t.same(parseEvent(buffer), [null, '']);
   });
 
@@ -108,6 +110,50 @@ t.test('SSE', async t => {
       const buffer = buildEvent({type: 'foo', text}).toString();
       t.equal(buffer, 'event: foo\r\ndata: bar\r\ndata: baz\r\n\r\n');
       t.same(parseEvent(buffer), [{id: null, type: 'foo', text: 'bar\nbaz'}, '']);
+    }
+
+    t.throws(() => buildEvent({type: 'foo\ndata: bar', text: 'baz'}), /Invalid characters in server-sent event/);
+    t.throws(() => buildEvent({id: '1\r', text: 'baz'}), /Invalid characters in server-sent event/);
+  });
+
+  await t.test('Event starting with a comment', async t => {
+    t.same(parseEvent(': test\nevent: foo\ndata: bar\n\n'), [{id: null, type: 'foo', text: 'bar'}, '']);
+  });
+
+  await t.test('Whitespace after colon', async t => {
+    t.same(parseEvent('event:  foo\ndata:   bar\ndata:baz\ndata: \tyada \nid:  1\n\n')[0], {
+      id: ' 1',
+      type: ' foo',
+      text: '  bar\nbaz\n\tyada '
+    });
+    t.same(parseEvent('event: \ndata: foo\n\n')[0], {id: null, type: 'message', text: 'foo'});
+  });
+
+  await t.test('Unicode line separators are not line breaks', async t => {
+    t.same(parseEvent('data: a\u2028b\n\n')[0], {id: null, type: 'message', text: 'a\u2028b'});
+  });
+
+  await t.test('Events without data', async t => {
+    let buffer = 'event: foo\nid: 1\n\n\n\n\n\r\n\rid: 2\r\n\r\ndata: bar\n\ndata\n\n\n';
+    let event;
+    [event, buffer] = parseEvent(buffer);
+    t.same(event, {id: null, type: 'message', text: 'bar'});
+    [event, buffer] = parseEvent(buffer);
+    t.same(event, {id: null, type: 'message', text: ''});
+    t.same(parseEvent(buffer), [null, '']);
+  });
+
+  await t.test('Chunks of any size', async t => {
+    const body =
+      ': hi\r\n\r\nid: 1\r\ndata: foo\r\ndata: bar\r\n\r\nevent: a\n\ndata: ♥\r\rdata: baz\n\ndata: incomplete';
+    for (let size = 1; size < 20; size++) {
+      const chunks = [];
+      const bytes = Buffer.from(body);
+      for (let i = 0; i < bytes.length; i += size) chunks.push(bytes.subarray(i, i + size));
+      const res = new UserAgentResponse({body: Readable.from(chunks), headers: [], statusCode: 200});
+      const events = [];
+      for await (const event of res.sse()) events.push(event.text);
+      t.same(events, ['foo\nbar', '♥', 'baz']);
     }
   });
 });

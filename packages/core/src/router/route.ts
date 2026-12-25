@@ -49,7 +49,6 @@ export class Route {
     this.children.push(child);
     child.remove().parent = this;
     child.root = this.root;
-    this._clearLookupIndex();
     return child;
   }
 
@@ -134,7 +133,6 @@ export class Route {
    */
   name(name: string): this {
     this.customName = name;
-    this._clearLookupIndex();
     return this;
   }
 
@@ -205,7 +203,6 @@ export class Route {
   remove(): this {
     const {parent} = this;
     if (parent === undefined) return this;
-    this._clearLookupIndex();
     this.parent = undefined;
     parent.children = parent.children.filter(route => route !== this);
     return this;
@@ -319,11 +316,5 @@ export class Route {
       branch.push(current);
     }
     return branch;
-  }
-
-  // Routes changed, so names have to be looked up again
-  _clearLookupIndex(): void {
-    const root = this.root;
-    if (root !== undefined) root._lookupIndex = undefined;
   }
 }

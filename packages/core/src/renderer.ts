@@ -230,7 +230,7 @@ export class Renderer {
 // Entries with "q=0" are not acceptable
 function acceptsGzip(accept: string): boolean {
   for (const entry of accept.split(',')) {
-    const match = entry.match(/^\s*gzip\s*(?:;\s*q\s*=\s*(\d+(?:\.\d+)?))?\s*$/i);
+    const match = entry.match(/^\s*gzip(?:\s*;\s*q\s*=\s*(\d+(?:\.\d+)?))?\s*$/i);
     if (match !== null) return parseFloat(match[1] ?? '1') > 0;
   }
   return false;

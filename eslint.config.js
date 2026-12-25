@@ -57,6 +57,12 @@ export default config(
     }
   },
   {
+    files: ['packages/core/assets/**'],
+    languageOptions: {
+      globals: globals.browser
+    }
+  },
+  {
     // Only resolvable once the package has been built and installed
     files: ['packages/*/test/support/package/**'],
     rules: {

@@ -7,42 +7,19 @@ t.test('Static app', async t => {
   const ua = await app.newTestUserAgent({tap: t});
 
   await t.test('Bundled files', async () => {
-    (await ua.getOk('/static/mojo/bootstrap/bootstrap.bundle.min.js'))
-      .statusIs(200)
-      .typeIs('text/javascript')
-      .headerExists('Content-Length');
-    (await ua.getOk('/static/mojo/bootstrap/bootstrap.min.css'))
-      .statusIs(200)
-      .typeIs('text/css')
-      .headerExists('Content-Length');
-
-    (await ua.getOk('/static/mojo/highlight.js/highlight.pack.js'))
-      .statusIs(200)
-      .typeIs('text/javascript')
-      .headerExists('Content-Length');
-    (await ua.getOk('/static/mojo/highlight.js/highlight-mojo-dark.css'))
-      .statusIs(200)
-      .typeIs('text/css')
-      .headerExists('Content-Length');
-
     (await ua.getOk('/static/mojo/failraptor.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
     (await ua.getOk('/static/mojo/favicon.ico'))
       .statusIs(200)
       .typeIs('image/vnd.microsoft.icon')
       .headerExists('Content-Length');
+    (await ua.getOk('/static/mojo/cloud-2x.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
+    (await ua.getOk('/static/mojo/cloud.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
     (await ua.getOk('/static/mojo/logo-white-2x.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
     (await ua.getOk('/static/mojo/logo-white.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
+    (await ua.getOk('/static/mojo/mojo.js')).statusIs(200).typeIs('text/javascript').headerExists('Content-Length');
     (await ua.getOk('/static/mojo/mojo.css')).statusIs(200).typeIs('text/css').headerExists('Content-Length');
     (await ua.getOk('/static/mojo/no-raptor.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
     (await ua.getOk('/static/mojo/not-found.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
-    (await ua.getOk('/static/mojo/pinstripe-dark.png'))
-      .statusIs(200)
-      .typeIs('image/png')
-      .headerExists('Content-Length');
-    (await ua.getOk('/static/mojo/pinstripe-light.png'))
-      .statusIs(200)
-      .typeIs('image/png')
-      .headerExists('Content-Length');
   });
 
   await t.test('File names', t => {
