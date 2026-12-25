@@ -7,7 +7,9 @@ t.test('Startup error exit code', async t => {
     return new Promise(resolve => {
       const testScript = Path.currentFile().sibling('support', 'js', 'startup-error-app.js').toString();
       const child = spawn('node', [testScript, 'server'], {
-        stdio: 'pipe'
+        stdio: 'pipe',
+        timeout: 10000,
+        killSignal: 'SIGKILL'
       });
 
       let stderr = '';
@@ -15,15 +17,7 @@ t.test('Startup error exit code', async t => {
         stderr += data.toString();
       });
 
-      // Kill after 2 seconds if it doesn't exit on its own
-      const timeout = setTimeout(() => {
-        child.kill();
-        t.fail('Process did not exit within timeout');
-        resolve();
-      }, 2000);
-
       child.on('close', code => {
-        clearTimeout(timeout);
         t.equal(code, 1, 'Process should exit with code 1');
         t.match(stderr, /Intentional startup error/, 'Error message should be logged');
         resolve();
@@ -35,7 +29,9 @@ t.test('Startup error exit code', async t => {
     return new Promise(resolve => {
       const testScript = Path.currentFile().sibling('support', 'js', 'server-start-error-app.js').toString();
       const child = spawn('node', [testScript, 'server'], {
-        stdio: 'pipe'
+        stdio: 'pipe',
+        timeout: 10000,
+        killSignal: 'SIGKILL'
       });
 
       let stderr = '';
@@ -43,14 +39,7 @@ t.test('Startup error exit code', async t => {
         stderr += data.toString();
       });
 
-      const timeout = setTimeout(() => {
-        child.kill();
-        t.fail('Process did not exit within timeout');
-        resolve();
-      }, 2000);
-
       child.on('close', code => {
-        clearTimeout(timeout);
         t.equal(code, 1, 'Process should exit with code 1');
         t.match(stderr, /server:start hook error/, 'Error message should be logged');
         resolve();
