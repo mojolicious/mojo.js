@@ -3,6 +3,8 @@
 All packages in this repository are released together with the same version and strictly follow
 [Semantic Versioning](https://semver.org). Changelogs for earlier versions can be found in `packages/*/CHANGELOG.md`.
 
+## v5.1.1 (unreleased)
+
 ## v5.1.0 (2026-12-25)
 
 ### Features
