@@ -218,9 +218,15 @@ export async function exceptionContext(
   if (match === null || match[1].startsWith('file://') === false) return null;
 
   const lines = options.lines ?? 3;
-  const file = Path.fromFileURL(match[1]);
-  const stat = await file.stat().catch(() => null);
-  if (stat === null || stat.isFile() === false || stat.size > MAX_SOURCE_SIZE) return null;
+  let file: Path;
+  try {
+    file = Path.fromFileURL(match[1]);
+    const stat = await file.stat();
+    if (stat.isFile() === false || stat.size > MAX_SOURCE_SIZE) return null;
+  } catch {
+    // Not every file URL is valid on every platform, and the file might not exist
+    return null;
+  }
   const lineNumber = parseInt(match[2]);
   const column = parseInt(match[3]);
 

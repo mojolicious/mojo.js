@@ -127,7 +127,7 @@
                 <tr>
                   <td class="line-number"><%= offset + i + 1 %></td>
                   <td class="frame-name"><%= name ?? '<anonymous>' %></td>
-                  <td class="frame-file"><%= file.replace(/^file:\/\//, '') %><span><%= position %></span></td>
+                  <td class="frame-file"><%= file.replace(/^file:\/\/(\/(?=[A-Za-z]:))?/, '') %><span><%= position %></span></td>
                 </tr>
               % }
             </table>

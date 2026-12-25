@@ -143,6 +143,7 @@ t.test('Util', async t => {
     t.same(await exceptionContext(stack(large.toFileURL())), null);
     t.same(await exceptionContext(stack(dir.toFileURL())), null);
     t.same(await exceptionContext(stack(dir.child('missing.js').toFileURL())), null);
+    t.same(await exceptionContext(stack('file:///%2Ffoo.js')), null);
     await large.writeFile('x'.repeat(1048576));
     t.equal((await exceptionContext(stack(large.toFileURL()))).line, 1);
   });
