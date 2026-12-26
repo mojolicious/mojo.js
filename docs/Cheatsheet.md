@@ -108,6 +108,12 @@ app.addContextHook('dispatch:before', async ctx => {
 app.addHelper('debug', (ctx, str) => {
   ctx.app.log.debug(str);
 });
+
+// middleware: add Connect/Express style middleware
+app.middleware((req, res, next) => {
+  res.setHeader('Server', 'MyServer 1.0');
+  next();
+});
 ```
 
 The `router` is the most commonly used application property and there are various shortcut methods for it.

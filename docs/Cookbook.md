@@ -266,6 +266,162 @@ applications as a "service mesh" providing advanced filtering, load balancing, a
 in [Istio](https://istio.io/latest/docs/ops/deployment/architecture/). For more examples, visit the
 [Envoy documentation](https://www.envoyproxy.io/docs/envoy/latest/start/start).
 
+## Middleware
+
+The Node.js ecosystem has a lot of middleware and applications to offer that are not made for a specific framework. They
+use the `(req, res, next)` interface made popular by [Connect](https://github.com/senchalabs/connect) and
+[Express](https://expressjs.com), and all of them can be used together with
+[mojo.js](https://mojolicious.github.io/mojo.js/).
+
+### Connect and Express Middleware
+
+For most tasks [hooks](Routing.md#hooks) are simpler, but with `app.middleware()` you can also use existing middleware,
+like [helmet](https://www.npmjs.com/package/helmet) for security headers, and
+[cors](https://www.npmjs.com/package/cors) for cross-origin requests.
+
+```js
+import mojo from '@mojojs/core';
+import cors from 'cors';
+import helmet from 'helmet';
+
+const app = mojo();
+
+app.middleware(helmet());
+app.middleware(cors({origin: 'https://example.com'}));
+
+app.get('/', async ctx => {
+  await ctx.render({text: 'Hello World!'});
+});
+
+app.start();
+```
+
+Middleware runs before the static file server and router, in the order it has been added. Writing your own is easy too,
+it is just a function that gets the native Node.js request and response objects, and either sends a response or calls
+`next()`. Everything it stores in the request object is available as `ctx.backend.req`.
+
+```js
+import mojo from '@mojojs/core';
+
+const app = mojo();
+
+app.middleware((req, res, next) => {
+  req.startTime = Date.now();
+  res.setHeader('X-Powered-By', 'mojo.js');
+  next();
+});
+
+app.get('/', async ctx => {
+  const {startTime} = ctx.backend.req;
+  await ctx.render({text: `Request started at ${startTime}`});
+});
+
+app.start();
+```
+
+There are a few things to keep in mind:
+
+* Middleware only runs for HTTP requests. WebSocket handshakes are not protected by authentication middleware, so use
+  the `dispatch:before` hook or [under](Routing.md#under) for those.
+* It requires the built-in web server, and will not work with CGI.
+* You do not need any middleware to parse request bodies, and once it has done so methods like `ctx.req.json()` can not
+  be used anymore.
+* Express specific features like `req.ip` and `res.send()` are not available. Most middleware has options to work
+  without them.
+* Responses sent by middleware do not trigger the `send:before` hook, and changes to the session are not stored.
+
+### Mounting Express Applications
+
+Whole applications can be mounted under a path prefix (or a domain with `host: /^api\.example\.com$/`) with
+`mountPlugin`. That makes it possible to migrate an existing [Express](https://expressjs.com) application one route at a
+time.
+
+```js
+import mojo, {mountPlugin} from '@mojojs/core';
+import express from 'express';
+
+export const app = mojo();
+
+const legacy = express();
+
+legacy.get('/hello', (req, res) => {
+  res.send('Hello from Express!');
+});
+
+app.plugin(mountPlugin, {app: legacy, path: '/legacy'});
+
+app.get('/', async ctx => {
+  await ctx.render({text: 'Hello from mojo.js!'});
+});
+
+app.start();
+```
+
+The test user-agent can test both applications together.
+
+```js
+import {app} from '../myapp.js';
+import t from 'tap';
+
+t.test('Applications', async t => {
+  const ua = await app.newTestUserAgent({tap: t});
+
+  (await ua.getOk('/')).statusIs(200).bodyIs('Hello from mojo.js!');
+  (await ua.getOk('/legacy/hello')).statusIs(200).bodyIs('Hello from Express!');
+
+  await ua.stop();
+});
+```
+
+Mounted applications are completely separate, they do not share sessions, helpers or route names with your application,
+and do not receive WebSocket handshakes.
+
+### Mounting Fetch Applications
+
+Many newer frameworks and libraries are based on the `Request` and `Response` classes of the
+[Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) instead. They usually come with an adapter for
+Node.js, like the one for [Hono](https://hono.dev), and the result can be mounted like any other application.
+
+```js
+import mojo, {mountPlugin} from '@mojojs/core';
+import {getRequestListener} from '@hono/node-server';
+import {Hono} from 'hono';
+
+const app = mojo();
+
+const api = new Hono();
+api.get('/hello', c => c.json({message: 'Hello from Hono!'}));
+
+app.plugin(mountPlugin, {app: getRequestListener(api.fetch), path: '/api'});
+
+app.start();
+```
+
+The same is true for authentication libraries like [Better Auth](https://www.better-auth.com).
+
+```js
+import mojo, {mountPlugin} from '@mojojs/core';
+import {betterAuth} from 'better-auth';
+import {fromNodeHeaders, toNodeHandler} from 'better-auth/node';
+
+const app = mojo();
+
+const auth = betterAuth({
+  baseURL: 'http://localhost:3000',
+  secret: process.env.BETTER_AUTH_SECRET,
+  emailAndPassword: {enabled: true}
+});
+
+app.plugin(mountPlugin, {app: toNodeHandler(auth), path: '/api/auth'});
+
+app.get('/', async ctx => {
+  const session = await auth.api.getSession({headers: fromNodeHeaders(ctx.backend.req.headers)});
+  await ctx.render({text: session === null ? 'Not logged in' : `Hello ${session.user.name}!`});
+});
+
+app.start();
+```
+
 ## Real-Time Web
 
 The real-time web is a collection of technologies that include Comet (long polling), EventSource and WebSockets, which

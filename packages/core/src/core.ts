@@ -54,6 +54,7 @@ export type {
   MojoAction,
   MojoApp,
   MojoContext,
+  MojoMiddleware,
   MojoModels,
   MojoRenderOptions,
   MojoRoute,

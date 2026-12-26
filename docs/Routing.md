@@ -843,6 +843,13 @@ sessions are shared between all of them, so applications with their own users sh
 myOtherApp.session.cookieName = 'my-other-app';
 ```
 
+Applications made with other frameworks can be mounted too, as long as they provide a Node.js request handler. See the
+[Cookbook](Cookbook.md#middleware) for more examples.
+
+```js
+app.plugin(mountPlugin, {app: myExpressApp, path: '/legacy'});
+```
+
 ## More
 
 A lot more documentation and examples by many different authors can be found in the

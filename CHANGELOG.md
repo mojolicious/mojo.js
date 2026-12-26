@@ -3,18 +3,23 @@
 All packages in this repository are released together with the same version and strictly follow
 [Semantic Versioning](https://semver.org). Changelogs for earlier versions can be found in `packages/*/CHANGELOG.md`.
 
-## v5.1.1 (unreleased)
+## v5.2.0 (unreleased)
 
 ### Features
 
   * The documentation has moved to <https://mojolicious.github.io/mojo.js/>, and now includes an API reference for all
     packages.
+  * Added EXPERIMENTAL support for Connect/Express style middleware with `app.middleware()`. (#66)
+  * Added EXPERIMENTAL support for mounting Express applications and other Node.js request handlers with `mountPlugin`.
+    (#66)
 
 ### Bug Fixes
 
   * Fixed listen locations with default ports, like `http://*:80` and `https://*:443`, to no longer use a random port.
     (#164)
   * Fixed listen locations without a port, like `http://127.0.0.1`, to no longer listen on all network interfaces.
+  * Fixed the base path of mounted applications for requests without a trailing slash, for applications mounted in other
+    mounted applications, and for custom base paths. `ctx.urlFor()` generated broken URLs in those cases.
 
 ## v5.1.0 (2026-12-25)
 

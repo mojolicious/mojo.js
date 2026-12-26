@@ -59,6 +59,9 @@ export interface MojoContext extends Context {
 
 export type MojoAction = (ctx: MojoContext, ...args: any[]) => any;
 
+// Middleware from different frameworks extends the request and response objects in incompatible ways
+export type MojoMiddleware = (req: any, res: any, next: (error?: any) => void) => any;
+
 export interface MojoModels {
   [key: string]: any;
 }

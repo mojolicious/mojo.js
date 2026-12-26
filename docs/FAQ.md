@@ -33,6 +33,12 @@ declare module '@mojojs/core' {
 }
 ```
 
+### Can i use Express middleware with mojo.js?
+
+Yes, most middleware for [Express](https://expressjs.com) and [Connect](https://github.com/senchalabs/connect) can be
+added with `app.middleware()`, and whole applications can be mounted with `mountPlugin`. See the
+[Cookbook](Cookbook.md#middleware) for recipes.
+
 ## More
 
 A lot more documentation and examples by many different authors can be found in the

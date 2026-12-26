@@ -143,6 +143,63 @@ t.test('Mount app', async t => {
     (await ua.getOk('/config/foo')).statusIs(404);
   });
 
+  await t.test('Base path', async t => {
+    const outer = mojo();
+    const middle = mojo();
+    const inner = mojo();
+    inner.any('/', ctx => ctx.render({text: ctx.urlFor('/foo')}));
+    middle.plugin(mountPlugin, {app: inner, path: '/inner'});
+    outer.plugin(mountPlugin, {app: inner, path: '/mount/inner'});
+    outer.plugin(mountPlugin, {app: middle, path: '/middle'});
+    outer.log.level = 'fatal';
+    outer.addContextHook('dispatch:before', async ctx => {
+      if (ctx.req.query.has('proxy')) ctx.req.basePath = '/proxy';
+    });
+
+    const ua = await outer.newTestUserAgent({tap: t});
+    (await ua.getOk('/mount/inner')).statusIs(200).bodyIs('/mount/inner/foo');
+    (await ua.getOk('/mount/inner/')).statusIs(200).bodyIs('/mount/inner/foo');
+    (await ua.getOk('/middle/inner')).statusIs(200).bodyIs('/middle/inner/foo');
+    (await ua.getOk('/mount/inner?proxy=1')).statusIs(200).bodyIs('/proxy/mount/inner/foo');
+    await ua.stop();
+  });
+
+  await t.test('Middleware', async t => {
+    const handler = (req, res, next) => {
+      if (req.url === '/next') return next();
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify([req.baseUrl, req.url, req.originalUrl]));
+    };
+
+    const outer = mojo();
+    const inner = mojo();
+    inner.plugin(mountPlugin, {app: handler, path: '/deep'});
+    outer.plugin(mountPlugin, {app: handler, host: /^test\.example\.com$/});
+    outer.plugin(mountPlugin, {app: handler, path: '/two/levels'});
+    outer.plugin(mountPlugin, {app: inner, path: '/inner'});
+    outer.log.level = 'fatal';
+    outer.addContextHook('dispatch:before', async ctx => {
+      ctx.res.set('X-Hook', 'works');
+    });
+
+    const ua = await outer.newTestUserAgent({tap: t});
+    (await ua.getOk('/two/levels'))
+      .statusIs(200)
+      .headerIs('X-Hook', 'works')
+      .jsonIs(['/two/levels', '/', '/two/levels']);
+    (await ua.getOk('/two/levels/')).statusIs(200).jsonIs(['/two/levels', '/', '/two/levels/']);
+    (await ua.getOk('/two/levels/a%2Fb/%E2%99%A5/?c=/d'))
+      .statusIs(200)
+      .jsonIs(['/two/levels', '/a%2Fb/%E2%99%A5/?c=/d', '/two/levels/a%2Fb/%E2%99%A5/?c=/d']);
+    (await ua.getOk('/two/levels/next')).statusIs(404);
+    (await ua.getOk('/two/other')).statusIs(404);
+    (await ua.getOk('/inner/deep/foo')).statusIs(200).jsonIs(['/inner/deep', '/foo', '/inner/deep/foo']);
+    (await ua.getOk('/foo', {headers: {Host: 'test.example.com'}})).statusIs(200).jsonIs(['', '/foo', '/foo']);
+
+    await t.rejects(ua.websocket('/two/levels'));
+    await ua.stop();
+  });
+
   await ua.stop();
 
   await t.test('Full app (hooks)', async () => {

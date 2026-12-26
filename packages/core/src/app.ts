@@ -6,6 +6,7 @@ import type {
   UserAgentOptions,
   MojoAction,
   MojoContext,
+  MojoMiddleware,
   MojoModels,
   NestedHelpers,
   RouteArguments,
@@ -18,6 +19,7 @@ import {CLI} from './cli.ts';
 import {Context} from './context.ts';
 import {Hooks} from './hooks.ts';
 import {Logger} from './logger.ts';
+import {runMiddleware} from './middleware.ts';
 import {Mime} from './mime.ts';
 import defaultConditionsPlugin from './plugins/default-conditions.ts';
 import defaultHelpersPlugin from './plugins/default-helpers.ts';
@@ -364,6 +366,26 @@ export class App {
     if ((await this.router.dispatch(ctx)) === true) return;
 
     if (ctx.isWebSocket !== true) await ctx.notFound();
+  }
+
+  /**
+   * Add Connect/Express style middleware, it runs in the same order as `dispatch:before` hooks, but not for WebSocket
+   * handshakes. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * // Add security headers with "helmet" from npm
+   * app.middleware(helmet());
+   *
+   * // Add custom middleware
+   * app.middleware((req, res, next) => {
+   *   res.setHeader('X-Mojo', 'I <3 mojo.js!');
+   *   next();
+   * });
+   */
+  middleware(fn: MojoMiddleware): this {
+    return this.addContextHook('dispatch:before', async ctx => {
+      if (ctx.isWebSocket === true) return;
+      if ((await runMiddleware(ctx, fn)) === true) return true;
+    });
   }
 
   /**

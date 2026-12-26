@@ -336,4 +336,26 @@ t.test('CGI', async t => {
 
     t.end();
   });
+
+  await t.test('Middleware', async t => {
+    const app = mojo({mode: 'production'});
+    app.log.level = 'fatal';
+    app.middleware((req, res, next) => next());
+    app.get('/', ctx => ctx.render({text: 'Not protected!'}));
+
+    const env = process.env;
+    process.env = {PATH_INFO: '/'};
+
+    const output = await captureOutput(
+      async () => {
+        await new CGI(app).run();
+      },
+      {stderr: true, stdout: true}
+    );
+
+    process.env = env;
+
+    t.match(output, /Status: 500 Internal Server Error/);
+    t.notMatch(output, /Not protected!/);
+  });
 });
