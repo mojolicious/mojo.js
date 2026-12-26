@@ -1,14 +1,14 @@
 
 # Cheatsheet
 
-A quick overview of the most important [mojo.js](https://mojojs.org) classes, helpers and hooks.
+A quick overview of the most important [mojo.js](https://mojolicious.github.io/mojo.js/) classes, helpers and hooks.
 
 ## Classes
 
 ### App
 
-The [mojo.js](https://mojojs.org) application object. Created with the `mojo` function, which accepts a few options,
-but none of them are required.
+The [mojo.js](https://mojolicious.github.io/mojo.js/) application object. Created with the `mojo` function, which
+accepts a few options, but none of them are required.
 
 ```js
 import mojo from '@mojojs/core';
@@ -178,7 +178,7 @@ const valid = result.isValid;
 
 // redirectTo: send `302` redirect response
 await ctx.redirectTo('index');
-await ctx.redirectTo('https://mojojs.org');
+await ctx.redirectTo('https://mojolicious.org');
 
 // respondTo: automatically select best possible representation for resource
 await ctx.respondTo({
@@ -229,7 +229,7 @@ const json = await ctx.renderToString({json: {hello: 'world'}});
 
 ### Request
 
-The `ctx.req` property of the [context](#Context) object. All URLs use
+The `ctx.req` property of the [context](#context) object. All URLs use
 [URL](https://nodejs.org/api/url.html#url_the_whatwg_url_api) objects and form parameters
 [URLSearchParams](https://nodejs.org/api/url.html#url_class_urlsearchparams) objects.
 
@@ -308,7 +308,7 @@ const buffer = Buffer.concat(parts);
 
 ### Response
 
-The `ctx.res` property of the [context](#Context) object.
+The `ctx.res` property of the [context](#context) object.
 
 ```js
 // status: set response code and message
@@ -565,7 +565,7 @@ Generate `<input>` tag of type `email`. Previous input values will automatically
 %= await tags.favicon('favicon.ico')
 ```
 
-Generate `<link>` tag for a favison, defaults to the [mojo.js](https://mojojs.org) favicon.
+Generate `<link>` tag for a favison, defaults to the [mojo.js](https://mojolicious.github.io/mojo.js/) favicon.
 
 #### fileField
 
@@ -834,7 +834,7 @@ application object.
 
 ### app:start
 
-This hook combines [command:before](#command:before) and [server:start](#server:start). It is usually a good first
+This hook combines [command:before](#commandbefore) and [server:start](#serverstart). It is usually a good first
 choice for running code during application startup.
 
 ```js
@@ -892,7 +892,7 @@ Useful for cleanup tasks that depend on a command line environment. Passed the a
 
 ### app:stop
 
-This hook combines [command:after](#command:after) and [server:stop](#server:stop). It is usually a good first choice
+This hook combines [command:after](#commandafter) and [server:stop](#serverstop). It is usually a good first choice
 for running code during application shutdown.
 
 ```js

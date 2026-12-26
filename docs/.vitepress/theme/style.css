@@ -1,0 +1,16 @@
+/* Colors of the logo */
+:root {
+  --vp-c-brand-1: #b5135f;
+  --vp-c-brand-2: #cf1c6f;
+  --vp-c-brand-3: #cf1c6f;
+  --vp-c-brand-soft: rgba(224, 40, 125, 0.12);
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #a3006d 10%, #f0476b 50%, #fb9a3c);
+}
+
+.dark {
+  --vp-c-brand-1: #ff7fa8;
+  --vp-c-brand-2: #f0588c;
+  --vp-c-brand-3: #cf1c6f;
+  --vp-c-brand-soft: rgba(240, 88, 140, 0.18);
+}

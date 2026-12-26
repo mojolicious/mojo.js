@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mojojs.org">
+  <a href="https://mojolicious.github.io/mojo.js/">
     <img src="https://github.com/mojolicious/mojo.js/blob/main/docs/images/logo.png?raw=true" style="margin: 0 auto;">
   </a>
 </p>
@@ -114,4 +114,4 @@ const inlineTemplate = `
 
 ## Want to know more?
 
-Take a look at our excellent [documentation](https://mojojs.org/docs/)!
+Take a look at our excellent [documentation](https://mojolicious.github.io/mojo.js/)!

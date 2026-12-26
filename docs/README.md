@@ -1,12 +1,12 @@
 
 # Documentation
 
-The [mojo.js](https://mojojs.org) documentation is structured into two parts, the tutorial everyone starts with, and
-multiple guides that explain all major features in detail.
+The [mojo.js](https://mojolicious.github.io/mojo.js/) documentation is structured into two parts, the tutorial everyone
+starts with, and multiple guides that explain all major features in detail.
 
 Some parts of the documentation only use simplified single file web applications for examples, but that's merely a
 convenience for the reader. Almost all features are exactly the same for full well-structured
-[mojo.js](https://mojojs.org) applications.
+[mojo.js](https://mojolicious.github.io/mojo.js/) applications.
 
 ### Basics
 
@@ -28,35 +28,35 @@ convenience for the reader. Almost all features are exactly the same for full we
 
 * [Introduction](Introduction.md)
 
-  A quick example driven introduction to the basic concepts of [mojo.js](https://mojojs.org).
+  A quick example driven introduction to the basic concepts of [mojo.js](https://mojolicious.github.io/mojo.js/).
 
 ### Guides
 
 * [Growing](Growing.md)
 
-  Starting a single file prototype from scratch and growing it into a well-structured [mojo.js](https://mojojs.org)
-  application.
+  Starting a single file prototype from scratch and growing it into a well-structured
+  [mojo.js](https://mojolicious.github.io/mojo.js/) application.
 
 * [Routing](Routing.md)
 
-  A more detailed introduction to the [mojo.js](https://mojojs.org) router.
+  A more detailed introduction to the [mojo.js](https://mojolicious.github.io/mojo.js/) router.
 
 * [Rendering](Rendering.md)
 
-  Generating content with the [mojo.js](https://mojojs.org) renderer.
+  Generating content with the [mojo.js](https://mojolicious.github.io/mojo.js/) renderer.
 
 * [User-Agent](User-Agent.md)
 
-  How to use the full featured HTTP and WebSocket user-agent that ships with the [mojo.js](https://mojojs.org)
-  framework.
+  How to use the full featured HTTP and WebSocket user-agent that ships with the
+  [mojo.js](https://mojolicious.github.io/mojo.js/) framework.
 
 * [Cookbook](Cookbook.md)
 
-  Cooking with [mojo.js](https://mojojs.org), recipes for every taste.
+  Cooking with [mojo.js](https://mojolicious.github.io/mojo.js/), recipes for every taste.
 
 * [Contributing](Contributing.md)
 
-  Become a part of the ongoing [mojo.js](https://mojojs.org) development.
+  Become a part of the ongoing [mojo.js](https://mojolicious.github.io/mojo.js/) development.
 
 * [FAQ](FAQ.md)
 
@@ -66,11 +66,13 @@ convenience for the reader. Almost all features are exactly the same for full we
 
 * [Cheatsheet](Cheatsheet.md)
 
-  An overview of the most commonly encountered [mojo.js](https://mojojs.org) classes, helpers and hooks.
+  An overview of the most commonly encountered [mojo.js](https://mojolicious.github.io/mojo.js/) classes, helpers and
+  hooks.
 
-* [API](https://mojojs.org/api)
+* [API](https://mojolicious.github.io/mojo.js/api/)
 
-  This is the class hierarchy of [mojo.js](https://mojojs.org), listing all available methods and properties.
+  This is the class hierarchy of [mojo.js](https://mojolicious.github.io/mojo.js/), listing all available methods and
+  properties.
 
 ### Spin-offs
 

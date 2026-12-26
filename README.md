@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mojojs.org">
+  <a href="https://mojolicious.github.io/mojo.js/">
     <img src="https://github.com/mojolicious/mojo.js/blob/main/docs/images/logo.png?raw=true" style="margin: 0 auto;">
   </a>
 </p>
@@ -114,7 +114,7 @@ const inlineTemplate = `
 
 ## Want to know more?
 
-Take a look at our excellent [documentation](https://mojojs.org/docs/)!
+Take a look at our excellent [documentation](https://mojolicious.github.io/mojo.js/)!
 
 ## Packages
 
@@ -139,6 +139,7 @@ npm ci                       # install dependencies for all packages
 npm test                     # build and test everything (or: npm test -w packages/dom, after npm run build)
 npm run check                # type checks and package standard
 npm run lint                 # eslint and prettier
+npm run docs:dev             # preview the documentation
 npm run check:package        # install the packed packages into an empty project and use them
 ```
 
