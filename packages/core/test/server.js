@@ -47,6 +47,10 @@ t.test('Server', async t => {
     t.same(Server.listenArgsForURL('https://127.0.0.1:443?cert=/a:80'), [443, '127.0.0.1']);
     t.same(Server.listenArgsForURL('https://*?cert=/a:80'), [null, '0.0.0.0']);
 
+    t.same(Server.listenArgsForURL('http://127.0.0.1'), [null, '127.0.0.1']);
+    t.same(Server.listenArgsForURL('http://[::1]'), [null, '::1']);
+    t.same(Server.listenArgsForURL('http://127.0.0.1?fd=3'), [{fd: 3}]);
+
     t.same(Server.listenArgsForURL(new URL('http://*?fd=3')), [{fd: 3}]);
     t.same(Server.listenArgsForURL(new URL('http://[::1]:5000')), [5000, '::1']);
 

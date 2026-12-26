@@ -95,18 +95,16 @@ export class Server {
     const url = new URL(location);
     const {hostname, protocol, searchParams} = url;
 
-    // URL objects drop default ports, but without a port we listen on a random one
-    const port = url.port || (/^https?:\/\/[^/?#]*:(\d+)(?:[/?#]|$)/i.exec(location.toString())?.[1] ?? '');
+    // URL objects drop the default port of a scheme, so we need one without a default port
+    const {port} = new URL(location.toString().replace(/^https?:/i, 'tcp:'));
 
     if (protocol === 'http+unix:') {
       listen.push({path: urlToSocketPath(url)});
-    } else if (port !== '' && hostname !== '') {
-      listen.push(parseInt(port));
-      listen.push(hostname === '*' ? '0.0.0.0' : hostname.replace(/^\[/, '').replace(/]$/, ''));
-    } else if (searchParams.has('fd') === true) {
+    } else if (port === '' && searchParams.has('fd') === true) {
       listen.push({fd: parseInt(searchParams.get('fd') ?? '')});
     } else {
-      listen.push(undefined, '0.0.0.0');
+      listen.push(port === '' ? undefined : parseInt(port));
+      listen.push(hostname === '*' ? '0.0.0.0' : hostname.replace(/^\[/, '').replace(/]$/, ''));
     }
 
     return listen;

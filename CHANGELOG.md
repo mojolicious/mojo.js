@@ -14,6 +14,7 @@ All packages in this repository are released together with the same version and 
 
   * Fixed listen locations with default ports, like `http://*:80` and `https://*:443`, to no longer use a random port.
     (#164)
+  * Fixed listen locations without a port, like `http://127.0.0.1`, to no longer listen on all network interfaces.
 
 ## v5.1.0 (2026-12-25)
 
