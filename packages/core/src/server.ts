@@ -89,10 +89,14 @@ export class Server {
   /**
    * Turn URL into listen arguments.
    */
-  static listenArgsForURL(url: URL): ListenArgs {
+  static listenArgsForURL(location: URL | string): ListenArgs {
     const listen = [];
 
-    const {hostname, port, protocol, searchParams} = url;
+    const url = new URL(location);
+    const {hostname, protocol, searchParams} = url;
+
+    // URL objects drop default ports, but without a port we listen on a random one
+    const port = url.port || (/^https?:\/\/[^/?#]*:(\d+)(?:[/?#]|$)/i.exec(location.toString())?.[1] ?? '');
 
     if (protocol === 'http+unix:') {
       listen.push({path: urlToSocketPath(url)});
@@ -178,7 +182,7 @@ export class Server {
     }
 
     return new Promise(resolve => {
-      server.listen(...Server.listenArgsForURL(url), () => {
+      server.listen(...Server.listenArgsForURL(location), () => {
         const address = server.address();
 
         // UNIX domain socket
