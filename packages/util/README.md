@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mojojs.org">
+  <a href="https://mojolicious.github.io/mojo.js/">
     <img src="https://github.com/mojolicious/mojo.js/blob/main/docs/images/logo.png?raw=true" style="margin: 0 auto;">
   </a>
 </p>
@@ -8,7 +8,7 @@
 [![Coverage Status](https://coveralls.io/repos/github/mojolicious/mojo.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/mojo.js?branch=main)
 [![npm](https://img.shields.io/npm/v/@mojojs/util.svg)](https://www.npmjs.com/package/@mojojs/util)
 
-Just a bunch of utility functions and classes shared by [mojo.js](https://mojojs.org) packages.
+Just a bunch of utility functions and classes shared by [mojo.js](https://mojolicious.github.io/mojo.js/) packages.
 
 ```js
 import {SafeString, escapeRegExp, htmlUnescape, xmlEscape, xmlUnescape} from '@mojojs/util';

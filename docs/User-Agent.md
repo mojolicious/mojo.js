@@ -1,8 +1,8 @@
 
 # User-Agent
 
-The [mojo.js](https://mojojs.org) toolkit contains a full featured HTTP and WebSocket user-agent. And while its primary
-purpose is integration testing of web applications, it can also be used for many other things.
+The [mojo.js](https://mojolicious.github.io/mojo.js/) toolkit contains a full featured HTTP and WebSocket user-agent.
+And while its primary purpose is integration testing of web applications, it can also be used for many other things.
 
 ```js
 import {UserAgent} from '@mojojs/core';
@@ -205,7 +205,7 @@ Or just for a single request, including redirects. Cookies are then neither sent
 Note that this feature is **EXPERIMENTAL** and might change without warning!
 
 ```js
-const res = await ua.get('https://mojojs.org', {withJar: false});
+const res = await ua.get('https://mojolicious.org', {withJar: false});
 ```
 
 ### Timeouts
@@ -217,7 +217,7 @@ aborted the promise returned by `ua.get()` will reject.
 const controller = new AbortController();
 const signal = controller.signal;
 setTimeout(() => controller.abort(), 3000);
-const res = await ua.get('https://mojojs.org', {signal});
+const res = await ua.get('https://mojolicious.org', {signal});
 ```
 
 ### WebSockets
@@ -339,8 +339,8 @@ t.test('Mojolicious', async t => {
 });
 ```
 
-And to test [mojo.js](https://mojojs.org) web applications there is no need to mock anything. The test user-agent can
-automatically start and manage a web server listening to a random port for you.
+And to test [mojo.js](https://mojolicious.github.io/mojo.js/) web applications there is no need to mock anything. The
+test user-agent can automatically start and manage a web server listening to a random port for you.
 
 ```js
 import {app} from '../index.js';

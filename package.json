@@ -23,6 +23,8 @@
     "clean": "npm run clean --workspaces",
     "coverage": "npm run build && c8 --include \"packages/*/src/**\" npm test --workspaces",
     "coverage:ci": "npm run build && c8 --include \"packages/*/src/**\" --reporter lcovonly npm test --workspaces",
+    "docs": "typedoc && vitepress build docs",
+    "docs:dev": "typedoc && vitepress dev docs",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "test": "npm run build && npm test --workspaces"
@@ -52,9 +54,13 @@
     "playwright": "^1.64.1",
     "prettier": "^3.8.3",
     "tap": "^21.8.0",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
+    "typedoc-vitepress-theme": "^1.1.4",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.59.2",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "vitepress": "2.0.0-alpha.21"
   },
   "engines": {
     "node": ">= 22.19"

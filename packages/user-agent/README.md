@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://mojojs.org">
+  <a href="https://mojolicious.github.io/mojo.js/">
     <img src="https://github.com/mojolicious/mojo.js/blob/main/docs/images/logo.png?raw=true" style="margin: 0 auto;">
   </a>
 </p>
@@ -218,7 +218,7 @@ aborted the promise returned by `ua.get()` will reject.
 const controller = new AbortController();
 const signal = controller.signal;
 setTimeout(() => controller.abort(), 3000);
-const res = await ua.get('https://mojojs.org', {signal});
+const res = await ua.get('https://mojolicious.org', {signal});
 ```
 
 ### Compression

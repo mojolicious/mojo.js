@@ -86,7 +86,7 @@ export class UserAgentHeaders {
 
   /**
    * Get web links from `Link` header according to RFC5988.
-   * @link http://tools.ietf.org/html/rfc5988
+   * @see http://tools.ietf.org/html/rfc5988
    * @example
    * // Extract information about next page
    * const {link, title} = headers.getLinks().next;
@@ -126,7 +126,7 @@ export class UserAgentHeaders {
 
   /**
    * Set web links to `Link` header according to RFC5988.
-   * @link http://tools.ietf.org/html/rfc5988
+   * @see http://tools.ietf.org/html/rfc5988
    * @example
    * // Link to next and previous page
    * headers.setLinks({next: 'http://example.com/foo', prev: 'http://example.com/bar'});

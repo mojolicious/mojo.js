@@ -1,0 +1,13 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "API Reference",
+  "plugin": ["typedoc-plugin-markdown", "typedoc-vitepress-theme", "./docs/.vitepress/api/plugin.js"],
+  "tsconfig": "docs/.vitepress/api/tsconfig.json",
+  "entryPoints": ["docs/.vitepress/api/*.ts"],
+  "out": "docs/api",
+  "docsRoot": "docs",
+  "readme": "none",
+  "excludeExternals": true,
+  "treatWarningsAsErrors": true,
+  "validation": {"notExported": false}
+}

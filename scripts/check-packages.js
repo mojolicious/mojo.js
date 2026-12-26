@@ -15,7 +15,7 @@ for (const dir of root.workspaces) {
   check(pkg.type === 'module', 'type must be "module"');
   check(pkg.license === 'MIT', 'license must be MIT');
   check(pkg.author === 'Sebastian Riedel <kraih@mojolicious.org>', 'unexpected author');
-  check(pkg.homepage === 'https://mojojs.org', 'unexpected homepage');
+  check(pkg.homepage === 'https://mojolicious.github.io/mojo.js/', 'unexpected homepage');
   check(pkg.repository?.url === 'git+https://github.com/mojolicious/mojo.js.git', 'repository must be mojo.js');
   check(pkg.repository?.directory === dir, `repository.directory must be ${dir}`);
   check(pkg.bugs?.url === 'https://github.com/mojolicious/mojo.js/issues', 'unexpected bugs url');

@@ -1,11 +1,11 @@
 
 # Rendering
 
-This document explains content generation with the [mojo.js](https://mojojs.org) renderer.
+This document explains content generation with the [mojo.js](https://mojolicious.github.io/mojo.js/) renderer.
 
 ## Concepts
 
-Essentials every [mojo.js](https://mojojs.org) developer should know.
+Essentials every [mojo.js](https://mojolicious.github.io/mojo.js/) developer should know.
 
 ### Renderer
 
@@ -39,7 +39,7 @@ The renderer can be easily extended to support additional template engine with p
 
 ### Templates
 
-The default template engine used by [mojo.js](https://mojojs.org) is
+The default template engine used by [mojo.js](https://mojolicious.github.io/mojo.js/) is
 [@mojojs/template](https://www.npmjs.com/package/@mojojs/template). It allows the embedding of JavaScript code right
 into actual content using a small set of special tags. Templates are compiled to `async` functions, so you can even
 use `await`.
@@ -134,7 +134,7 @@ Hello <%= name %> from <%= ctx.req.ip %>.
 
 ## Basics
 
-Most commonly used features every [mojo.js](https://mojojs.org) developer should know about.
+Most commonly used features every [mojo.js](https://mojolicious.github.io/mojo.js/) developer should know about.
 
 ### Rendering Templates
 
@@ -957,8 +957,8 @@ export default function cachingHelperPlugin (app) {
 }
 ```
 
-The exported plugin function will be called by the [mojo.js](https://mojojs.org) application during startup and may
-contain any code that could also appear in the main application script itself.
+The exported plugin function will be called by the [mojo.js](https://mojolicious.github.io/mojo.js/) application during
+startup and may contain any code that could also appear in the main application script itself.
 
 ```js
 import mojo from '@mojojs/core';
@@ -1099,8 +1099,8 @@ app.get('/greeting', async ctx => {
 
 Maybe you would prefer a different template system than
 [@mojojs/template](https://www.npmjs.com/package/@mojojs/template), which is included with
-[mojo.js](https://mojojs.org) under the name `tmpl`, and there is not already a plugin on npm for your favorite one.
-All you have to do, is to add a new template engine with `renderer.addEngine()` from your own plugin.
+[mojo.js](https://mojolicious.github.io/mojo.js/) under the name `tmpl`, and there is not already a plugin on npm for
+your favorite one. All you have to do, is to add a new template engine with `renderer.addEngine()` from your own plugin.
 
 ```js
 // my-engine.js

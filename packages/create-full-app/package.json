@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/mojolicious/mojo.js/issues"
   },
-  "homepage": "https://mojojs.org",
+  "homepage": "https://mojolicious.github.io/mojo.js/",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json",

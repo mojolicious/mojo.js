@@ -18,7 +18,7 @@ export default async function evalCommand(app: MojoApp, args: string[]): Promise
 evalCommand.description = 'Run code against application';
 evalCommand.usage = `Usage: APPLICATION eval [OPTIONS] CODE
 
-  node index.js eval -v '(await app.ua.get("https://mojojs.org")).status'
+  node index.js eval -v '(await app.ua.get("https://mojolicious.org")).status'
   node index.js eval -v 'app.home.toString()'
   node index.js eval -v 'app.renderer.viewPaths'
 

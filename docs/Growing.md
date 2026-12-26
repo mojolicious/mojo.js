@@ -2,11 +2,11 @@
 # Growing
 
 This document explains the process of starting a single file prototype from scratch and growing it into a
-well-structured [mojo.js](https://mojojs.org) application.
+well-structured [mojo.js](https://mojolicious.github.io/mojo.js/) application.
 
 ## Concepts
 
-Essentials every [mojo.js](https://mojojs.org) developer should know.
+Essentials every [mojo.js](https://mojolicious.github.io/mojo.js/) developer should know.
 
 ### Model View Controller
 
@@ -20,7 +20,7 @@ Input -> | Controller | -> | Model | -> | View | -> Output
 ```
 
 A slightly modified version of the pattern moving some application logic into the controller is the foundation of
-pretty much every web framework these days, including [mojo.js](https://mojojs.org).
+pretty much every web framework these days, including [mojo.js](https://mojolicious.github.io/mojo.js/).
 
 ```
             +----------------+     +-------+
@@ -40,12 +40,12 @@ results in cleaner more maintainable code, not a rule that should be followed at
 
 REST is a software architectural style for distributed hypermedia systems such as the web. While it can be applied to
 many protocols it is most commonly used with HTTP these days. In REST terms, when you are opening a URL like
-`http://mojojs.org/foo` with your browser, you are basically asking the web server for the HTML representation of the
-`http://mojojs.org/foo` resource.
+`http://mojolicious.org/foo` with your browser, you are basically asking the web server for the HTML representation of
+the `http://mojolicious.org/foo` resource.
 
 ```
 +--------+                                 +--------+
-|        | -> http://mojojs.org/foo     -> |        |
+|        | -> http://mojolicious.org/foo -> |        |
 | Client |                                 | Server |
 |        | <-  <html>Mojo rocks!</html> <- |        |
 +--------+                                 +--------+
@@ -84,7 +84,7 @@ information across several HTTP requests.
 
 ```
 GET /login?user=sebastian&pass=s3cret HTTP/1.1
-Host: mojojs.org
+Host: mojolicious.org
 
 HTTP/1.1 200 OK
 Set-Cookie: sessionid=987654321
@@ -92,7 +92,7 @@ Content-Length: 10
 Hello sebastian.
 
 GET /protected HTTP/1.1
-Host: mojojs.org
+Host: mojolicious.org
 Cookie: sessionid=987654321
 
 HTTP/1.1 200 OK
@@ -108,27 +108,28 @@ web server in the form of cookies.
 Set-Cookie: session=aes-256-gcm(json({user: 'sebastian'}))
 ```
 
-In [mojo.js](https://mojojs.org) however we are taking this concept one step further by storing everything JSON
-serialized in AES-256-GCM encrypted cookies, which is more compatible with the REST philosophy and reduces
-infrastructure requirements.
+In [mojo.js](https://mojolicious.github.io/mojo.js/) however we are taking this concept one step further by storing
+everything JSON serialized in AES-256-GCM encrypted cookies, which is more compatible with the REST philosophy and
+reduces infrastructure requirements.
 
 ### Test-Driven Development
 
 TDD is a software development process where the developer starts writing failing test cases that define the desired
 functionality and then moves on to producing code that passes these tests. There are many advantages such as always
 having good test coverage and code being designed for testability, which will in turn often prevent future changes from
-breaking old code. Much of [mojo.js](https://mojojs.org) was developed using TDD.
+breaking old code. Much of [mojo.js](https://mojolicious.github.io/mojo.js/) was developed using TDD.
 
 ## Prototype
 
-An important difference between [mojo.js](https://mojojs.org) and other web frameworks is that it can operate in two
-modes, both as a full-fledged web framework, and as a single file micro web framework optimized for rapid prototyping.
+An important difference between [mojo.js](https://mojolicious.github.io/mojo.js/) and other web frameworks is that it
+can operate in two modes, both as a full-fledged web framework, and as a single file micro web framework optimized for
+rapid prototyping.
 
 ### Differences
 
-You likely know the feeling, you've got a really cool idea and want to try it as quickly as possible. That's exactly
-why [mojo.js](https://mojojs.org) applications don't need more than a single JavaScript file (in addition to
-`package.json`).
+You likely know the feeling, you've got a really cool idea and want to try it as quickly as possible. That's exactly why
+[mojo.js](https://mojolicious.github.io/mojo.js/) applications don't need more than a single JavaScript file (in
+addition to `package.json`).
 
 ```
 myapp                          // Application directory (created manually)
@@ -138,8 +139,8 @@ myapp                          // Application directory (created manually)
 `-- myapp.js                   // Templates can be inlined in the file
 ```
 
-Full [mojo.js](https://mojojs.org) applications on the other hand follow the MVC pattern more closely and separate
-concerns into different files to maximize maintainability:
+Full [mojo.js](https://mojolicious.github.io/mojo.js/) applications on the other hand follow the MVC pattern more
+closely and separate concerns into different files to maximize maintainability:
 
 ```
 myapp                               // Application directory (created manually)
@@ -271,7 +272,7 @@ Host: localhost:3000
 ```
 
 Once the request has been received by the web server through the event loop, it will be passed on to
-[mojo.js](https://mojojs.org), where it will be handled in a few simple steps.
+[mojo.js](https://mojolicious.github.io/mojo.js/), where it will be handled in a few simple steps.
 
 1. Check if a static file exists that would meet the requirements.
 2. Try to find a route that would meet the requirements.
@@ -296,9 +297,9 @@ Hello World!
 
 ### Model
 
-In [mojo.js](https://mojojs.org) we consider web applications simple frontends for existing business logic. That means
-[mojo.js](https://mojojs.org) is by design entirely _model_ layer agnostic, and you just use whatever JavaScript
-modules you like most.
+In [mojo.js](https://mojolicious.github.io/mojo.js/) we consider web applications simple frontends for existing business
+logic. That means [mojo.js](https://mojolicious.github.io/mojo.js/) is by design entirely _model_ layer agnostic, and
+you just use whatever JavaScript modules you like most.
 
 ```
 $ mkdir models
@@ -357,7 +358,8 @@ with a [URLSearchParams](https://nodejs.org/api/url.html#url_class_urlsearchpara
 
 ### Testing
 
-In [mojo.js](https://mojojs.org) we take testing very seriously and try to make it a pleasant experience.
+In [mojo.js](https://mojolicious.github.io/mojo.js/) we take testing very seriously and try to make it a pleasant
+experience.
 
 ```
 $ mkdir tests
@@ -430,8 +432,8 @@ Welcome sebastian.
 
 ### State Keeping
 
-Sessions in [mojo.js](https://mojojs.org) pretty much just work out-of-the-box once you await the `session` method,
-there is no setup required, but we suggest setting a more secure passphrase with `app.secrets`.
+Sessions in [mojo.js](https://mojolicious.github.io/mojo.js/) pretty much just work out-of-the-box once you await the
+`session` method, there is no setup required, but we suggest setting a more secure passphrase with `app.secrets`.
 
 ```js
 app.secrets = ['Mojolicious rocks'];
@@ -589,8 +591,8 @@ great detail.
 
 # Well-Structured Application
 
-Due to the flexibility of [mojo.js](https://mojojs.org), there are many variations of the actual growing process, but
-this should give you a good overview of the possibilities.
+Due to the flexibility of [mojo.js](https://mojolicious.github.io/mojo.js/), there are many variations of the actual
+growing process, but this should give you a good overview of the possibilities.
 
 ### Moving Templates
 
@@ -729,7 +731,8 @@ export default class LoginController {
 }
 ```
 
-All [mojo.js](https://mojojs.org) controllers are just ES6 classes and get instantiated on demand by the router.
+All [mojo.js](https://mojolicious.github.io/mojo.js/) controllers are just ES6 classes and get instantiated on demand by
+the router.
 
 ## Final Application
 

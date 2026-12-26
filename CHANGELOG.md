@@ -5,6 +5,11 @@ All packages in this repository are released together with the same version and 
 
 ## v5.1.1 (unreleased)
 
+### Features
+
+  * The documentation has moved to <https://mojolicious.github.io/mojo.js/>, and now includes an API reference for all
+    packages.
+
 ## v5.1.0 (2026-12-25)
 
 ### Features
