@@ -14,7 +14,8 @@ export async function runMiddleware(ctx: MojoContext, fn: MojoMiddleware): Promi
   // Middleware only knows about the headers of the raw response, so they need to be kept in sync
   const {headers} = ctx.res;
   for (const name of Object.keys(headers.toObject())) {
-    res.setHeader(name, headers.getAll(name));
+    const values = headers.getAll(name);
+    res.setHeader(name, values.length > 1 ? values : values[0]);
   }
 
   const isSent = await new Promise<boolean>((resolve, reject) => {
@@ -24,15 +25,21 @@ export async function runMiddleware(ctx: MojoContext, fn: MojoMiddleware): Promi
     const next = (error?: any) => {
       res.off('close', onClose);
       if (error) reject(clientError(error));
-      else resolve(false);
+      else resolve(res.headersSent);
     };
 
     const run = async () => fn(req, res, next);
     run().catch(error => reject(clientError(error)));
   });
 
-  if (isSent === false) ctx.res.headers = new Headers(rawHeaders(res));
-  return isSent;
+  if (isSent === true) return true;
+
+  // Headers that are removed later on would still be sent if they were also in the raw response
+  ctx.res.headers = new Headers(rawHeaders(res));
+  for (const name of res.getHeaderNames()) {
+    res.removeHeader(name);
+  }
+  return false;
 }
 
 // Middleware uses errors with a "status" property to reject requests

@@ -3,8 +3,7 @@ import type {
   JSONValue,
   SSEEvent,
   ServerOptions,
-  TestContext,
-  TestUserAgentOptions,
+  UserAgentOptions,
   UserAgentRequestOptions,
   UserAgentWebSocketOptions
 } from '../types.ts';
@@ -17,19 +16,8 @@ import {MockUserAgent} from './mock.ts';
 import DOM from '@mojojs/dom';
 import {jsonPointer} from '@mojojs/util';
 import * as yaml from 'js-yaml';
-import StackUtils from 'stack-utils';
 
 type SkipFunction = (...args: any[]) => any;
-
-// Helper function to add required `TestUserAgent` assert methods
-// that are missing in a `TAP` instance. This is as an intended side effect
-// to ensure compatibility with `TestUserAgent` class below
-function addNodeAssertMethods(tapInstance: TestContext): void {
-  (tapInstance as any).strictEqual = tapInstance.equal.bind(tapInstance);
-  (tapInstance as any).notStrictEqual = tapInstance.not.bind(tapInstance);
-  (tapInstance as any).doesNotMatch = tapInstance.notMatch.bind(tapInstance);
-  (tapInstance as any).deepStrictEqual = tapInstance.same.bind(tapInstance);
-}
 
 /**
  * Test user-agent class.
@@ -40,27 +28,25 @@ export class TestUserAgent extends MockUserAgent {
    */
   body: Buffer = Buffer.from('');
 
-  _assert: typeof assert | TestContext | undefined = undefined;
   _dom: DOM | undefined = undefined;
   _finished: [number, string] | null | undefined = undefined;
   _messages: AsyncIterableIterator<JSONValue> | undefined = undefined;
   _res: UserAgentResponse | undefined = undefined;
   _sse: SSEEvent | undefined = undefined;
   _sseEvents: AsyncIterator<SSEEvent> | undefined = undefined;
-  _stack: StackUtils = new StackUtils();
   _ws: WebSocket | undefined = undefined;
 
-  constructor(options: TestUserAgentOptions = {}) {
-    super(options);
-    if (options.tap !== undefined) this._prepareTap(options.tap);
-  }
-
   /**
-   * Delegate assertion to test framework currently in use.
+   * Perform assertion with `node:assert`, can be overridden to use a different assertion library.
    */
   assert(name: string, args: any[], msg: string, skip: SkipFunction): void {
-    const test: any = this._assert ?? assert;
-    test[name](...args, msg, {stack: this._stack.captureString(10, skip).replaceAll('file://', '')});
+    try {
+      (assert as any)[name](...args, msg);
+    } catch (error: any) {
+      // Failures should point to the test, not to this class
+      Error.captureStackTrace(error, skip);
+      throw error;
+    }
   }
 
   /**
@@ -234,7 +220,7 @@ export class TestUserAgent extends MockUserAgent {
    */
   static async newTestUserAgent(
     app: App,
-    options?: TestUserAgentOptions,
+    options?: UserAgentOptions,
     serverOptions?: ServerOptions
   ): Promise<TestUserAgent> {
     app.exceptionFormat = 'txt';
@@ -438,7 +424,7 @@ export class TestUserAgent extends MockUserAgent {
       'doesNotMatch',
       [this._html.at(selector)?.text() ?? '', regex],
       `no similar match for selector "${selector}"`,
-      this.textLike
+      this.textUnlike
     );
     return this;
   }
@@ -487,7 +473,7 @@ export class TestUserAgent extends MockUserAgent {
    */
   yamlHas(pointer: string): this {
     const has = jsonPointer(yaml.load(this.body.toString()) as JSONValue, pointer) !== undefined;
-    this.assert('ok', [has], `has value for JSON Pointer "${pointer}" (YAML)`, this.jsonHas);
+    this.assert('ok', [has], `has value for JSON Pointer "${pointer}" (YAML)`, this.yamlHas);
     return this;
   }
 
@@ -504,24 +490,6 @@ export class TestUserAgent extends MockUserAgent {
   get _html(): DOM {
     if (this._dom === undefined) this._dom = new DOM(this.body.toString());
     return this._dom;
-  }
-
-  _prepareTap(tap: TestContext): void {
-    addNodeAssertMethods(tap);
-    this._assert = tap;
-    const subtests = [tap];
-    const assert = this._assert;
-
-    assert.beforeEach(async (t: TestContext) => {
-      addNodeAssertMethods(t);
-      subtests.push(t);
-      this._assert = t;
-    });
-
-    assert.afterEach(async () => {
-      subtests.pop();
-      this._assert = subtests[subtests.length - 1];
-    });
   }
 
   async _requestOk(

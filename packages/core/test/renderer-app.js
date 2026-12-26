@@ -1,11 +1,12 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import Path from '@mojojs/path';
-import t from 'tap';
 
-t.test('Renderer app', async t => {
+test('Renderer app', async t => {
   const app = mojo();
 
-  t.equal(app.log.level, 'trace');
+  assert.equal(app.log.level, 'trace');
   app.log.level = 'fatal';
 
   app.renderer.viewPaths.push(Path.currentFile().sibling('support', 'js', 'renderer-app', 'views').toString());
@@ -40,7 +41,8 @@ t.test('Renderer app', async t => {
     .get('/inline/layout')
     .to(ctx => ctx.render({inline: inlineTemplate, inlineLayout: inlineLayout}, {what: 'works'}));
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Custom engine', async () => {
     (await ua.getOk('/custom')).statusIs(200).bodyLike(/Custom test/);
@@ -58,37 +60,35 @@ t.test('Renderer app', async t => {
     (await ua.getOk('/inline/layout')).statusIs(200).bodyLike(/Header: Test.+this works.+Footer/s);
   });
 
-  await t.test('Rendering order', async t => {
+  await t.test('Rendering order', async () => {
     const ctx = app.newMockContext();
-    t.equal(await ctx.renderToString({engine: 'test'}), 'Hello Test!');
-    t.same(await ctx.renderToString({view: 'does-not-exist', engine: 'test'}), null);
-    t.same(await ctx.renderToString({engine: 'does-not-exist'}), null);
-    t.same(await ctx.renderToString({inline: 'failed', engine: 'does-not-exist'}), null);
+    assert.equal(await ctx.renderToString({engine: 'test'}), 'Hello Test!');
+    assert.deepEqual(await ctx.renderToString({view: 'does-not-exist', engine: 'test'}), null);
+    assert.deepEqual(await ctx.renderToString({engine: 'does-not-exist'}), null);
+    assert.deepEqual(await ctx.renderToString({inline: 'failed', engine: 'does-not-exist'}), null);
   });
 
-  await t.test('Find views', async t => {
-    t.match(app.renderer.findView({view: 'foo'}), {path: /foo\.html\.tmpl/, format: 'html', engine: 'tmpl'});
-    t.match(app.renderer.findView({view: 'foo', format: 'json'}), {
-      path: /foo\.json\.tmpl/,
-      format: 'json',
-      engine: 'tmpl'
-    });
-    t.match(app.renderer.findView({view: 'foo', format: 'xml'}), {
-      path: /foo\.xml\.tmpl/,
-      format: 'xml',
-      engine: 'tmpl'
-    });
-    t.match(app.renderer.findView({view: 'foo', format: 'xml', engine: 'tmpl'}), {
-      path: /foo\.xml\.tmpl/,
-      format: 'xml',
-      engine: 'tmpl'
-    });
+  await t.test('Find views', async () => {
+    const view = app.renderer.findView({view: 'foo'});
+    assert.match(view.path, /foo\.html\.tmpl/);
+    assert.partialDeepStrictEqual(view, {format: 'html', engine: 'tmpl'});
+    const view2 = app.renderer.findView({view: 'foo', format: 'json'});
+    assert.match(view2.path, /foo\.json\.tmpl/);
+    assert.partialDeepStrictEqual(view2, {format: 'json', engine: 'tmpl'});
+    const view3 = app.renderer.findView({view: 'foo', format: 'xml'});
+    assert.match(view3.path, /foo\.xml\.tmpl/);
+    assert.partialDeepStrictEqual(view3, {format: 'xml', engine: 'tmpl'});
+    const view4 = app.renderer.findView({view: 'foo', format: 'xml', engine: 'tmpl'});
+    assert.match(view4.path, /foo\.xml\.tmpl/);
+    assert.partialDeepStrictEqual(view4, {format: 'xml', engine: 'tmpl'});
 
-    t.match(app.renderer.findView({view: 'bar'}), {path: /bar\.xml\.yada/, format: 'xml', engine: 'yada'});
+    const view5 = app.renderer.findView({view: 'bar'});
+    assert.match(view5.path, /bar\.xml\.yada/);
+    assert.partialDeepStrictEqual(view5, {format: 'xml', engine: 'yada'});
 
-    t.same(app.renderer.findView({view: 'foo', format: 'xml', engine: 'yada'}), null);
-    t.same(app.renderer.findView({view: 'bar', format: 'json'}), null);
-    t.same(app.renderer.findView({view: 'baz'}), null);
+    assert.deepEqual(app.renderer.findView({view: 'foo', format: 'xml', engine: 'yada'}), undefined);
+    assert.deepEqual(app.renderer.findView({view: 'bar', format: 'json'}), undefined);
+    assert.deepEqual(app.renderer.findView({view: 'baz'}), null);
   });
 
   await t.test('Multiple formats', async () => {
@@ -97,7 +97,7 @@ t.test('Renderer app', async t => {
     (await ua.getOk('/formats.xml')).statusIs(200).typeIs('application/xml').bodyLike(/XML/);
   });
 
-  await t.test('Missing view', async t => {
+  await t.test('Missing view', async () => {
     const ctx = app.newMockContext();
     let result;
     try {
@@ -105,10 +105,8 @@ t.test('Renderer app', async t => {
     } catch (error) {
       result = error;
     }
-    t.match(result, /viewPath is not defined for tmplEngine/);
+    assert.match(result.toString(), /viewPath is not defined for tmplEngine/);
   });
-
-  await ua.stop();
 });
 
 const inlineTemplate = `

@@ -361,15 +361,14 @@ The test user-agent can test both applications together.
 
 ```js
 import {app} from '../myapp.js';
-import t from 'tap';
+import test from 'node:test';
 
-t.test('Applications', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Applications', async t => {
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   (await ua.getOk('/')).statusIs(200).bodyIs('Hello from mojo.js!');
   (await ua.getOk('/legacy/hello')).statusIs(200).bodyIs('Hello from Express!');
-
-  await ua.stop();
 });
 ```
 

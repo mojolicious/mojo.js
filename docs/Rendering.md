@@ -992,8 +992,8 @@ You can also use the `--ts` flag to generate TypeScript instead of JavaScript co
 $ npm create @mojojs/plugin -- --ts mojo-plugin-caching-helpers
 ```
 
-The generated test file `test/basic.js` uses [tap](https://www.npmjs.com/package/tap) by default and contains enough
-integration tests to get you started in no time.
+The generated test file `test/basic.js` uses the [Node.js test runner](https://nodejs.org/api/test.html) and contains
+enough integration tests to get you started in no time.
 
 ```
 $ npm install

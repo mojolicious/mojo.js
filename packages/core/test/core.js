@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo, {
   jsonConfigPlugin,
   yamlConfigPlugin,
@@ -8,62 +10,52 @@ import mojo, {
   TestUserAgent,
   UserAgent
 } from '../src/core.ts';
-import t from 'tap';
 
-t.test('Public API', async t => {
-  t.test('mojo', t => {
-    t.ok(mojo instanceof Function);
+test('Public API', async t => {
+  await t.test('mojo', () => {
+    assert.ok(mojo instanceof Function);
     const app = mojo();
-    t.ok(app.handleRequest instanceof Function);
-    t.end();
+    assert.ok(app.handleRequest instanceof Function);
   });
 
-  t.test('jsonConfigPlugin', t => {
-    t.ok(jsonConfigPlugin instanceof Function);
-    t.end();
+  await t.test('jsonConfigPlugin', () => {
+    assert.ok(jsonConfigPlugin instanceof Function);
   });
 
-  t.test('yamlConfigPlugin', t => {
-    t.ok(yamlConfigPlugin instanceof Function);
-    t.end();
+  await t.test('yamlConfigPlugin', () => {
+    assert.ok(yamlConfigPlugin instanceof Function);
   });
 
-  t.test('util', t => {
-    t.ok(util !== undefined);
-    t.ok(util.tablify instanceof Function);
-    t.end();
+  await t.test('util', () => {
+    assert.ok(util !== undefined);
+    assert.ok(util.tablify instanceof Function);
   });
 
-  t.test('UserAgent', t => {
-    t.ok(UserAgent !== undefined);
+  await t.test('UserAgent', () => {
+    assert.ok(UserAgent !== undefined);
     const ua = new UserAgent();
-    t.ok(ua.request instanceof Function);
-    t.end();
+    assert.ok(ua.request instanceof Function);
   });
 
-  t.test('Logger', t => {
-    t.ok(Logger !== undefined);
+  await t.test('Logger', () => {
+    assert.ok(Logger !== undefined);
     const log = new Logger();
-    t.ok(log.debug instanceof Function);
-    t.end();
+    assert.ok(log.debug instanceof Function);
   });
 
-  t.test('Server', t => {
-    t.ok(Server !== undefined);
-    t.ok(Server.listenArgsForURL instanceof Function);
-    t.end();
+  await t.test('Server', () => {
+    assert.ok(Server !== undefined);
+    assert.ok(Server.listenArgsForURL instanceof Function);
   });
 
-  t.test('Session', t => {
-    t.ok(Session !== undefined);
-    t.ok(Session.encrypt instanceof Function);
-    t.end();
+  await t.test('Session', () => {
+    assert.ok(Session !== undefined);
+    assert.ok(Session.encrypt instanceof Function);
   });
 
-  t.test('TestUserAgent', t => {
-    t.ok(TestUserAgent !== undefined);
+  await t.test('TestUserAgent', () => {
+    assert.ok(TestUserAgent !== undefined);
     const ua = new TestUserAgent();
-    t.ok(ua.getOk instanceof Function);
-    t.end();
+    assert.ok(ua.getOk instanceof Function);
   });
 });

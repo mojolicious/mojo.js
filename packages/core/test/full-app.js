@@ -1,25 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import {app} from './support/js/full-app/index.js';
-import t from 'tap';
 
-t.test('Full app', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Full app', async t => {
+  const ua = await app.newTestUserAgent();
 
-  t.equal(app.log.level, 'debug');
+  assert.equal(app.log.level, 'debug');
 
   await t.test('Hello World', async () => {
     (await ua.getOk('/')).statusIs(200).headerIs('Content-Length', '11').bodyIs('Hello Mojo!');
   });
 
-  await t.test('Environment', async t => {
-    t.equal(app.config.name, 'Full');
-    t.equal(app.log.level, 'debug');
+  await t.test('Environment', async () => {
+    assert.equal(app.config.name, 'Full');
+    assert.equal(app.log.level, 'debug');
   });
 
-  await t.test('Home directory', async t => {
-    t.ok(app.home);
-    t.ok(await app.home.exists());
-    t.ok(await app.home.child('index.js').exists());
-    t.ok(await app.home.child('..', 'full-app', 'index.js').exists());
+  await t.test('Home directory', async () => {
+    assert.ok(app.home);
+    assert.ok(await app.home.exists());
+    assert.ok(await app.home.child('index.js').exists());
+    assert.ok(await app.home.child('..', 'full-app', 'index.js').exists());
   });
 
   await t.test('Controller', async () => {
@@ -91,23 +92,23 @@ t.test('Full app', async t => {
     (await ua.getOk('/session/logout')).statusIs(200).bodyIs('Logout: kraih');
   });
 
-  await t.test('WebSocket', async t => {
+  await t.test('WebSocket', async () => {
     await ua.websocketOk('/echo.json', {json: true});
     await ua.sendOk({hello: 'world'});
-    t.same(await ua.messageOk(), {hello: 'world!'});
+    assert.deepEqual(await ua.messageOk(), {hello: 'world!'});
     await ua.sendOk({hello: 'mojo'});
-    t.same(await ua.messageOk(), {hello: 'mojo!'});
+    assert.deepEqual(await ua.messageOk(), {hello: 'mojo!'});
     await ua.closeOk(1000);
     await ua.closedOk(1000);
   });
 
   await ua.stop();
 
-  await t.test('Hooks', async () => {
-    const ua = await app.newTestUserAgent({tap: t});
+  await t.test('Hooks', async t => {
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
     (await ua.getOk('/hooks'))
       .statusIs(200)
       .jsonIs(['app:start: Full', 'app:warmup: Full', 'app:stop: Full', 'app:start: Full', 'app:warmup: Full']);
-    await ua.stop();
   });
 });

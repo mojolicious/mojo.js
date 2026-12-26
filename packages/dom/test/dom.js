@@ -1,141 +1,129 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import DOM, {CDATANode, CommentNode, DoctypeNode, ElementNode, FragmentNode, PINode, TextNode} from '../src/dom.ts';
 import {SafeString} from '@mojojs/util';
-import t from 'tap';
 
-t.test('DOM', t => {
-  t.test('HTML fragment', t => {
+test('DOM', async t => {
+  await t.test('HTML fragment', () => {
     const dom = new DOM('<p class="foo">Mojo</p><!-- Test -->', {fragment: true});
 
-    t.ok(dom.currentNode instanceof FragmentNode);
-    t.ok(dom.currentNode.childNodes[0] instanceof ElementNode);
-    t.equal(dom.currentNode.childNodes[0].tagName, 'p');
-    t.equal(dom.currentNode.childNodes[0].attributes.class, 'foo');
-    t.ok(dom.currentNode.childNodes[0].childNodes[0] instanceof TextNode);
-    t.equal(dom.currentNode.childNodes[0].childNodes[0].value, 'Mojo');
-    t.ok(dom.currentNode.childNodes[1] instanceof CommentNode);
-    t.equal(dom.currentNode.childNodes[1].value, ' Test ');
-    t.same(dom.currentNode.childNodes[2], undefined);
+    assert.ok(dom.currentNode instanceof FragmentNode);
+    assert.ok(dom.currentNode.childNodes[0] instanceof ElementNode);
+    assert.equal(dom.currentNode.childNodes[0].tagName, 'p');
+    assert.equal(dom.currentNode.childNodes[0].attributes.class, 'foo');
+    assert.ok(dom.currentNode.childNodes[0].childNodes[0] instanceof TextNode);
+    assert.equal(dom.currentNode.childNodes[0].childNodes[0].value, 'Mojo');
+    assert.ok(dom.currentNode.childNodes[1] instanceof CommentNode);
+    assert.equal(dom.currentNode.childNodes[1].value, ' Test ');
+    assert.deepEqual(dom.currentNode.childNodes[2], undefined);
 
-    t.equal(dom.toString(), '<p class="foo">Mojo</p><!-- Test -->');
-    t.equal(new DOM(dom.currentNode.clone()).toString(), '<p class="foo">Mojo</p><!-- Test -->');
-
-    t.end();
+    assert.equal(dom.toString(), '<p class="foo">Mojo</p><!-- Test -->');
+    assert.equal(new DOM(dom.currentNode.clone()).toString(), '<p class="foo">Mojo</p><!-- Test -->');
   });
 
-  t.test('HTML fragment (<template>)', t => {
+  await t.test('HTML fragment (<template>)', () => {
     const dom = new DOM('<p>Mojo</p><template><div>Hello</div></template>');
 
-    t.ok(dom.currentNode instanceof FragmentNode);
-    t.ok(dom.currentNode.childNodes[0] instanceof ElementNode);
-    t.equal(dom.currentNode.childNodes[0].tagName, 'p');
-    t.ok(dom.currentNode.childNodes[0].childNodes[0] instanceof TextNode);
-    t.equal(dom.currentNode.childNodes[0].childNodes[0].value, 'Mojo');
-    t.ok(dom.currentNode.childNodes[1] instanceof ElementNode);
-    t.ok(dom.currentNode.childNodes[1].content instanceof FragmentNode);
-    t.ok(dom.currentNode.childNodes[1].content.childNodes[0] instanceof ElementNode);
-    t.equal(dom.currentNode.childNodes[1].content.childNodes[0].tagName, 'div');
-    t.ok(dom.currentNode.childNodes[1].content.childNodes[0].childNodes[0] instanceof TextNode);
-    t.equal(dom.currentNode.childNodes[1].content.childNodes[0].childNodes[0].value, 'Hello');
-    t.same(dom.currentNode.childNodes[2], undefined);
+    assert.ok(dom.currentNode instanceof FragmentNode);
+    assert.ok(dom.currentNode.childNodes[0] instanceof ElementNode);
+    assert.equal(dom.currentNode.childNodes[0].tagName, 'p');
+    assert.ok(dom.currentNode.childNodes[0].childNodes[0] instanceof TextNode);
+    assert.equal(dom.currentNode.childNodes[0].childNodes[0].value, 'Mojo');
+    assert.ok(dom.currentNode.childNodes[1] instanceof ElementNode);
+    assert.ok(dom.currentNode.childNodes[1].content instanceof FragmentNode);
+    assert.ok(dom.currentNode.childNodes[1].content.childNodes[0] instanceof ElementNode);
+    assert.equal(dom.currentNode.childNodes[1].content.childNodes[0].tagName, 'div');
+    assert.ok(dom.currentNode.childNodes[1].content.childNodes[0].childNodes[0] instanceof TextNode);
+    assert.equal(dom.currentNode.childNodes[1].content.childNodes[0].childNodes[0].value, 'Hello');
+    assert.deepEqual(dom.currentNode.childNodes[2], undefined);
 
-    t.equal(dom.toString(), '<p>Mojo</p><template><div>Hello</div></template>');
-    t.equal(new DOM(dom.currentNode.clone()).toString(), '<p>Mojo</p><template><div>Hello</div></template>');
-
-    t.end();
+    assert.equal(dom.toString(), '<p>Mojo</p><template><div>Hello</div></template>');
+    assert.equal(new DOM(dom.currentNode.clone()).toString(), '<p>Mojo</p><template><div>Hello</div></template>');
   });
 
-  t.test('XML document', t => {
+  await t.test('XML document', () => {
     const dom = new DOM('<link>http://mojolicious.org<?just a test?><![CDATA[another test]]></link>', {xml: true});
 
-    t.ok(dom.currentNode instanceof FragmentNode);
-    t.ok(dom.currentNode.childNodes[0] instanceof ElementNode);
-    t.equal(dom.currentNode.childNodes[0].tagName, 'link');
-    t.ok(dom.currentNode.childNodes[0].childNodes[0] instanceof TextNode);
-    t.equal(dom.currentNode.childNodes[0].childNodes[0].value, 'http://mojolicious.org');
-    t.ok(dom.currentNode.childNodes[0].childNodes[1] instanceof PINode);
-    t.equal(dom.currentNode.childNodes[0].childNodes[1].value, 'just a test');
-    t.ok(dom.currentNode.childNodes[0].childNodes[2] instanceof CDATANode);
-    t.equal(dom.currentNode.childNodes[0].childNodes[2].value, 'another test');
-    t.same(dom.currentNode.childNodes[0].childNodes[3], undefined);
-    t.same(dom.currentNode.childNodes[1], undefined);
+    assert.ok(dom.currentNode instanceof FragmentNode);
+    assert.ok(dom.currentNode.childNodes[0] instanceof ElementNode);
+    assert.equal(dom.currentNode.childNodes[0].tagName, 'link');
+    assert.ok(dom.currentNode.childNodes[0].childNodes[0] instanceof TextNode);
+    assert.equal(dom.currentNode.childNodes[0].childNodes[0].value, 'http://mojolicious.org');
+    assert.ok(dom.currentNode.childNodes[0].childNodes[1] instanceof PINode);
+    assert.equal(dom.currentNode.childNodes[0].childNodes[1].value, 'just a test');
+    assert.ok(dom.currentNode.childNodes[0].childNodes[2] instanceof CDATANode);
+    assert.equal(dom.currentNode.childNodes[0].childNodes[2].value, 'another test');
+    assert.deepEqual(dom.currentNode.childNodes[0].childNodes[3], undefined);
+    assert.deepEqual(dom.currentNode.childNodes[1], undefined);
 
-    t.equal(dom.toString(), '<link>http://mojolicious.org<?just a test?><![CDATA[another test]]></link>');
-    t.equal(
+    assert.equal(dom.toString(), '<link>http://mojolicious.org<?just a test?><![CDATA[another test]]></link>');
+    assert.equal(
       new DOM(dom.currentNode.clone(), {xml: true}).toString(),
       '<link>http://mojolicious.org<?just a test?><![CDATA[another test]]></link>'
     );
-    t.equal(dom.toString({xml: false}), '<link>');
-
-    t.end();
+    assert.equal(dom.toString({xml: false}), '<link>');
   });
 
-  t.test('Entities', t => {
+  await t.test('Entities', () => {
     const dom = new DOM('<p class="&lt;foo&gt;">&lt;Mojo&gt;</p>');
-    t.equal(dom.currentNode.childNodes[0].attributes.class, '<foo>');
-    t.equal(dom.currentNode.childNodes[0].childNodes[0].value, '<Mojo>');
-    t.equal(dom.toString(), '<p class="&lt;foo&gt;">&lt;Mojo&gt;</p>');
+    assert.equal(dom.currentNode.childNodes[0].attributes.class, '<foo>');
+    assert.equal(dom.currentNode.childNodes[0].childNodes[0].value, '<Mojo>');
+    assert.equal(dom.toString(), '<p class="&lt;foo&gt;">&lt;Mojo&gt;</p>');
 
     const dom2 = new DOM('<link class="&lt;foo&gt;">&lt;Mojo&gt;</link>', {xml: true});
-    t.equal(dom2.currentNode.childNodes[0].attributes.class, '<foo>');
-    t.equal(dom2.currentNode.childNodes[0].childNodes[0].value, '<Mojo>');
-    t.equal(dom2.toString(), '<link class="&lt;foo&gt;">&lt;Mojo&gt;</link>');
-
-    t.end();
+    assert.equal(dom2.currentNode.childNodes[0].attributes.class, '<foo>');
+    assert.equal(dom2.currentNode.childNodes[0].childNodes[0].value, '<Mojo>');
+    assert.equal(dom2.toString(), '<link class="&lt;foo&gt;">&lt;Mojo&gt;</link>');
   });
 
-  t.test('Tag', t => {
+  await t.test('Tag', () => {
     const dom = new DOM('<p class="foo">Foo</p><div>Bar</div>');
-    t.equal(dom.tag, '');
-    t.same(dom.matches('*'), false);
-    t.equal(dom.at('p').tag, 'p');
-    t.same(dom.at('p').matches('div'), false);
-    t.same(dom.at('p').matches('p'), true);
-    t.same(dom.at('p').matches('*'), true);
-    t.equal(dom.at('div').tag, 'div');
-    t.equal(dom.at('.foo').tag, 'p');
-    t.same(
+    assert.equal(dom.tag, '');
+    assert.deepEqual(dom.matches('*'), false);
+    assert.equal(dom.at('p').tag, 'p');
+    assert.deepEqual(dom.at('p').matches('div'), false);
+    assert.deepEqual(dom.at('p').matches('p'), true);
+    assert.deepEqual(dom.at('p').matches('*'), true);
+    assert.equal(dom.at('div').tag, 'div');
+    assert.equal(dom.at('.foo').tag, 'p');
+    assert.deepEqual(
       dom.find('*').map(el => el.tag),
       ['p', 'div']
     );
     dom.at('.foo').tag = 'div';
-    t.equal(dom.at('.foo').tag, 'div');
-    t.equal(dom.toString(), '<div class="foo">Foo</div><div>Bar</div>');
-
-    t.end();
+    assert.equal(dom.at('.foo').tag, 'div');
+    assert.equal(dom.toString(), '<div class="foo">Foo</div><div>Bar</div>');
   });
 
-  t.test('Attribute', t => {
+  await t.test('Attribute', () => {
     const dom = new DOM('<p class="foo">Foo</p><div id="bar">Bar</div>');
-    t.same(dom.attr.class, null);
-    t.same(Object.keys(dom.attr), []);
-    t.equal(dom.at('p').attr.class, 'foo');
-    t.equal(dom.at('p').attr['class'], 'foo');
-    t.same(dom.at('p').attr.id, null);
-    t.same(Object.keys(dom.at('p').attr), ['class']);
-    t.equal(dom.at('[id]').attr.id, 'bar');
-    t.same(dom.at('[id]').attr.class, null);
-    t.same(Object.keys(dom.at('[id]').attr), ['id']);
+    assert.deepEqual(dom.attr.class, undefined);
+    assert.deepEqual(Object.keys(dom.attr), []);
+    assert.equal(dom.at('p').attr.class, 'foo');
+    assert.equal(dom.at('p').attr['class'], 'foo');
+    assert.deepEqual(dom.at('p').attr.id, undefined);
+    assert.deepEqual(Object.keys(dom.at('p').attr), ['class']);
+    assert.equal(dom.at('[id]').attr.id, 'bar');
+    assert.deepEqual(dom.at('[id]').attr.class, undefined);
+    assert.deepEqual(Object.keys(dom.at('[id]').attr), ['id']);
 
     const dom2 = new DOM('<p class="foo">Foo</p>');
     dom2.at('p').attr.class += 'bar';
     dom2.at('p').attr.id = 'baz';
-    t.equal(dom2.toString(), '<p class="foobar" id="baz">Foo</p>');
+    assert.equal(dom2.toString(), '<p class="foobar" id="baz">Foo</p>');
     delete dom2.at('p').attr.class;
-    t.equal(dom2.toString(), '<p id="baz">Foo</p>');
-
-    t.end();
+    assert.equal(dom2.toString(), '<p id="baz">Foo</p>');
   });
 
-  t.test('Text', t => {
+  await t.test('Text', () => {
     const dom = new DOM('<p>Hello Mojo<b>!</b></p>');
-    t.equal(dom.text(), '');
-    t.equal(dom.text({recursive: true}), 'Hello Mojo!');
-    t.equal(dom.at('p').text(), 'Hello Mojo');
-    t.equal(dom.at('p').text({recursive: true}), 'Hello Mojo!');
-    t.end();
+    assert.equal(dom.text(), '');
+    assert.equal(dom.text({recursive: true}), 'Hello Mojo!');
+    assert.equal(dom.at('p').text(), 'Hello Mojo');
+    assert.equal(dom.at('p').text({recursive: true}), 'Hello Mojo!');
   });
 
-  t.test('Combinators', t => {
+  await t.test('Combinators', () => {
     const dom = new DOM(
       `
       <html>
@@ -162,61 +150,56 @@ t.test('DOM', t => {
         </body>
       </html>`
     );
-    t.equal(dom.at('#container #foo').text(), 'Foo');
-    t.same(dom.at('#container > #foo'), null);
-    t.equal(dom.at('#buttons > #foo').text(), 'Foo');
+    assert.equal(dom.at('#container #foo').text(), 'Foo');
+    assert.deepEqual(dom.at('#container > #foo'), null);
+    assert.equal(dom.at('#buttons > #foo').text(), 'Foo');
 
-    t.equal(dom.at('#buttons ~ div').text(), 'Baz');
-    t.equal(dom.find('#buttons ~ div')[0].text(), 'Baz');
-    t.equal(dom.find('#buttons ~ div')[1].text(), 'Yada');
-    t.same(dom.find('#buttons ~ div')[2], null);
-    t.equal(dom.find('#buttons + div')[0].text(), 'Baz');
-    t.same(dom.find('#buttons + div')[1], null);
+    assert.equal(dom.at('#buttons ~ div').text(), 'Baz');
+    assert.equal(dom.find('#buttons ~ div')[0].text(), 'Baz');
+    assert.equal(dom.find('#buttons ~ div')[1].text(), 'Yada');
+    assert.deepEqual(dom.find('#buttons ~ div')[2], undefined);
+    assert.equal(dom.find('#buttons + div')[0].text(), 'Baz');
+    assert.deepEqual(dom.find('#buttons + div')[1], undefined);
 
-    t.same(dom.at('#baz').matches('#buttons + div'), true);
-    t.same(dom.at('#yada').matches('#buttons + div'), false);
-    t.same(dom.at('#buttons').matches('#buttons + div'), false);
-    t.same(dom.at('#yada').matches('#buttons ~ div'), true);
-    t.same(dom.at('#baz').matches('#buttons ~ div'), true);
-    t.same(dom.at('#logo').matches('#buttons ~ div'), false);
-    t.same(dom.matches('#buttons + div'), false);
-
-    t.end();
+    assert.deepEqual(dom.at('#baz').matches('#buttons + div'), true);
+    assert.deepEqual(dom.at('#yada').matches('#buttons + div'), false);
+    assert.deepEqual(dom.at('#buttons').matches('#buttons + div'), false);
+    assert.deepEqual(dom.at('#yada').matches('#buttons ~ div'), true);
+    assert.deepEqual(dom.at('#baz').matches('#buttons ~ div'), true);
+    assert.deepEqual(dom.at('#logo').matches('#buttons ~ div'), false);
+    assert.deepEqual(dom.matches('#buttons + div'), false);
   });
 
-  t.test('Whitespace as descendant combinator', t => {
+  await t.test('Whitespace as descendant combinator', () => {
     const dom = new DOM('<ul> <li>Ax1</li> </ul>');
-    t.equal(dom.at('ul li').text(), 'Ax1');
-    t.equal(dom.at('ul\tli').text(), 'Ax1');
-    t.equal(dom.at('ul \tli').text(), 'Ax1');
-    t.equal(dom.at('ul\t li').text(), 'Ax1');
-    t.equal(dom.at('ul\t\tli').text(), 'Ax1');
-    t.equal(dom.at('ul\nli').text(), 'Ax1');
-    t.equal(dom.at('ul\rli').text(), 'Ax1');
-    t.equal(dom.at('ul\fli').text(), 'Ax1');
+    assert.equal(dom.at('ul li').text(), 'Ax1');
+    assert.equal(dom.at('ul\tli').text(), 'Ax1');
+    assert.equal(dom.at('ul \tli').text(), 'Ax1');
+    assert.equal(dom.at('ul\t li').text(), 'Ax1');
+    assert.equal(dom.at('ul\t\tli').text(), 'Ax1');
+    assert.equal(dom.at('ul\nli').text(), 'Ax1');
+    assert.equal(dom.at('ul\rli').text(), 'Ax1');
+    assert.equal(dom.at('ul\fli').text(), 'Ax1');
 
     const multi = new DOM('<ul><li>A</li><li>B</li></ul>');
-    t.same(
+    assert.deepEqual(
       multi.find('ul\tli').map(el => el.text()),
       ['A', 'B']
     );
 
     const child = new DOM('<ul><li>Ax1</li></ul>');
-    t.equal(child.at('ul\t>\tli').text(), 'Ax1');
-    t.equal(child.at('ul\n>\nli').text(), 'Ax1');
-
-    t.end();
+    assert.equal(child.at('ul\t>\tli').text(), 'Ax1');
+    assert.equal(child.at('ul\n>\nli').text(), 'Ax1');
   });
 
-  t.test('HTML to XML', t => {
+  await t.test('HTML to XML', () => {
     const dom = new DOM('<p data-test data-two="data-two">Hello<br>Mojo!</p>');
-    t.equal(dom.at('p').text(), 'HelloMojo!');
-    t.equal(dom.toString({xml: true}), '<p data-test="data-test" data-two="data-two">Hello<br />Mojo!</p>');
-    t.equal(dom.toString(), '<p data-test data-two="data-two">Hello<br>Mojo!</p>');
-    t.end();
+    assert.equal(dom.at('p').text(), 'HelloMojo!');
+    assert.equal(dom.toString({xml: true}), '<p data-test="data-test" data-two="data-two">Hello<br />Mojo!</p>');
+    assert.equal(dom.toString(), '<p data-test data-two="data-two">Hello<br>Mojo!</p>');
   });
 
-  t.test('Select based on parent', t => {
+  await t.test('Select based on parent', () => {
     const dom = new DOM(
       `
       <body>
@@ -224,21 +207,19 @@ t.test('DOM', t => {
         <div><div>test2</div></div>
       </body>`
     );
-    t.equal(dom.find('body > div')[0].text(), 'test1');
-    t.equal(dom.find('body > div')[1].text(), '');
-    t.equal(dom.find('body > div')[2], undefined);
-    t.equal(dom.find('body > div > div')[0].text(), 'test2');
-    t.equal(dom.find('body > div > div')[1], undefined);
-    t.end();
+    assert.equal(dom.find('body > div')[0].text(), 'test1');
+    assert.equal(dom.find('body > div')[1].text(), '');
+    assert.equal(dom.find('body > div')[2], undefined);
+    assert.equal(dom.find('body > div > div')[0].text(), 'test2');
+    assert.equal(dom.find('body > div > div')[1], undefined);
   });
 
-  t.test('Class and ID', t => {
+  await t.test('Class and ID', () => {
     const dom = new DOM('<div id="id" class="class">a</div>');
-    t.equal(dom.at('div#id.class').text(), 'a');
-    t.end();
+    assert.equal(dom.at('div#id.class').text(), 'a');
   });
 
-  t.test('A bit of everything (basic navigation)', t => {
+  await t.test('A bit of everything (basic navigation)', () => {
     const dom = new DOM(
       `
       <!doctype foo>
@@ -257,7 +238,7 @@ t.test('DOM', t => {
       </foo>`,
       {xml: true}
     );
-    t.equal(
+    assert.equal(
       dom.toString(),
       `
       <!DOCTYPE foo>
@@ -275,7 +256,7 @@ t.test('DOM', t => {
         more text
       </a></foo>`
     );
-    t.equal(
+    assert.equal(
       dom.text({recursive: true}),
       `
       
@@ -295,58 +276,55 @@ t.test('DOM', t => {
     );
 
     const simple = dom.at('foo simple.working[class^="wor"]');
-    t.same(simple.root().tag, '');
-    t.same(dom.root().tag, '');
-    t.equal(simple.root().children()[0].tag, 'foo');
-    t.equal(simple.tag, 'simple');
-    t.equal(simple.attr.class, 'working');
-    t.equal(simple.text(), 'easy');
-    t.equal(simple.parent().tag, 'foo');
-    t.equal(simple.parent().attr.bar, 'ba<z');
-    t.equal(simple.parent().children()[1].tag, 'test');
-    t.equal(simple.toString(), '<simple class="working">easy</simple>');
+    assert.deepEqual(simple.root().tag, '');
+    assert.deepEqual(dom.root().tag, '');
+    assert.equal(simple.root().children()[0].tag, 'foo');
+    assert.equal(simple.tag, 'simple');
+    assert.equal(simple.attr.class, 'working');
+    assert.equal(simple.text(), 'easy');
+    assert.equal(simple.parent().tag, 'foo');
+    assert.equal(simple.parent().attr.bar, 'ba<z');
+    assert.equal(simple.parent().children()[1].tag, 'test');
+    assert.equal(simple.toString(), '<simple class="working">easy</simple>');
     simple.parent().attr.bar = 'baz';
-    t.equal(simple.parent().attr.bar, 'baz');
+    assert.equal(simple.parent().attr.bar, 'baz');
 
-    t.equal(dom.at('test#test').tag, 'test');
-    t.equal(dom.at('[class$="ing"]').tag, 'simple');
-    t.equal(dom.at('[class="working"]').tag, 'simple');
-    t.equal(dom.at('[class$=ing]').tag, 'simple');
-    t.equal(dom.at('[class=working][class]').tag, 'simple');
-    t.equal(dom.at('foo > simple').next().tag, 'test');
-    t.equal(dom.at('foo > simple').next().next().tag, 'a');
-    t.same(
+    assert.equal(dom.at('test#test').tag, 'test');
+    assert.equal(dom.at('[class$="ing"]').tag, 'simple');
+    assert.equal(dom.at('[class="working"]').tag, 'simple');
+    assert.equal(dom.at('[class$=ing]').tag, 'simple');
+    assert.equal(dom.at('[class=working][class]').tag, 'simple');
+    assert.equal(dom.at('foo > simple').next().tag, 'test');
+    assert.equal(dom.at('foo > simple').next().next().tag, 'a');
+    assert.deepEqual(
       dom
         .at('foo > simple')
         .following()
         .map(el => el.tag),
       ['test', 'a']
     );
-    t.equal(dom.at('foo > test').previous().tag, 'simple');
-    t.same(
+    assert.equal(dom.at('foo > test').previous().tag, 'simple');
+    assert.deepEqual(
       dom
         .at('foo > test')
         .preceding()
         .map(el => el.tag),
       ['simple']
     );
-
-    t.end();
   });
 
-  t.test('Remove elements', t => {
+  await t.test('Remove elements', () => {
     const dom = new DOM('<div>foo<p>lalala</p><br><i>bar</i></div>');
     dom.remove();
     dom.strip();
-    t.equal(dom.toString(), '<div>foo<p>lalala</p><br><i>bar</i></div>');
+    assert.equal(dom.toString(), '<div>foo<p>lalala</p><br><i>bar</i></div>');
     dom.at('p').remove();
-    t.equal(dom.toString(), '<div>foo<br><i>bar</i></div>');
+    assert.equal(dom.toString(), '<div>foo<br><i>bar</i></div>');
     dom.at('i').strip();
-    t.equal(dom.toString(), '<div>foo<br>bar</div>');
-    t.end();
+    assert.equal(dom.toString(), '<div>foo<br>bar</div>');
   });
 
-  t.test('Adding nodes', t => {
+  await t.test('Adding nodes', () => {
     const dom = new DOM(
       `
       <ul>
@@ -359,7 +337,7 @@ t.test('DOM', t => {
     );
 
     dom.at('li').append('<p>A1</p>23').append(new DOM('22'));
-    t.equal(
+    assert.equal(
       dom.toString(),
       `
       <ul>
@@ -371,7 +349,7 @@ t.test('DOM', t => {
     );
 
     dom.at('li').prepend('24').prepend(new DOM('<div>A-1</div>25'));
-    t.equal(
+    assert.equal(
       dom.toString(),
       `
       <ul>
@@ -381,11 +359,11 @@ t.test('DOM', t => {
       </ul>
       <div>D</div>`
     );
-    t.equal(dom.at('div').text(), 'A-1');
-    t.equal(dom.at('iv'), null);
+    assert.equal(dom.at('div').text(), 'A-1');
+    assert.equal(dom.at('iv'), null);
 
     dom.prependContent('a').prependContent('lal').prependContent('la');
-    t.equal(
+    assert.equal(
       dom.toString(),
       `lalala
       <ul>
@@ -397,7 +375,7 @@ t.test('DOM', t => {
     );
 
     dom.appendContent('la').appendContent(new DOM('lal')).appendContent('a');
-    t.equal(
+    assert.equal(
       dom.toString(),
       `lalala
       <ul>
@@ -409,7 +387,7 @@ t.test('DOM', t => {
     );
 
     dom.find('div').forEach(el => el.append('works'));
-    t.equal(
+    assert.equal(
       dom.toString(),
       `lalala
       <ul>
@@ -421,8 +399,8 @@ t.test('DOM', t => {
     );
 
     dom.at('li').prependContent('A3<p>A2</p>').prependContent(new DOM('A4'));
-    t.equal(dom.at('li').text(), 'A4A3A');
-    t.equal(
+    assert.equal(dom.at('li').text(), 'A4A3A');
+    assert.equal(
       dom.toString(),
       `lalala
       <ul>
@@ -434,7 +412,7 @@ t.test('DOM', t => {
     );
 
     dom.find('li')[1].appendContent('<p>C2</p>C3').appendContent(' C4').appendContent('C5');
-    t.equal(
+    assert.equal(
       dom.toString(),
       `lalala
       <ul>
@@ -446,7 +424,7 @@ t.test('DOM', t => {
     );
 
     dom.at('div').appendContent(dom.at('p')).append(dom.at('ul ~ div'));
-    t.equal(
+    assert.equal(
       dom.toString(),
       `lalala
       <ul>
@@ -456,51 +434,47 @@ t.test('DOM', t => {
       </ul>
       <div>D</div>workslalala`
     );
-
-    t.end();
   });
 
-  t.test('Replace elements', t => {
+  await t.test('Replace elements', () => {
     const dom = new DOM('<div>foo<p>lalala</p>bar</div>');
     dom.at('p').replace('<foo>bar</foo>');
-    t.equal(dom.toString(), '<div>foo<foo>bar</foo>bar</div>');
+    assert.equal(dom.toString(), '<div>foo<foo>bar</foo>bar</div>');
     dom.at('foo').replace(new DOM('text'));
-    t.equal(dom.toString(), '<div>footextbar</div>');
+    assert.equal(dom.toString(), '<div>footextbar</div>');
 
     const dom2 = new DOM('<div>foo</div><div>bar</div>');
     dom2.find('div').forEach(el => el.replace('<p>test</p>'));
-    t.equal(dom2.toString(), '<p>test</p><p>test</p>');
+    assert.equal(dom2.toString(), '<p>test</p><p>test</p>');
 
     const dom3 = new DOM('<div>foo<p>lalala</p>bar</div>');
-    t.equal(dom3.at('div').content(), 'foo<p>lalala</p>bar');
+    assert.equal(dom3.at('div').content(), 'foo<p>lalala</p>bar');
     dom3.at('p').replace('♥');
-    t.equal(dom3.toString(), '<div>foo♥bar</div>');
-    t.equal(dom3.at('div').content(), 'foo♥bar');
+    assert.equal(dom3.toString(), '<div>foo♥bar</div>');
+    assert.equal(dom3.at('div').content(), 'foo♥bar');
 
     const dom4 = new DOM('<div>foo<p>lalala</p>bar</div>');
     dom4.at('p').replace('');
-    t.equal(dom4.toString(), '<div>foobar</div>');
+    assert.equal(dom4.toString(), '<div>foobar</div>');
 
     const dom5 = new DOM('A<div>B<p>C<b>D<i><u>E</u></i>F</b>G</p><div>H</div></div>I');
     dom5.find(':not(div):not(i):not(u)').forEach(el => el.strip());
-    t.equal(dom5.toString(), 'A<div>BCD<i><u>E</u></i>FG<div>H</div></div>I');
+    assert.equal(dom5.toString(), 'A<div>BCD<i><u>E</u></i>FG<div>H</div></div>I');
 
     const dom6 = new DOM('<div><div>A</div><div>B</div>C</div>');
-    t.equal(dom6.at('div').at('div').text(), 'A');
+    assert.equal(dom6.at('div').at('div').text(), 'A');
     dom6
       .at('div')
       .find('div')
       .forEach(el => el.strip());
-    t.equal(dom6.toString(), '<div>ABC</div>');
+    assert.equal(dom6.toString(), '<div>ABC</div>');
 
     const dom7 = new DOM('<div><b>♥</b></div>');
     dom7.at('div').replaceContent('<i>☃</i>');
-    t.equal(dom7.toString(), '<div><i>☃</i></div>');
-
-    t.end();
+    assert.equal(dom7.toString(), '<div><i>☃</i></div>');
   });
 
-  t.test('Pseudo-classes', t => {
+  await t.test('Pseudo-classes', () => {
     const dom = new DOM(
       `
       <form action="/foo">
@@ -524,42 +498,40 @@ t.test('DOM', t => {
       {fragment: true}
     );
 
-    t.equal(dom.find(':root')[0].tag, 'form');
-    t.equal(dom.find('*:root')[0].tag, 'form');
-    t.equal(dom.find('form:root')[0].tag, 'form');
-    t.same(dom.find(':root')[1], null);
+    assert.equal(dom.find(':root')[0].tag, 'form');
+    assert.equal(dom.find('*:root')[0].tag, 'form');
+    assert.equal(dom.find('form:root')[0].tag, 'form');
+    assert.deepEqual(dom.find(':root')[1], undefined);
 
-    t.equal(dom.find(':checked')[0].attr.name, 'groovy');
-    t.equal(dom.find('option:checked')[0].attr.value, 'e');
-    t.equal(dom.find(':checked')[1].text(), 'E');
-    t.equal(dom.find('*:checked')[1].text(), 'E');
-    t.equal(dom.find(':checked')[2].text(), 'H');
-    t.equal(dom.find(':checked')[3].attr.name, 'I');
-    t.same(dom.find(':checked')[4], null);
-    t.equal(dom.find('option[selected]')[0].attr.value, 'e');
-    t.equal(dom.find('option[selected]')[1].text(), 'H');
-    t.same(dom.find('option[selected]')[2], null);
-    t.equal(dom.find(':checked[value="e"]')[0].text(), 'E');
-    t.equal(dom.find('*:checked[value="e"]')[0].text(), 'E');
-    t.equal(dom.find('option:checked[value="e"]')[0].text(), 'E');
-    t.equal(dom.at('optgroup option:checked[value="e"]').text(), 'E');
-    t.equal(dom.at('select option:checked[value="e"]').text(), 'E');
-    t.equal(dom.at('select :checked[value="e"]').text(), 'E');
-    t.equal(dom.at('optgroup > :checked[value="e"]').text(), 'E');
-    t.equal(dom.at('select *:checked[value="e"]').text(), 'E');
-    t.equal(dom.at('optgroup > *:checked[value="e"]').text(), 'E');
-    t.same(dom.find(':checked[value="e"]')[1], null);
+    assert.equal(dom.find(':checked')[0].attr.name, 'groovy');
+    assert.equal(dom.find('option:checked')[0].attr.value, 'e');
+    assert.equal(dom.find(':checked')[1].text(), 'E');
+    assert.equal(dom.find('*:checked')[1].text(), 'E');
+    assert.equal(dom.find(':checked')[2].text(), 'H');
+    assert.equal(dom.find(':checked')[3].attr.name, 'I');
+    assert.deepEqual(dom.find(':checked')[4], undefined);
+    assert.equal(dom.find('option[selected]')[0].attr.value, 'e');
+    assert.equal(dom.find('option[selected]')[1].text(), 'H');
+    assert.deepEqual(dom.find('option[selected]')[2], undefined);
+    assert.equal(dom.find(':checked[value="e"]')[0].text(), 'E');
+    assert.equal(dom.find('*:checked[value="e"]')[0].text(), 'E');
+    assert.equal(dom.find('option:checked[value="e"]')[0].text(), 'E');
+    assert.equal(dom.at('optgroup option:checked[value="e"]').text(), 'E');
+    assert.equal(dom.at('select option:checked[value="e"]').text(), 'E');
+    assert.equal(dom.at('select :checked[value="e"]').text(), 'E');
+    assert.equal(dom.at('optgroup > :checked[value="e"]').text(), 'E');
+    assert.equal(dom.at('select *:checked[value="e"]').text(), 'E');
+    assert.equal(dom.at('optgroup > *:checked[value="e"]').text(), 'E');
+    assert.deepEqual(dom.find(':checked[value="e"]')[1], undefined);
 
-    t.equal(dom.find(':empty')[0].attr.name, 'user');
-    t.equal(dom.find('input:empty')[0].attr.name, 'user');
-    t.equal(dom.at(':empty[type^="ch"]').attr.name, 'groovy');
-    t.equal(dom.at('p').attr.id, 'content');
-    t.equal(dom.at('p:empty').attr.id, 'no_content');
-
-    t.end();
+    assert.equal(dom.find(':empty')[0].attr.name, 'user');
+    assert.equal(dom.find('input:empty')[0].attr.name, 'user');
+    assert.equal(dom.at(':empty[type^="ch"]').attr.name, 'groovy');
+    assert.equal(dom.at('p').attr.id, 'content');
+    assert.equal(dom.at('p:empty').attr.id, 'no_content');
   });
 
-  t.test('More pseudo-classes', t => {
+  await t.test('More pseudo-classes', () => {
     const dom = new DOM(
       `
       <ul>
@@ -575,192 +547,190 @@ t.test('DOM', t => {
       {fragment: true}
     );
 
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(even)').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(   Even )').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(odd)').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(  ODD  )').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(odd)').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(even)').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
 
-    t.equal(dom.find(':nth-child(odd)')[0].tag, 'ul');
-    t.equal(dom.find(':nth-child(odd)')[1].text(), 'A');
-    t.equal(dom.find(':nth-child(1)')[0].tag, 'ul');
-    t.equal(dom.find(':nth-child(1)')[1].text(), 'A');
-    t.equal(dom.find(':nth-child(  1  )')[1].text(), 'A');
-    t.equal(dom.find(':nth-child(+1)')[1].text(), 'A');
-    t.equal(dom.find(':nth-last-child(odd)')[0].tag, 'ul');
-    t.equal(dom.find(':nth-last-child(odd)')[4].text(), 'H');
-    t.equal(dom.find(':nth-last-child(1)')[0].tag, 'ul');
-    t.equal(dom.find(':nth-last-child(1)')[1].text(), 'H');
+    assert.equal(dom.find(':nth-child(odd)')[0].tag, 'ul');
+    assert.equal(dom.find(':nth-child(odd)')[1].text(), 'A');
+    assert.equal(dom.find(':nth-child(1)')[0].tag, 'ul');
+    assert.equal(dom.find(':nth-child(1)')[1].text(), 'A');
+    assert.equal(dom.find(':nth-child(  1  )')[1].text(), 'A');
+    assert.equal(dom.find(':nth-child(+1)')[1].text(), 'A');
+    assert.equal(dom.find(':nth-last-child(odd)')[0].tag, 'ul');
+    assert.equal(dom.find(':nth-last-child(odd)')[4].text(), 'H');
+    assert.equal(dom.find(':nth-last-child(1)')[0].tag, 'ul');
+    assert.equal(dom.find(':nth-last-child(1)')[1].text(), 'H');
 
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(2n+1)').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(2n + 1)').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(2n+1)').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(even)').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child( even )').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(2n+2)').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child( 2N + 2 )').map(el => el.text()),
       ['B', 'D', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(2n+2)').map(el => el.text()),
       ['A', 'C', 'E', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(4n+1)').map(el => el.text()),
       ['A', 'E']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(4n+1)').map(el => el.text()),
       ['D', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(4n+4)').map(el => el.text()),
       ['D', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(4n+4)').map(el => el.text()),
       ['A', 'E']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(4n)').map(el => el.text()),
       ['D', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child( 4n )').map(el => el.text()),
       ['D', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(4n)').map(el => el.text()),
       ['A', 'E']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(5n-2)').map(el => el.text()),
       ['C', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child( 5n - 2 )').map(el => el.text()),
       ['C', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(5n-2)').map(el => el.text()),
       ['A', 'F']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(-n+3)').map(el => el.text()),
       ['A', 'B', 'C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child( -n + 3 )').map(el => el.text()),
       ['A', 'B', 'C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(-n+3)').map(el => el.text()),
       ['F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(-1n+3)').map(el => el.text()),
       ['A', 'B', 'C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(-1n+3)').map(el => el.text()),
       ['F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(3n)').map(el => el.text()),
       ['C', 'F']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(3n)').map(el => el.text()),
       ['C', 'F']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(3)').map(el => el.text()),
       ['C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(+3)').map(el => el.text()),
       ['F']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(1n+0)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(1n-0)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(n+0)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(n)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(n)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(n+0)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(N+0)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-child(N+0)').map(el => el.text()),
       ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
     );
 
-    t.equal(dom.find('li:nth-child(0n+0)').length, 0);
-    t.equal(dom.find('li:nth-child(0)').length, 0);
-    t.equal(dom.find('li:nth-child()').length, 0);
-    t.equal(dom.find('li:nth-child(whatever)').length, 0);
-
-    t.end();
+    assert.equal(dom.find('li:nth-child(0n+0)').length, 0);
+    assert.equal(dom.find('li:nth-child(0)').length, 0);
+    assert.equal(dom.find('li:nth-child()').length, 0);
+    assert.equal(dom.find('li:nth-child(whatever)').length, 0);
   });
 
-  t.test('Even more pseudo-classes', t => {
+  await t.test('Even more pseudo-classes', () => {
     const dom = new DOM(
       `
       <ul>
@@ -785,159 +755,157 @@ t.test('DOM', t => {
       {fragment: true}
     );
 
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-child(-n+2)').map(el => el.text()),
       ['H', 'I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(odd)').map(el => el.text()),
       ['A', 'C', 'E', 'G', 'I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:first-child').map(el => el.text()),
       ['A']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:first-of-type').map(el => el.text()),
       ['B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:last-of-type').map(el => el.text()),
       ['G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:last-child').map(el => el.text()),
       ['I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-of-type(odd)').map(el => el.text()),
       ['A', 'E', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul li:not(:first-child, :last-child)').map(el => el.text()),
       ['C', 'E', 'F', 'H']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul li:is(:first-child, :last-child)').map(el => el.text()),
       ['A', 'I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-of-type( odd )').map(el => el.text()),
       ['C', 'F', 'I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:nth-of-type(odd)').map(el => el.text()),
       ['B', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:nth-last-of-type(odd)').map(el => el.text()),
       ['B', 'G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(1)').map(el => el.text()),
       ['A']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :first-child').map(el => el.text()),
       ['A']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:nth-of-type(1)').map(el => el.text()),
       ['B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:first-of-type').map(el => el.text()),
       ['B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-of-type(1)').map(el => el.text()),
       ['A']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:first-of-type').map(el => el.text()),
       ['A']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-last-child(-n+1)').map(el => el.text()),
       ['I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :last-child').map(el => el.text()),
       ['I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('p:nth-last-of-type(-n+1)').map(el => el.text()),
       ['G']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:nth-last-of-type(-n+1)').map(el => el.text()),
       ['I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('li:last-of-type').map(el => el.text()),
       ['I']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(li)').map(el => el.text()),
       ['B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(:first-child)').map(el => el.text()),
       ['B', 'C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(.♥)').map(el => el.text()),
       ['A', 'B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not([class$="♥"])').map(el => el.text()),
       ['A', 'B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(li[class$="♥"])').map(el => el.text()),
       ['A', 'B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not([class$="♥"][class^="test"])').map(el => el.text()),
       ['A', 'B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(*[class$="♥"])').map(el => el.text()),
       ['A', 'B']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(:nth-child(-n+2))').map(el => el.text()),
       ['C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('ul :nth-child(-n+3):not(:nth-child(1)):not(:nth-child(2))').map(el => el.text()),
       ['C']
     );
-    t.same(
+    assert.deepEqual(
       dom.find(':only-child').map(el => el.text()),
       ['J']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('div :only-of-type').map(el => el.text()),
       ['J', 'K']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('div:only-child').map(el => el.text()),
       ['J']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('div div:only-of-type').map(el => el.text()),
       ['J', 'K']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('div :nth-child(-n+2)').map(el => el.text()),
       ['J', 'Mojo!', 'K']
     );
-
-    t.end();
   });
 
-  t.test('RSS', t => {
+  await t.test('RSS', () => {
     const rss = `
       <?xml version="1.0" encoding="UTF-8"?>
       <rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
@@ -964,7 +932,7 @@ t.test('DOM', t => {
       </rss>`;
     const dom = new DOM(rss, {xml: true});
 
-    t.same(
+    assert.deepEqual(
       dom.find('*').map(el => el.tag),
       [
         'rss',
@@ -982,37 +950,37 @@ t.test('DOM', t => {
         'my:extension'
       ]
     );
-    t.equal(dom.find('rss')[0].attr.version, '2.0');
+    assert.equal(dom.find('rss')[0].attr.version, '2.0');
 
-    t.same(
+    assert.deepEqual(
       dom
         .at('title')
         .ancestors()
         .map(el => el.tag),
       ['channel', 'rss']
     );
-    t.same(
+    assert.deepEqual(
       dom
         .at('title')
         .ancestors('channel')
         .map(el => el.tag),
       ['channel']
     );
-    t.same(
+    assert.deepEqual(
       dom
         .at('item')
         .preceding('generator, link')
         .map(el => el.tag),
       ['link', 'generator']
     );
-    t.same(
+    assert.deepEqual(
       dom
         .at('title')
         .following('generator, link')
         .map(el => el.tag),
       ['link', 'generator']
     );
-    t.same(
+    assert.deepEqual(
       dom
         .at('channel')
         .children('description, link')
@@ -1020,20 +988,19 @@ t.test('DOM', t => {
       ['link', 'description']
     );
 
-    t.equal(dom.at('extension').attr['foo:id'], 'works');
-    t.match(dom.at('[foo\\:id]').text(), /\[awesome\]\]/);
-    t.match(dom.at('[foo\\:id="works"]').text(), /\[awesome\]\]/);
-    t.equal(dom.find('description')[1].text(), '\n              <p>trololololo>\n            ');
-    t.equal(dom.at('pubDate').text(), 'Mon, 12 Jul 2010 20:42:00');
-    t.match(dom.at('[foo\\:id*="ork"]').text(), /\[awesome\]\]/);
-    t.match(dom.at('[foo\\:id*="orks"]').text(), /\[awesome\]\]/);
-    t.match(dom.at('[foo\\:id*="work"]').text(), /\[awesome\]\]/);
-    t.match(dom.at('[foo\\:id*="or"]').text(), /\[awesome\]\]/);
-    t.equal(dom.toString(), rss);
-    t.end();
+    assert.equal(dom.at('extension').attr['foo:id'], 'works');
+    assert.match(dom.at('[foo\\:id]').text(), /\[awesome\]\]/);
+    assert.match(dom.at('[foo\\:id="works"]').text(), /\[awesome\]\]/);
+    assert.equal(dom.find('description')[1].text(), '\n              <p>trololololo>\n            ');
+    assert.equal(dom.at('pubDate').text(), 'Mon, 12 Jul 2010 20:42:00');
+    assert.match(dom.at('[foo\\:id*="ork"]').text(), /\[awesome\]\]/);
+    assert.match(dom.at('[foo\\:id*="orks"]').text(), /\[awesome\]\]/);
+    assert.match(dom.at('[foo\\:id*="work"]').text(), /\[awesome\]\]/);
+    assert.match(dom.at('[foo\\:id*="or"]').text(), /\[awesome\]\]/);
+    assert.equal(dom.toString(), rss);
   });
 
-  t.test('Links', t => {
+  await t.test('Links', () => {
     const dom = new DOM(
       `
       <a>A</a>
@@ -1046,21 +1013,21 @@ t.test('DOM', t => {
       {fragment: true}
     );
 
-    t.equal(
+    assert.equal(
       dom
         .find(':any-link')
         .map(el => el.tag)
         .join(','),
       'a,link,area'
     );
-    t.equal(
+    assert.equal(
       dom
         .find(':link')
         .map(el => el.tag)
         .join(','),
       'a,link,area'
     );
-    t.equal(
+    assert.equal(
       dom
         .find(':visited')
         .map(el => el.tag)
@@ -1068,43 +1035,40 @@ t.test('DOM', t => {
       'a,link,area'
     );
 
-    t.equal(dom.at('a:link').text(), 'B');
-    t.equal(dom.at('a:any-link').text(), 'B');
-    t.equal(dom.at('a:visited').text(), 'B');
-    t.equal(dom.at('link:any-link').attr.rel, 'D');
-    t.equal(dom.at('link:link').attr.rel, 'D');
-    t.equal(dom.at('link:visited').attr.rel, 'D');
-    t.equal(dom.at('area:link').attr.alt, 'F');
-    t.equal(dom.at('area:any-link').attr.alt, 'F');
-    t.equal(dom.at('area:visited').attr.alt, 'F');
-
-    t.end();
+    assert.equal(dom.at('a:link').text(), 'B');
+    assert.equal(dom.at('a:any-link').text(), 'B');
+    assert.equal(dom.at('a:visited').text(), 'B');
+    assert.equal(dom.at('link:any-link').attr.rel, 'D');
+    assert.equal(dom.at('link:link').attr.rel, 'D');
+    assert.equal(dom.at('link:visited').attr.rel, 'D');
+    assert.equal(dom.at('area:link').attr.alt, 'F');
+    assert.equal(dom.at('area:any-link').attr.alt, 'F');
+    assert.equal(dom.at('area:visited').attr.alt, 'F');
   });
 
-  t.test('Unusual order', t => {
+  await t.test('Unusual order', () => {
     const dom = new DOM('<a href="http://example.com" id="foo" class="bar">Ok!</a>');
-    t.equal(dom.at('a:not([href$=foo])[href^=h]').text(), 'Ok!');
-    t.same(dom.at('a:not([href$=example.com])[href^=h]'), null);
-    t.equal(dom.at('a[href^=h]#foo.bar').text(), 'Ok!');
-    t.same(dom.at('a[href^=h]#foo.baz'), null);
-    t.equal(dom.at('a[href^=h]#foo:not(b)').text(), 'Ok!');
-    t.same(dom.at('a[href^=h]#foo:not(a)'), null);
-    t.equal(dom.at('[href^=h].bar:not(b)[href$=m]#foo').text(), 'Ok!');
-    t.same(dom.at('[href^=h].bar:not(b)[href$=m]#bar'), null);
-    t.equal(dom.at(':not(b)#foo#foo').text(), 'Ok!');
-    t.same(dom.at(':not(b)#foo#bar'), null);
-    t.equal(dom.at('*:not([href^=h]#foo#bar)').text(), 'Ok!');
-    t.same(dom.at('*:not([href^=h]#foo#foo)'), null);
+    assert.equal(dom.at('a:not([href$=foo])[href^=h]').text(), 'Ok!');
+    assert.deepEqual(dom.at('a:not([href$=example.com])[href^=h]'), null);
+    assert.equal(dom.at('a[href^=h]#foo.bar').text(), 'Ok!');
+    assert.deepEqual(dom.at('a[href^=h]#foo.baz'), null);
+    assert.equal(dom.at('a[href^=h]#foo:not(b)').text(), 'Ok!');
+    assert.deepEqual(dom.at('a[href^=h]#foo:not(a)'), null);
+    assert.equal(dom.at('[href^=h].bar:not(b)[href$=m]#foo').text(), 'Ok!');
+    assert.deepEqual(dom.at('[href^=h].bar:not(b)[href$=m]#bar'), null);
+    assert.equal(dom.at(':not(b)#foo#foo').text(), 'Ok!');
+    assert.deepEqual(dom.at(':not(b)#foo#bar'), null);
+    assert.equal(dom.at('*:not([href^=h]#foo#bar)').text(), 'Ok!');
+    assert.deepEqual(dom.at('*:not([href^=h]#foo#foo)'), null);
 
-    t.same(dom.at(':is(b)#foo#foo'), null);
-    t.equal(dom.at(':is(#foo):not(b).bar').text(), 'Ok!');
-    t.same(dom.at(':is(#foo):is(b).bar'), null);
-    t.same(dom.at('*:is([href^=h]#foo#bar)'), null);
-    t.equal(dom.at('*:is([href^=h]#foo#foo)').text(), 'Ok!');
-    t.end();
+    assert.deepEqual(dom.at(':is(b)#foo#foo'), null);
+    assert.equal(dom.at(':is(#foo):not(b).bar').text(), 'Ok!');
+    assert.deepEqual(dom.at(':is(#foo):is(b).bar'), null);
+    assert.deepEqual(dom.at('*:is([href^=h]#foo#bar)'), null);
+    assert.equal(dom.at('*:is([href^=h]#foo#foo)').text(), 'Ok!');
   });
 
-  t.test('Text matching', t => {
+  await t.test('Text matching', () => {
     const dom = new DOM(
       `
       <p>Zero</p>
@@ -1116,131 +1080,123 @@ t.test('DOM', t => {
       {fragment: true}
     );
 
-    t.equal(dom.at(':text(ero)').text(), 'Zero');
-    t.equal(dom.at(':text(Zero)').text(), 'Zero');
-    t.equal(dom.at('p:text(Zero)').text(), 'Zero');
-    t.same(dom.at('div:text(Zero)'), null);
-    t.equal(dom.at('p:text(w)').text(), 'One<Two>');
-    t.equal(dom.at(':text(<Two>)').text(), 'One<Two>');
-    t.equal(dom.at(':text(Sev)').text(), 'Seven');
-    t.equal(dom.at(':text(/^Seven$/)').text(), 'Seven');
-    t.equal(dom.at('p a:text(even)').text(), 'Seven');
-    t.equal(dom.at(':text(v) :text(e)').text(), 'Seven');
-    t.equal(dom.at(':text(eight)').text({recursive: true}), 'Five SixSevenEight');
-    t.equal(dom.at(':text(/Ei.ht/)').text({recursive: true}), 'Five SixSevenEight');
-    t.equal(dom.at(':text(/ei.ht/i)').text({recursive: true}), 'Five SixSevenEight');
-    t.equal(dom.at(':text(/zero/i)').text(), 'Zero');
-    t.equal(dom.at(':text(/z\\w+/i)').text(), 'Zero');
-    t.same(dom.at(':text(v) :text(x)'), null);
-    t.same(dom.at('div:text(x)'), null);
-    t.same(dom.at(':text(three)'), null);
-    t.same(dom.at(':text(/three/)'), null);
-    t.same(dom.at(':text(/zero/)'), null);
-
-    t.end();
+    assert.equal(dom.at(':text(ero)').text(), 'Zero');
+    assert.equal(dom.at(':text(Zero)').text(), 'Zero');
+    assert.equal(dom.at('p:text(Zero)').text(), 'Zero');
+    assert.deepEqual(dom.at('div:text(Zero)'), null);
+    assert.equal(dom.at('p:text(w)').text(), 'One<Two>');
+    assert.equal(dom.at(':text(<Two>)').text(), 'One<Two>');
+    assert.equal(dom.at(':text(Sev)').text(), 'Seven');
+    assert.equal(dom.at(':text(/^Seven$/)').text(), 'Seven');
+    assert.equal(dom.at('p a:text(even)').text(), 'Seven');
+    assert.equal(dom.at(':text(v) :text(e)').text(), 'Seven');
+    assert.equal(dom.at(':text(eight)').text({recursive: true}), 'Five SixSevenEight');
+    assert.equal(dom.at(':text(/Ei.ht/)').text({recursive: true}), 'Five SixSevenEight');
+    assert.equal(dom.at(':text(/ei.ht/i)').text({recursive: true}), 'Five SixSevenEight');
+    assert.equal(dom.at(':text(/zero/i)').text(), 'Zero');
+    assert.equal(dom.at(':text(/z\\w+/i)').text(), 'Zero');
+    assert.deepEqual(dom.at(':text(v) :text(x)'), null);
+    assert.deepEqual(dom.at('div:text(x)'), null);
+    assert.deepEqual(dom.at(':text(three)'), null);
+    assert.deepEqual(dom.at(':text(/three/)'), null);
+    assert.deepEqual(dom.at(':text(/zero/)'), null);
   });
 
-  t.test('Wrap elements', t => {
+  await t.test('Wrap elements', () => {
     const dom = new DOM('<a>Test</a>', {xml: true});
 
-    t.equal(`${dom}`, '<a>Test</a>');
+    assert.equal(`${dom}`, '<a>Test</a>');
     dom.at('a').wrap('<b></b>');
-    t.equal(dom.toString(), '<b><a>Test</a></b>');
+    assert.equal(dom.toString(), '<b><a>Test</a></b>');
     dom.at('a').wrap('C<c><d>D</d><e>E</e></c>F');
-    t.equal(dom.toString(), '<b>C<c><d>D<a>Test</a></d><e>E</e></c>F</b>');
+    assert.equal(dom.toString(), '<b>C<c><d>D<a>Test</a></d><e>E</e></c>F</b>');
 
     dom.at('b').wrap(DOM.newTag('i'));
-    t.equal(dom.toString(), '<i><b>C<c><d>D<a>Test</a></d><e>E</e></c>F</b></i>');
-
-    t.end();
+    assert.equal(dom.toString(), '<i><b>C<c><d>D<a>Test</a></d><e>E</e></c>F</b></i>');
   });
 
-  t.test('Wrap content', t => {
+  await t.test('Wrap content', () => {
     const dom = new DOM('<a>Test</a>', {xml: true});
 
-    t.equal(`${dom}`, '<a>Test</a>');
+    assert.equal(`${dom}`, '<a>Test</a>');
     dom.wrapContent('<b></b>');
-    t.equal(dom.toString(), '<b><a>Test</a></b>');
+    assert.equal(dom.toString(), '<b><a>Test</a></b>');
     dom.at('a').wrapContent('1<e c="d"></e>');
-    t.equal(dom.toString(), '<b><a>1<e c="d">Test</e></a></b>');
+    assert.equal(dom.toString(), '<b><a>1<e c="d">Test</e></a></b>');
     dom.at('a').wrapContent('C<c><d>D</d><e>E</e></c>F');
-    t.equal(dom.toString(), '<b><a>C<c><d>1<e c="d">Test</e>D</d><e>E</e></c>F</a></b>');
+    assert.equal(dom.toString(), '<b><a>C<c><d>1<e c="d">Test</e>D</d><e>E</e></c>F</a></b>');
 
     dom.at('b').wrapContent(DOM.newTag('i'));
-    t.equal(dom.toString(), '<b><i><a>C<c><d>1<e c="d">Test</e>D</d><e>E</e></c>F</a></i></b>');
-
-    t.end();
+    assert.equal(dom.toString(), '<b><i><a>C<c><d>1<e c="d">Test</e>D</d><e>E</e></c>F</a></i></b>');
   });
 
-  t.test('Unicode and escaped selectors', t => {
+  await t.test('Unicode and escaped selectors', () => {
     const dom = new DOM('<html><div id="☃x">Snowman</div><div class="x ♥">Heart</div></html>');
 
-    t.equal(dom.at('#\\n\\002603x').text(), 'Snowman');
-    t.equal(dom.at('#\\2603 x').text(), 'Snowman');
-    t.equal(dom.at('#\\n\\2603 x').text(), 'Snowman');
-    t.equal(dom.at('[id="\\n\\2603 x"]').text(), 'Snowman');
-    t.equal(dom.at('[id="\\n\\002603x"]').text(), 'Snowman');
-    t.equal(dom.at('[id="\\2603 x"]').text(), 'Snowman');
-    t.equal(dom.at('html #\\n\\002603x').text(), 'Snowman');
-    t.equal(dom.at('html #\\2603 x').text(), 'Snowman');
-    t.equal(dom.at('html #\\n\\2603 x').text(), 'Snowman');
-    t.equal(dom.at('html [id="\\n\\2603 x"]').text(), 'Snowman');
-    t.equal(dom.at('html [id="\\n\\002603x"]').text(), 'Snowman');
-    t.equal(dom.at('html [id="\\2603 x"]').text(), 'Snowman');
-    t.equal(dom.at('#☃x').text(), 'Snowman');
-    t.equal(dom.at('div#☃x').text(), 'Snowman');
-    t.equal(dom.at('html div#☃x').text(), 'Snowman');
-    t.equal(dom.at('[id^="☃"]').text(), 'Snowman');
-    t.equal(dom.at('div[id^="☃"]').text(), 'Snowman');
-    t.equal(dom.at('html div[id^="☃"]').text(), 'Snowman');
-    t.equal(dom.at('html > div[id^="☃"]').text(), 'Snowman');
-    t.equal(dom.at('[id^=☃]').text(), 'Snowman');
-    t.equal(dom.at('div[id^=☃]').text(), 'Snowman');
-    t.equal(dom.at('html div[id^=☃]').text(), 'Snowman');
-    t.equal(dom.at('html > div[id^=☃]').text(), 'Snowman');
-    t.equal(dom.at('.\\n\\002665').text(), 'Heart');
-    t.equal(dom.at('.\\2665').text(), 'Heart');
-    t.equal(dom.at('html .\\n\\002665').text(), 'Heart');
-    t.equal(dom.at('html .\\2665').text(), 'Heart');
-    t.equal(dom.at('html [class$="\\n\\002665"]').text(), 'Heart');
-    t.equal(dom.at('html [class$="\\2665"]').text(), 'Heart');
-    t.equal(dom.at('[class$="\\n\\002665"]').text(), 'Heart');
-    t.equal(dom.at('[class$="\\2665"]').text(), 'Heart');
-    t.equal(dom.at('.x').text(), 'Heart');
-    t.equal(dom.at('html .x').text(), 'Heart');
-    t.equal(dom.at('.♥').text(), 'Heart');
-    t.equal(dom.at('html .♥').text(), 'Heart');
-    t.equal(dom.at('div.♥').text(), 'Heart');
-    t.equal(dom.at('html div.♥').text(), 'Heart');
-    t.equal(dom.at('[class$="♥"]').text(), 'Heart');
-    t.equal(dom.at('div[class$="♥"]').text(), 'Heart');
-    t.equal(dom.at('html div[class$="♥"]').text(), 'Heart');
-    t.equal(dom.at('html > div[class$="♥"]').text(), 'Heart');
-    t.equal(dom.at('[class$=♥]').text(), 'Heart');
-    t.equal(dom.at('div[class$=♥]').text(), 'Heart');
-    t.equal(dom.at('html div[class$=♥]').text(), 'Heart');
-    t.equal(dom.at('html > div[class$=♥]').text(), 'Heart');
-    t.equal(dom.at('[class~="♥"]').text(), 'Heart');
-    t.equal(dom.at('div[class~="♥"]').text(), 'Heart');
-    t.equal(dom.at('html div[class~="♥"]').text(), 'Heart');
-    t.equal(dom.at('html > div[class~="♥"]').text(), 'Heart');
-    t.equal(dom.at('[class~=♥]').text(), 'Heart');
-    t.equal(dom.at('div[class~=♥]').text(), 'Heart');
-    t.equal(dom.at('html div[class~=♥]').text(), 'Heart');
-    t.equal(dom.at('html > div[class~=♥]').text(), 'Heart');
-    t.equal(dom.at('[class~="x"]').text(), 'Heart');
-    t.equal(dom.at('div[class~="x"]').text(), 'Heart');
-    t.equal(dom.at('html div[class~="x"]').text(), 'Heart');
-    t.equal(dom.at('html > div[class~="x"]').text(), 'Heart');
-    t.equal(dom.at('[class~=x]').text(), 'Heart');
-    t.equal(dom.at('div[class~=x]').text(), 'Heart');
-    t.equal(dom.at('html div[class~=x]').text(), 'Heart');
-    t.equal(dom.at('html > div[class~=x]').text(), 'Heart');
-
-    t.end();
+    assert.equal(dom.at('#\\n\\002603x').text(), 'Snowman');
+    assert.equal(dom.at('#\\2603 x').text(), 'Snowman');
+    assert.equal(dom.at('#\\n\\2603 x').text(), 'Snowman');
+    assert.equal(dom.at('[id="\\n\\2603 x"]').text(), 'Snowman');
+    assert.equal(dom.at('[id="\\n\\002603x"]').text(), 'Snowman');
+    assert.equal(dom.at('[id="\\2603 x"]').text(), 'Snowman');
+    assert.equal(dom.at('html #\\n\\002603x').text(), 'Snowman');
+    assert.equal(dom.at('html #\\2603 x').text(), 'Snowman');
+    assert.equal(dom.at('html #\\n\\2603 x').text(), 'Snowman');
+    assert.equal(dom.at('html [id="\\n\\2603 x"]').text(), 'Snowman');
+    assert.equal(dom.at('html [id="\\n\\002603x"]').text(), 'Snowman');
+    assert.equal(dom.at('html [id="\\2603 x"]').text(), 'Snowman');
+    assert.equal(dom.at('#☃x').text(), 'Snowman');
+    assert.equal(dom.at('div#☃x').text(), 'Snowman');
+    assert.equal(dom.at('html div#☃x').text(), 'Snowman');
+    assert.equal(dom.at('[id^="☃"]').text(), 'Snowman');
+    assert.equal(dom.at('div[id^="☃"]').text(), 'Snowman');
+    assert.equal(dom.at('html div[id^="☃"]').text(), 'Snowman');
+    assert.equal(dom.at('html > div[id^="☃"]').text(), 'Snowman');
+    assert.equal(dom.at('[id^=☃]').text(), 'Snowman');
+    assert.equal(dom.at('div[id^=☃]').text(), 'Snowman');
+    assert.equal(dom.at('html div[id^=☃]').text(), 'Snowman');
+    assert.equal(dom.at('html > div[id^=☃]').text(), 'Snowman');
+    assert.equal(dom.at('.\\n\\002665').text(), 'Heart');
+    assert.equal(dom.at('.\\2665').text(), 'Heart');
+    assert.equal(dom.at('html .\\n\\002665').text(), 'Heart');
+    assert.equal(dom.at('html .\\2665').text(), 'Heart');
+    assert.equal(dom.at('html [class$="\\n\\002665"]').text(), 'Heart');
+    assert.equal(dom.at('html [class$="\\2665"]').text(), 'Heart');
+    assert.equal(dom.at('[class$="\\n\\002665"]').text(), 'Heart');
+    assert.equal(dom.at('[class$="\\2665"]').text(), 'Heart');
+    assert.equal(dom.at('.x').text(), 'Heart');
+    assert.equal(dom.at('html .x').text(), 'Heart');
+    assert.equal(dom.at('.♥').text(), 'Heart');
+    assert.equal(dom.at('html .♥').text(), 'Heart');
+    assert.equal(dom.at('div.♥').text(), 'Heart');
+    assert.equal(dom.at('html div.♥').text(), 'Heart');
+    assert.equal(dom.at('[class$="♥"]').text(), 'Heart');
+    assert.equal(dom.at('div[class$="♥"]').text(), 'Heart');
+    assert.equal(dom.at('html div[class$="♥"]').text(), 'Heart');
+    assert.equal(dom.at('html > div[class$="♥"]').text(), 'Heart');
+    assert.equal(dom.at('[class$=♥]').text(), 'Heart');
+    assert.equal(dom.at('div[class$=♥]').text(), 'Heart');
+    assert.equal(dom.at('html div[class$=♥]').text(), 'Heart');
+    assert.equal(dom.at('html > div[class$=♥]').text(), 'Heart');
+    assert.equal(dom.at('[class~="♥"]').text(), 'Heart');
+    assert.equal(dom.at('div[class~="♥"]').text(), 'Heart');
+    assert.equal(dom.at('html div[class~="♥"]').text(), 'Heart');
+    assert.equal(dom.at('html > div[class~="♥"]').text(), 'Heart');
+    assert.equal(dom.at('[class~=♥]').text(), 'Heart');
+    assert.equal(dom.at('div[class~=♥]').text(), 'Heart');
+    assert.equal(dom.at('html div[class~=♥]').text(), 'Heart');
+    assert.equal(dom.at('html > div[class~=♥]').text(), 'Heart');
+    assert.equal(dom.at('[class~="x"]').text(), 'Heart');
+    assert.equal(dom.at('div[class~="x"]').text(), 'Heart');
+    assert.equal(dom.at('html div[class~="x"]').text(), 'Heart');
+    assert.equal(dom.at('html > div[class~="x"]').text(), 'Heart');
+    assert.equal(dom.at('[class~=x]').text(), 'Heart');
+    assert.equal(dom.at('div[class~=x]').text(), 'Heart');
+    assert.equal(dom.at('html div[class~=x]').text(), 'Heart');
+    assert.equal(dom.at('html > div[class~=x]').text(), 'Heart');
   });
 
-  t.test('Generate selector', t => {
+  await t.test('Generate selector', () => {
     const dom = new DOM(
       `
       <html>
@@ -1256,23 +1212,21 @@ t.test('DOM', t => {
       <html>`
     );
 
-    t.same(dom.selector(), null);
-    t.equal(dom.at('#a').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(1)');
-    t.equal(dom.at(dom.at('#a').selector()).text(), 'A');
-    t.equal(dom.at('#b').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(2)');
-    t.equal(dom.at(dom.at('#b').selector()).text(), 'B');
-    t.equal(dom.at('#c').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(3)');
-    t.equal(dom.at(dom.at('#c').selector()).text(), 'C');
-    t.equal(dom.at('#d').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(4)');
-    t.equal(dom.at(dom.at('#d').selector()).text(), 'D');
-    t.equal(dom.at('title').selector(), 'html:nth-child(1) > head:nth-child(1) > title:nth-child(1)');
-    t.equal(dom.at(dom.at('title').selector()).text(), 'Test');
-    t.equal(dom.at('html').selector(), 'html:nth-child(1)');
-
-    t.end();
+    assert.deepEqual(dom.selector(), null);
+    assert.equal(dom.at('#a').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(1)');
+    assert.equal(dom.at(dom.at('#a').selector()).text(), 'A');
+    assert.equal(dom.at('#b').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(2)');
+    assert.equal(dom.at(dom.at('#b').selector()).text(), 'B');
+    assert.equal(dom.at('#c').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(3)');
+    assert.equal(dom.at(dom.at('#c').selector()).text(), 'C');
+    assert.equal(dom.at('#d').selector(), 'html:nth-child(1) > body:nth-child(2) > p:nth-child(4)');
+    assert.equal(dom.at(dom.at('#d').selector()).text(), 'D');
+    assert.equal(dom.at('title').selector(), 'html:nth-child(1) > head:nth-child(1) > title:nth-child(1)');
+    assert.equal(dom.at(dom.at('title').selector()).text(), 'Test');
+    assert.equal(dom.at('html').selector(), 'html:nth-child(1)');
   });
 
-  t.test('Form values', t => {
+  await t.test('Form values', () => {
     const dom = new DOM(
       `
       <form action="/foo">
@@ -1313,33 +1267,31 @@ t.test('DOM', t => {
       {fragment: true}
     );
 
-    t.same(dom.at('p').val(), null);
-    t.equal(dom.at('input').val(), 'A');
-    t.equal(dom.at('input:checked').val(), 'B');
-    t.equal(dom.at('input:checked[type=radio]').val(), 'C');
-    t.same(dom.at('select').val(), ['I', 'J']);
-    t.equal(dom.at('select option').val(), 'F');
-    t.equal(dom.at('select optgroup option:not([selected])').val(), 'H');
-    t.equal(dom.find('select')[1].at('option').val(), 'N');
-    t.same(dom.find('select')[1].val(), null);
-    t.same(dom.find('select')[2].val(), null);
-    t.equal(dom.find('select')[2].at('option').val(), 'Q');
-    t.equal(dom.at('select[disabled]').val(), 'Y');
-    t.equal(dom.find('select')[4].val(), 'D');
-    t.equal(dom.find('select')[4].at('option').val(), 'R');
-    t.equal(dom.at('textarea').val(), 'M');
-    t.equal(dom.at('button').val(), 'O');
-    t.equal(dom.at('form').find('input')[8].val(), 'P');
-    t.equal(dom.at('input[name=q]').val(), 'on');
-    t.equal(dom.at('input[name=r]').val(), 'on');
-    t.same(dom.at('input[name=s]').val(), null);
-    t.equal(dom.at('input[name=t]').val(), '');
-    t.same(dom.at('input[name=u]').val(), null);
-
-    t.end();
+    assert.deepEqual(dom.at('p').val(), undefined);
+    assert.equal(dom.at('input').val(), 'A');
+    assert.equal(dom.at('input:checked').val(), 'B');
+    assert.equal(dom.at('input:checked[type=radio]').val(), 'C');
+    assert.deepEqual(dom.at('select').val(), ['I', 'J']);
+    assert.equal(dom.at('select option').val(), 'F');
+    assert.equal(dom.at('select optgroup option:not([selected])').val(), 'H');
+    assert.equal(dom.find('select')[1].at('option').val(), 'N');
+    assert.deepEqual(dom.find('select')[1].val(), undefined);
+    assert.deepEqual(dom.find('select')[2].val(), null);
+    assert.equal(dom.find('select')[2].at('option').val(), 'Q');
+    assert.equal(dom.at('select[disabled]').val(), 'Y');
+    assert.equal(dom.find('select')[4].val(), 'D');
+    assert.equal(dom.find('select')[4].at('option').val(), 'R');
+    assert.equal(dom.at('textarea').val(), 'M');
+    assert.equal(dom.at('button').val(), 'O');
+    assert.equal(dom.at('form').find('input')[8].val(), 'P');
+    assert.equal(dom.at('input[name=q]').val(), 'on');
+    assert.equal(dom.at('input[name=r]').val(), 'on');
+    assert.deepEqual(dom.at('input[name=s]').val(), undefined);
+    assert.equal(dom.at('input[name=t]').val(), '');
+    assert.deepEqual(dom.at('input[name=u]').val(), undefined);
   });
 
-  t.test('Namespaces', t => {
+  await t.test('Namespaces', () => {
     const dom = new DOM(
       `
       <?xml version="1.0"?>
@@ -1358,28 +1310,26 @@ t.test('DOM', t => {
       {xml: true}
     );
 
-    t.same(dom.namespace(), null);
-    t.equal(dom.at('book comment').namespace(), 'uri:default-ns');
-    t.equal(dom.at('book comment').text(), 'rocks!');
-    t.equal(dom.at('book nons section').namespace(), '');
-    t.equal(dom.at('book nons section').text(), 'Nothing');
-    t.equal(dom.at('book meta number').namespace(), 'uri:isbn-ns');
-    t.equal(dom.at('book meta number').text(), '978-0596000271');
-    t.equal(dom.children('book')[0].attr.xmlns, 'uri:default-ns');
-    t.same(dom.children('k:book')[0], null);
-    t.same(dom.children('ook')[0], null);
-    t.same(dom.at('k:book'), null);
-    t.same(dom.at('ook'), null);
-    t.same(dom.at('[bk]'), null);
-    t.same(dom.at('[k]'), null);
-    t.equal(dom.at('number').ancestors('meta')[0].attr.xmlns, 'uri:meta-ns');
-    t.same(dom.at('nons').matches('book > nons'), true);
-    t.same(dom.at('title').matches('book > nons > section'), false);
-
-    t.end();
+    assert.deepEqual(dom.namespace(), null);
+    assert.equal(dom.at('book comment').namespace(), 'uri:default-ns');
+    assert.equal(dom.at('book comment').text(), 'rocks!');
+    assert.equal(dom.at('book nons section').namespace(), '');
+    assert.equal(dom.at('book nons section').text(), 'Nothing');
+    assert.equal(dom.at('book meta number').namespace(), 'uri:isbn-ns');
+    assert.equal(dom.at('book meta number').text(), '978-0596000271');
+    assert.equal(dom.children('book')[0].attr.xmlns, 'uri:default-ns');
+    assert.deepEqual(dom.children('k:book')[0], undefined);
+    assert.deepEqual(dom.children('ook')[0], undefined);
+    assert.deepEqual(dom.at('k:book'), null);
+    assert.deepEqual(dom.at('ook'), null);
+    assert.deepEqual(dom.at('[bk]'), null);
+    assert.deepEqual(dom.at('[k]'), null);
+    assert.equal(dom.at('number').ancestors('meta')[0].attr.xmlns, 'uri:meta-ns');
+    assert.deepEqual(dom.at('nons').matches('book > nons'), true);
+    assert.deepEqual(dom.at('title').matches('book > nons > section'), false);
   });
 
-  t.test('Yadis', t => {
+  await t.test('Yadis', () => {
     const dom = new DOM(
       `
       <?xml version="1.0" encoding="UTF-8"?>
@@ -1396,20 +1346,18 @@ t.test('DOM', t => {
       {xml: true}
     );
 
-    t.equal(dom.at('XRDS').namespace(), 'xri://$xrds');
-    t.equal(dom.at('XRD').namespace(), 'xri://$xrd*($v*2.0)');
+    assert.equal(dom.at('XRDS').namespace(), 'xri://$xrds');
+    assert.equal(dom.at('XRD').namespace(), 'xri://$xrd*($v*2.0)');
     const service = dom.find('XRDS XRD Service');
-    t.equal(service[0].at('Type').text(), 'http://o.r.g/sso/2.0');
-    t.equal(service[0].namespace(), 'xri://$xrd*($v*2.0)');
-    t.equal(service[1].at('Type').text(), 'http://o.r.g/sso/1.0');
-    t.equal(service[1].namespace(), 'xri://$xrd*($v*2.0)');
-    t.same(service[2], null);
-    t.equal(service.length, 2);
-
-    t.end();
+    assert.equal(service[0].at('Type').text(), 'http://o.r.g/sso/2.0');
+    assert.equal(service[0].namespace(), 'xri://$xrd*($v*2.0)');
+    assert.equal(service[1].at('Type').text(), 'http://o.r.g/sso/1.0');
+    assert.equal(service[1].namespace(), 'xri://$xrd*($v*2.0)');
+    assert.deepEqual(service[2], undefined);
+    assert.equal(service.length, 2);
   });
 
-  t.test('Yadis (roundtrip with namespace)', t => {
+  await t.test('Yadis (roundtrip with namespace)', () => {
     const yadis = `
     <?xml version="1.0" encoding="UTF-8"?>
     <xrds:XRDS xmlns="xri://$xrd*($v*2.0)" xmlns:xrds="xri://$xrds">
@@ -1432,260 +1380,223 @@ t.test('DOM', t => {
     </xrds:XRDS>`;
     const dom = new DOM(yadis, {xml: true});
 
-    t.equal(dom.at('XRDS').namespace(), 'xri://$xrds');
-    t.equal(dom.at('XRD').namespace(), 'xri://$xrd*($v*2.0)');
+    assert.equal(dom.at('XRDS').namespace(), 'xri://$xrds');
+    assert.equal(dom.at('XRD').namespace(), 'xri://$xrd*($v*2.0)');
     const service = dom.find('XRDS XRD Service');
-    t.equal(service[0].at('Type').text(), 'http://o.r.g/sso/3.0');
-    t.equal(service[0].namespace(), 'xri://$xrd*($v*2.0)');
-    t.equal(service[1].at('Type').text(), 'http://o.r.g/sso/4.0');
-    t.equal(service[1].namespace(), 'xri://$xrds');
-    t.equal(service[2].at('Type').text(), 'http://o.r.g/sso/2.0');
-    t.equal(service[2].namespace(), 'xri://$xrd*($v*2.0)');
-    t.equal(service[3].at('Type').text(), 'http://o.r.g/sso/1.0');
-    t.equal(service[3].namespace(), 'xri://$xrd*($v*2.0)');
-    t.same(service[4], null);
-    t.equal(service.length, 4);
-    t.equal(dom.at('[Test="23"]').text(), 'http://o.r.g/sso/1.0');
-    t.equal(dom.at('[test="23"]').text(), 'http://o.r.g/sso/2.0');
-    t.equal(dom.toString(), yadis);
-
-    t.end();
+    assert.equal(service[0].at('Type').text(), 'http://o.r.g/sso/3.0');
+    assert.equal(service[0].namespace(), 'xri://$xrd*($v*2.0)');
+    assert.equal(service[1].at('Type').text(), 'http://o.r.g/sso/4.0');
+    assert.equal(service[1].namespace(), 'xri://$xrds');
+    assert.equal(service[2].at('Type').text(), 'http://o.r.g/sso/2.0');
+    assert.equal(service[2].namespace(), 'xri://$xrd*($v*2.0)');
+    assert.equal(service[3].at('Type').text(), 'http://o.r.g/sso/1.0');
+    assert.equal(service[3].namespace(), 'xri://$xrd*($v*2.0)');
+    assert.deepEqual(service[4], undefined);
+    assert.equal(service.length, 4);
+    assert.equal(dom.at('[Test="23"]').text(), 'http://o.r.g/sso/1.0');
+    assert.equal(dom.at('[test="23"]').text(), 'http://o.r.g/sso/2.0');
+    assert.equal(dom.toString(), yadis);
   });
 
-  t.test('Create tags', t => {
-    t.equal(DOM.newTag('p', {}, 'Test').toString(), '<p>Test</p>');
-    t.equal(DOM.newTag('p', 'Test').toString(), '<p>Test</p>');
-    t.equal(DOM.newTag('p', new SafeString(DOM.newTag('i', 'Tes&t').toString())).toString(), '<p><i>Tes&amp;t</i></p>');
-    t.equal(DOM.newTag('div').toString(), '<div></div>');
-    t.equal(DOM.newTag('div', {id: 'foo', class: 'bar baz'}).toString(), '<div id="foo" class="bar baz"></div>');
-    t.equal(
+  await t.test('Create tags', () => {
+    assert.equal(DOM.newTag('p', {}, 'Test').toString(), '<p>Test</p>');
+    assert.equal(DOM.newTag('p', 'Test').toString(), '<p>Test</p>');
+    assert.equal(
+      DOM.newTag('p', new SafeString(DOM.newTag('i', 'Tes&t').toString())).toString(),
+      '<p><i>Tes&amp;t</i></p>'
+    );
+    assert.equal(DOM.newTag('div').toString(), '<div></div>');
+    assert.equal(DOM.newTag('div', {id: 'foo', class: 'bar baz'}).toString(), '<div id="foo" class="bar baz"></div>');
+    assert.equal(
       DOM.newTag('div', {id: 'f&oo'}, new SafeString(DOM.newTag('i', {}, 'I ♥ Mojo&!').toString())).toString(),
       '<div id="f&amp;oo"><i>I ♥ Mojo&amp;!</i></div>'
     );
 
-    t.equal(DOM.newTag('input', {type: 'checkbox', checked: ''}).toString(), '<input type="checkbox" checked>');
-    t.equal(DOM.newTag('input', {type: 'checkbox', checked: true}).toString(), '<input type="checkbox" checked>');
-    t.equal(DOM.newTag('input', {type: 'checkbox', checked: false}).toString(), '<input type="checkbox">');
-    t.equal(
+    assert.equal(DOM.newTag('input', {type: 'checkbox', checked: ''}).toString(), '<input type="checkbox" checked>');
+    assert.equal(DOM.newTag('input', {type: 'checkbox', checked: true}).toString(), '<input type="checkbox" checked>');
+    assert.equal(DOM.newTag('input', {type: 'checkbox', checked: false}).toString(), '<input type="checkbox">');
+    assert.equal(
       DOM.newTag('input', {type: 'checkbox', checked: 'checked'}).toString(),
       '<input type="checkbox" checked="checked">'
     );
 
-    t.equal(DOM.newTag('area').toString(), '<area>');
-    t.equal(DOM.newTag('base').toString(), '<base>');
-    t.equal(DOM.newTag('br').toString(), '<br>');
-    t.equal(DOM.newTag('col').toString(), '<col>');
-    t.equal(DOM.newTag('embed').toString(), '<embed>');
-    t.equal(DOM.newTag('hr').toString(), '<hr>');
-    t.equal(DOM.newTag('img').toString(), '<img>');
-    t.equal(DOM.newTag('input').toString(), '<input>');
-    t.equal(DOM.newTag('keygen').toString(), '<keygen>');
-    t.equal(DOM.newTag('link').toString(), '<link>');
-    t.equal(DOM.newTag('menuitem').toString(), '<menuitem>');
-    t.equal(DOM.newTag('meta').toString(), '<meta>');
-    t.equal(DOM.newTag('param').toString(), '<param>');
-    t.equal(DOM.newTag('source').toString(), '<source>');
-    t.equal(DOM.newTag('track').toString(), '<track>');
-    t.equal(DOM.newTag('wbr').toString(), '<wbr>');
+    assert.equal(DOM.newTag('area').toString(), '<area>');
+    assert.equal(DOM.newTag('base').toString(), '<base>');
+    assert.equal(DOM.newTag('br').toString(), '<br>');
+    assert.equal(DOM.newTag('col').toString(), '<col>');
+    assert.equal(DOM.newTag('embed').toString(), '<embed>');
+    assert.equal(DOM.newTag('hr').toString(), '<hr>');
+    assert.equal(DOM.newTag('img').toString(), '<img>');
+    assert.equal(DOM.newTag('input').toString(), '<input>');
+    assert.equal(DOM.newTag('keygen').toString(), '<keygen>');
+    assert.equal(DOM.newTag('link').toString(), '<link>');
+    assert.equal(DOM.newTag('menuitem').toString(), '<menuitem>');
+    assert.equal(DOM.newTag('meta').toString(), '<meta>');
+    assert.equal(DOM.newTag('param').toString(), '<param>');
+    assert.equal(DOM.newTag('source').toString(), '<source>');
+    assert.equal(DOM.newTag('track').toString(), '<track>');
+    assert.equal(DOM.newTag('wbr').toString(), '<wbr>');
 
-    t.equal(DOM.newTag('base').toString({xml: true}), '<base></base>');
-    t.equal(DOM.newTag('link').toString({xml: true}), '<link></link>');
+    assert.equal(DOM.newTag('base').toString({xml: true}), '<base></base>');
+    assert.equal(DOM.newTag('link').toString({xml: true}), '<link></link>');
 
-    t.equal(
+    assert.equal(
       DOM.newTag('div', {data: {'f-o-o': 'bar', baz: 'yada'}}).toString(),
       '<div data-f-o-o="bar" data-baz="yada"></div>'
     );
-    t.equal(
+    assert.equal(
       DOM.newTag('div', {data: {foo: 'bar', baz: 'yada'}, class: 'test'}, 'Hello World!').toString(),
       '<div data-foo="bar" data-baz="yada" class="test">Hello World!</div>'
     );
-    t.equal(
+    assert.equal(
       DOM.newTag('div', {data: 'test'}, 'Hello World!').toString({xml: true}),
       '<div data="test">Hello World!</div>'
     );
-    t.equal(
+    assert.equal(
       DOM.newTag('div', {'data-one': 'One', 'data-two': 'Two'}, 'Hello World!').toString({xml: true}),
       '<div data-one="One" data-two="Two">Hello World!</div>'
     );
-    t.equal(
+    assert.equal(
       DOM.newTag('div', {'data-one': 'One', data: {two: 'Two'}}, 'Hello World!').toString({xml: true}),
       '<div data-one="One" data-two="Two">Hello World!</div>'
     );
-
-    t.end();
   });
 
-  t.test('Script tag', t => {
+  await t.test('Script tag', () => {
     const dom = new DOM(`<script charset="utf-8">alert('lalala');</script>`);
-    t.equal(dom.at('script').text(), `alert('lalala');`);
-    t.equal(dom.toString(), `<script charset="utf-8">alert('lalala');</script>`);
-
-    t.end();
+    assert.equal(dom.at('script').text(), `alert('lalala');`);
+    assert.equal(dom.toString(), `<script charset="utf-8">alert('lalala');</script>`);
   });
 
-  t.test('Script tag with HTML comment containing nested script tags', t => {
+  await t.test('Script tag with HTML comment containing nested script tags', () => {
     const dom = new DOM(`<script> console.log("<!--"); </script>`);
-    t.equal(dom.at('script').text(), ` console.log("<!--"); `);
+    assert.equal(dom.at('script').text(), ` console.log("<!--"); `);
 
     const dom2 = new DOM(`<script> console.log("<!-- <script> -->"); </script>`);
-    t.equal(dom2.at('script').text(), ` console.log("<!-- <script> -->"); `);
+    assert.equal(dom2.at('script').text(), ` console.log("<!-- <script> -->"); `);
 
     const dom3 = new DOM(`<script> console.log("<!-- <script> </script>"); </script>`);
-    t.equal(dom3.at('script').text(), ` console.log("<!-- <script> </script>"); `);
+    assert.equal(dom3.at('script').text(), ` console.log("<!-- <script> </script>"); `);
 
     const dom4 = new DOM(`<script> console.log("<!-- <script> </script> -->"); </script>`);
-    t.equal(dom4.at('script').text(), ` console.log("<!-- <script> </script> -->"); `);
-
-    t.end();
+    assert.equal(dom4.at('script').text(), ` console.log("<!-- <script> </script> -->"); `);
   });
 
-  t.test('Script tag with HTML comment containing stray characters', t => {
+  await t.test('Script tag with HTML comment containing stray characters', () => {
     const dom = new DOM('<script>/* <!-- <foo --> */</script>');
-    t.equal(dom.at('script').text(), '/* <!-- <foo --> */');
+    assert.equal(dom.at('script').text(), '/* <!-- <foo --> */');
 
     const dom2 = new DOM('<script>/* <!-- a-b --> */</script>');
-    t.equal(dom2.at('script').text(), '/* <!-- a-b --> */');
-
-    t.end();
+    assert.equal(dom2.at('script').text(), '/* <!-- a-b --> */');
   });
 
-  t.test('HTML5 (unquoted values)', t => {
+  await t.test('HTML5 (unquoted values)', () => {
     const dom = new DOM('<div id = test foo ="bar" class=tset bar=/baz/ value baz=//>works</div>');
-    t.equal(dom.at('#test').text(), 'works');
-    t.equal(dom.toString(), '<div id="test" foo="bar" class="tset" bar="/baz/" value baz="//">works</div>');
-
-    t.end();
+    assert.equal(dom.at('#test').text(), 'works');
+    assert.equal(dom.toString(), '<div id="test" foo="bar" class="tset" bar="/baz/" value baz="//">works</div>');
   });
 
-  t.test('HTML1 (single quotes, uppercase tags and whitespace in attributes)', t => {
+  await t.test('HTML1 (single quotes, uppercase tags and whitespace in attributes)', () => {
     const dom = new DOM(`<DIV id = 'test' foo ='bar' class= "tset">works</DIV>`);
-    t.equal(dom.at('#test').text(), 'works');
-    t.equal(dom.toString(), '<div id="test" foo="bar" class="tset">works</div>');
-
-    t.end();
+    assert.equal(dom.at('#test').text(), 'works');
+    assert.equal(dom.toString(), '<div id="test" foo="bar" class="tset">works</div>');
   });
 
-  t.test('Looks remotely like HTML', t => {
+  await t.test('Looks remotely like HTML', () => {
     const dom = new DOM('<!DOCTYPE H "-/W/D HT 4/E">☃<title class=test>♥</title>☃');
-    t.equal(dom.at('title').text(), '♥');
-    t.equal(dom.toString(), '<!DOCTYPE H "-/W/D HT 4/E">☃<title class="test">♥</title>☃');
-
-    t.end();
+    assert.equal(dom.at('title').text(), '♥');
+    assert.equal(dom.toString(), '<!DOCTYPE H "-/W/D HT 4/E">☃<title class="test">♥</title>☃');
   });
 
-  t.test('Markup characters in attribute values', t => {
+  await t.test('Markup characters in attribute values', () => {
     const dom = new DOM(`<div id="<a>" \n test='='>Test<div id='><' /></div>`);
-    t.equal(dom.at('[id="<a>"]').text(), 'Test');
-    t.equal(dom.toString(), '<div id="&lt;a&gt;" test="=">Test<div id="&gt;&lt;"></div></div>');
-
-    t.end();
+    assert.equal(dom.at('[id="<a>"]').text(), 'Test');
+    assert.equal(dom.toString(), '<div id="&lt;a&gt;" test="=">Test<div id="&gt;&lt;"></div></div>');
   });
 
-  t.test('Empty attributes', t => {
+  await t.test('Empty attributes', () => {
     const dom = new DOM(`<div test="" test2='' />`);
-    t.equal(dom.at('div').attr.test, '');
-    t.equal(dom.at('div').attr.test2, '');
-    t.equal(dom.toString(), '<div test test2></div>');
-
-    t.end();
+    assert.equal(dom.at('div').attr.test, '');
+    assert.equal(dom.at('div').attr.test2, '');
+    assert.equal(dom.toString(), '<div test test2></div>');
   });
 
-  t.test('Multi-line attribute', t => {
+  await t.test('Multi-line attribute', () => {
     const dom = new DOM('<div class="line1\nline2" />');
-    t.equal(dom.at('.line1').tag, 'div');
-    t.equal(dom.toString(), '<div class="line1\nline2"></div>');
-
-    t.end();
+    assert.equal(dom.at('.line1').tag, 'div');
+    assert.equal(dom.toString(), '<div class="line1\nline2"></div>');
   });
 
-  t.test('Entities in attributese', t => {
+  await t.test('Entities in attributese', () => {
     const dom = new DOM('<a href="/?foo&lt=bar"></a>');
-    t.equal(dom.at('a').attr.href, '/?foo&lt=bar');
-    t.equal(dom.toString(), '<a href="/?foo&amp;lt=bar"></a>');
-
-    t.end();
+    assert.equal(dom.at('a').attr.href, '/?foo&lt=bar');
+    assert.equal(dom.toString(), '<a href="/?foo&amp;lt=bar"></a>');
   });
 
-  t.test('Whitespaces before closing bracket', t => {
+  await t.test('Whitespaces before closing bracket', () => {
     const dom = new DOM('<div >content</div>');
-    t.equal(dom.at('div').text(), 'content');
-    t.equal(dom.toString(), '<div>content</div>');
-
-    t.end();
+    assert.equal(dom.at('div').text(), 'content');
+    assert.equal(dom.toString(), '<div>content</div>');
   });
 
-  t.test('Whitespaces before closing bracket', t => {
+  await t.test('Whitespaces before closing bracket', () => {
     const dom = new DOM(`
     <html>
       <head>
         <title>foo</title>
       <body>bar`);
-    t.equal(dom.at('html > head > title').text(), 'foo');
-    t.equal(dom.at('html > body').text(), 'bar');
-
-    t.end();
+    assert.equal(dom.at('html > head > title').text(), 'foo');
+    assert.equal(dom.at('html > body').text(), 'bar');
   });
 
-  t.test('Auto-close tag', t => {
+  await t.test('Auto-close tag', () => {
     const dom = new DOM('<p><div />');
-    t.equal(dom.toString(), '<p></p><div></div>');
-
-    t.end();
+    assert.equal(dom.toString(), '<p></p><div></div>');
   });
 
-  t.test('No auto-close in scope', t => {
+  await t.test('No auto-close in scope', () => {
     const dom = new DOM('<p><svg><div /></svg>');
-    t.equal(dom.toString(), '<p><svg><div></div></svg></p>');
+    assert.equal(dom.toString(), '<p><svg><div></div></svg></p>');
 
     const dom2 = new DOM('<p><math><div /></math>');
-    t.equal(dom2.toString(), '<p><math><div></div></math></p>');
-
-    t.end();
+    assert.equal(dom2.toString(), '<p><math><div></div></math></p>');
   });
 
-  t.test('Auto-close scope', t => {
+  await t.test('Auto-close scope', () => {
     const dom = new DOM('<p><svg></p>');
-    t.equal(dom.toString(), '<p><svg></svg></p>');
+    assert.equal(dom.toString(), '<p><svg></svg></p>');
 
     const dom2 = new DOM('<p><math>');
-    t.equal(dom2.toString(), '<p><math></math></p>');
-
-    t.end();
+    assert.equal(dom2.toString(), '<p><math></math></p>');
   });
 
-  t.test('image', t => {
+  await t.test('image', () => {
     const dom = new DOM('<image src="foo.png">test');
-    t.equal(dom.at('img').attr.src, 'foo.png');
-    t.equal(dom.toString(), '<img src="foo.png">test');
-
-    t.end();
+    assert.equal(dom.at('img').attr.src, 'foo.png');
+    assert.equal(dom.toString(), '<img src="foo.png">test');
   });
 
-  t.test('title', t => {
+  await t.test('title', () => {
     const dom = new DOM('<title> <p>test&lt;</title>');
-    t.equal(dom.at('title').text(), ' <p>test<');
-    t.equal(dom.toString(), '<title> &lt;p&gt;test&lt;</title>');
+    assert.equal(dom.at('title').text(), ' <p>test<');
+    assert.equal(dom.toString(), '<title> &lt;p&gt;test&lt;</title>');
 
     const dom2 = new DOM('<title>&lt;/title&gt;&lt;img src=x onerror=alert(1)&gt;</title>');
-    t.equal(dom2.at('title').text(), '</title><img src=x onerror=alert(1)>');
-    t.equal(dom2.toString(), '<title>&lt;/title&gt;&lt;img src=x onerror=alert(1)&gt;</title>');
-
-    t.end();
+    assert.equal(dom2.at('title').text(), '</title><img src=x onerror=alert(1)>');
+    assert.equal(dom2.toString(), '<title>&lt;/title&gt;&lt;img src=x onerror=alert(1)&gt;</title>');
   });
 
-  t.test('textarea', t => {
+  await t.test('textarea', () => {
     const dom = new DOM('<textarea id="a"> <p>test&lt;</textarea>');
-    t.equal(dom.at('textarea').text(), ' <p>test<');
-    t.equal(dom.toString(), '<textarea id="a"> &lt;p&gt;test&lt;</textarea>');
+    assert.equal(dom.at('textarea').text(), ' <p>test<');
+    assert.equal(dom.toString(), '<textarea id="a"> &lt;p&gt;test&lt;</textarea>');
 
     const dom2 = new DOM('<textarea>&lt;/textarea&gt;&lt;script&gt;alert(1)&lt;/script&gt;</textarea>');
-    t.equal(dom2.at('textarea').text(), '</textarea><script>alert(1)</script>');
-    t.equal(dom2.toString(), '<textarea>&lt;/textarea&gt;&lt;script&gt;alert(1)&lt;/script&gt;</textarea>');
-
-    t.end();
+    assert.equal(dom2.at('textarea').text(), '</textarea><script>alert(1)</script>');
+    assert.equal(dom2.toString(), '<textarea>&lt;/textarea&gt;&lt;script&gt;alert(1)&lt;/script&gt;</textarea>');
   });
 
-  t.test('Optional "li" tags', t => {
+  await t.test('Optional "li" tags', () => {
     const dom = new DOM(`
     <ul>
       <li>
@@ -1700,18 +1611,16 @@ t.test('DOM', t => {
       <li>E
     </ul>`);
 
-    t.equal(dom.find('ul > li > ol > li')[0].text(), 'F\n          ');
-    t.equal(dom.find('ul > li > ol > li')[1].text(), 'G\n        ');
-    t.equal(dom.find('ul > li')[1].text(), 'A');
-    t.equal(dom.find('ul > li')[2].text(), 'B\n      ');
-    t.equal(dom.find('ul > li')[3].text(), 'C');
-    t.equal(dom.find('ul > li')[4].text(), 'D\n      ');
-    t.equal(dom.find('ul > li')[5].text(), 'E\n    ');
-
-    t.end();
+    assert.equal(dom.find('ul > li > ol > li')[0].text(), 'F\n          ');
+    assert.equal(dom.find('ul > li > ol > li')[1].text(), 'G\n        ');
+    assert.equal(dom.find('ul > li')[1].text(), 'A');
+    assert.equal(dom.find('ul > li')[2].text(), 'B\n      ');
+    assert.equal(dom.find('ul > li')[3].text(), 'C');
+    assert.equal(dom.find('ul > li')[4].text(), 'D\n      ');
+    assert.equal(dom.find('ul > li')[5].text(), 'E\n    ');
   });
 
-  t.test('Optional "p" tag', t => {
+  await t.test('Optional "p" tag', () => {
     const dom = new DOM(`
     <div>
       <p>A</p>
@@ -1723,21 +1632,19 @@ t.test('DOM', t => {
       <p>H
     </div>`);
 
-    t.equal(dom.find('div > p')[0].text(), 'A');
-    t.equal(dom.find('div > p')[1].text(), 'B\n      ');
-    t.equal(dom.find('div > p')[2].text(), 'C');
-    t.equal(dom.find('div > p')[3].text(), 'D');
-    t.equal(dom.find('div > p')[4].text(), 'E\n      ');
-    t.equal(dom.find('div > p')[5].text(), 'FG\n      ');
-    t.equal(dom.find('div > p')[6].text(), 'H\n    ');
-    t.equal(dom.find('div > p > p').length, 0);
-    t.equal(dom.at('div > p > img').attr.src, 'foo.png');
-    t.equal(dom.at('div > div').text(), 'X');
-
-    t.end();
+    assert.equal(dom.find('div > p')[0].text(), 'A');
+    assert.equal(dom.find('div > p')[1].text(), 'B\n      ');
+    assert.equal(dom.find('div > p')[2].text(), 'C');
+    assert.equal(dom.find('div > p')[3].text(), 'D');
+    assert.equal(dom.find('div > p')[4].text(), 'E\n      ');
+    assert.equal(dom.find('div > p')[5].text(), 'FG\n      ');
+    assert.equal(dom.find('div > p')[6].text(), 'H\n    ');
+    assert.equal(dom.find('div > p > p').length, 0);
+    assert.equal(dom.at('div > p > img').attr.src, 'foo.png');
+    assert.equal(dom.at('div > div').text(), 'X');
   });
 
-  t.test('Optional "dt" and "dd" tags', t => {
+  await t.test('Optional "dt" and "dd" tags', () => {
     const dom = new DOM(`
     <dl>
       <dt>A</dt>
@@ -1747,17 +1654,15 @@ t.test('DOM', t => {
       <dt>E
       <dd>F
     </dl>`);
-    t.equal(dom.find('dl > dt')[0].text(), 'A');
-    t.equal(dom.find('dl > dd')[0].text(), 'B\n      ');
-    t.equal(dom.find('dl > dt')[1].text(), 'C');
-    t.equal(dom.find('dl > dd')[1].text(), 'D\n      ');
-    t.equal(dom.find('dl > dt')[2].text(), 'E\n      ');
-    t.equal(dom.find('dl > dd')[2].text(), 'F\n    ');
-
-    t.end();
+    assert.equal(dom.find('dl > dt')[0].text(), 'A');
+    assert.equal(dom.find('dl > dd')[0].text(), 'B\n      ');
+    assert.equal(dom.find('dl > dt')[1].text(), 'C');
+    assert.equal(dom.find('dl > dd')[1].text(), 'D\n      ');
+    assert.equal(dom.find('dl > dt')[2].text(), 'E\n      ');
+    assert.equal(dom.find('dl > dd')[2].text(), 'F\n    ');
   });
 
-  t.test('Optional "rp" and "rt" tags', t => {
+  await t.test('Optional "rp" and "rt" tags', () => {
     const dom = new DOM(`
     <ruby>
       <rp>A</rp>
@@ -1768,17 +1673,15 @@ t.test('DOM', t => {
       <rt>F
     </ruby>`);
 
-    t.equal(dom.find('ruby > rp')[0].text(), 'A');
-    t.equal(dom.find('ruby > rt')[0].text(), 'B\n      ');
-    t.equal(dom.find('ruby > rp')[1].text(), 'C');
-    t.equal(dom.find('ruby > rt')[1].text(), 'D\n      ');
-    t.equal(dom.find('ruby > rp')[2].text(), 'E\n      ');
-    t.equal(dom.find('ruby > rt')[2].text(), 'F\n    ');
-
-    t.end();
+    assert.equal(dom.find('ruby > rp')[0].text(), 'A');
+    assert.equal(dom.find('ruby > rt')[0].text(), 'B\n      ');
+    assert.equal(dom.find('ruby > rp')[1].text(), 'C');
+    assert.equal(dom.find('ruby > rt')[1].text(), 'D\n      ');
+    assert.equal(dom.find('ruby > rp')[2].text(), 'E\n      ');
+    assert.equal(dom.find('ruby > rt')[2].text(), 'F\n    ');
   });
 
-  t.test('Optional "optgroup" and "option" tags', t => {
+  await t.test('Optional "optgroup" and "option" tags', () => {
     const dom = new DOM(`
     <div>
       <optgroup>A
@@ -1791,19 +1694,17 @@ t.test('DOM', t => {
         <option>H
     </div>`);
 
-    t.equal(dom.find('div > optgroup')[0].text(), 'A\n        \n        ');
-    t.equal(dom.find('div > optgroup > #foo')[0].text(), 'B\n        ');
-    t.equal(dom.find('div > optgroup > option')[1].text(), 'C');
-    t.equal(dom.find('div > optgroup > option')[2].text(), 'D\n      ');
-    t.equal(dom.find('div > optgroup')[1].text(), 'E\n        ');
-    t.equal(dom.find('div > optgroup > option')[3].text(), 'F\n      ');
-    t.equal(dom.find('div > optgroup')[2].text(), 'G\n        ');
-    t.equal(dom.find('div > optgroup > option')[4].text(), 'H\n    ');
-
-    t.end();
+    assert.equal(dom.find('div > optgroup')[0].text(), 'A\n        \n        ');
+    assert.equal(dom.find('div > optgroup > #foo')[0].text(), 'B\n        ');
+    assert.equal(dom.find('div > optgroup > option')[1].text(), 'C');
+    assert.equal(dom.find('div > optgroup > option')[2].text(), 'D\n      ');
+    assert.equal(dom.find('div > optgroup')[1].text(), 'E\n        ');
+    assert.equal(dom.find('div > optgroup > option')[3].text(), 'F\n      ');
+    assert.equal(dom.find('div > optgroup')[2].text(), 'G\n        ');
+    assert.equal(dom.find('div > optgroup > option')[4].text(), 'H\n    ');
   });
 
-  t.test('Optional "colgroup" tag', t => {
+  await t.test('Optional "colgroup" tag', () => {
     const dom = new DOM(`
     <table>
       <col id=morefail>
@@ -1815,16 +1716,14 @@ t.test('DOM', t => {
         <col id=bar>
     </table>`);
 
-    t.equal(dom.find('table > col')[0].attr.id, 'morefail');
-    t.equal(dom.find('table > col')[1].attr.id, 'fail');
-    t.equal(dom.find('table > colgroup > col')[0].attr.id, 'foo');
-    t.equal(dom.find('table > colgroup > col')[1].attr.class, 'foo');
-    t.equal(dom.find('table > colgroup > col')[2].attr.id, 'bar');
-
-    t.end();
+    assert.equal(dom.find('table > col')[0].attr.id, 'morefail');
+    assert.equal(dom.find('table > col')[1].attr.id, 'fail');
+    assert.equal(dom.find('table > colgroup > col')[0].attr.id, 'foo');
+    assert.equal(dom.find('table > colgroup > col')[1].attr.class, 'foo');
+    assert.equal(dom.find('table > colgroup > col')[2].attr.id, 'bar');
   });
 
-  t.test('Optional "thead", "tbody", "tfoot", "tr", "th" and "td" tags', t => {
+  await t.test('Optional "thead", "tbody", "tfoot", "tr", "th" and "td" tags', () => {
     const dom = new DOM(`
     <table>
       <thead>
@@ -1839,15 +1738,13 @@ t.test('DOM', t => {
           <td>B
     </table>`);
 
-    t.equal(dom.at('table > thead > tr > th').text(), 'A');
-    t.equal(dom.find('table > thead > tr > th')[1].text(), 'D\n      ');
-    t.equal(dom.at('table > tbody > tr > td').text(), 'B\n    ');
-    t.equal(dom.at('table > tfoot > tr > td').text(), 'C\n      ');
-
-    t.end();
+    assert.equal(dom.at('table > thead > tr > th').text(), 'A');
+    assert.equal(dom.find('table > thead > tr > th')[1].text(), 'D\n      ');
+    assert.equal(dom.at('table > tbody > tr > td').text(), 'B\n    ');
+    assert.equal(dom.at('table > tfoot > tr > td').text(), 'C\n      ');
   });
 
-  t.test('Optional "thead", "tbody", "tfoot", "tr", "th" and "td" tags', t => {
+  await t.test('Optional "thead", "tbody", "tfoot", "tr", "th" and "td" tags', () => {
     const dom = new DOM(`
     <table>
       <col id=morefail>
@@ -1870,26 +1767,24 @@ t.test('DOM', t => {
           <td>E
     </table>`);
 
-    t.equal(dom.find('table > col')[0].attr.id, 'morefail');
-    t.equal(dom.find('table > col')[1].attr.id, 'fail');
-    t.equal(dom.find('table > colgroup > col')[0].attr.id, 'foo');
-    t.equal(dom.find('table > colgroup > col')[1].attr.class, 'foo');
-    t.equal(dom.find('table > colgroup > col')[2].attr.id, 'bar');
-    t.equal(dom.at('table > thead > tr > th').text(), 'A');
-    t.equal(dom.find('table > thead > tr > th')[1].text(), 'D\n      ');
-    t.equal(dom.at('table > tbody > tr > td').text(), 'B\n      ');
-    t.equal(
+    assert.equal(dom.find('table > col')[0].attr.id, 'morefail');
+    assert.equal(dom.find('table > col')[1].attr.id, 'fail');
+    assert.equal(dom.find('table > colgroup > col')[0].attr.id, 'foo');
+    assert.equal(dom.find('table > colgroup > col')[1].attr.class, 'foo');
+    assert.equal(dom.find('table > colgroup > col')[2].attr.id, 'bar');
+    assert.equal(dom.at('table > thead > tr > th').text(), 'A');
+    assert.equal(dom.find('table > thead > tr > th')[1].text(), 'D\n      ');
+    assert.equal(dom.at('table > tbody > tr > td').text(), 'B\n      ');
+    assert.equal(
       dom
         .find('table > tbody > tr > td')
         .map(el => el.text())
         .join('\n'),
       'B\n      \nE\n    '
     );
-
-    t.end();
   });
 
-  t.test('Optional "thead", "tbody", "tfoot", "tr", "th" and "td" tags', t => {
+  await t.test('Optional "thead", "tbody", "tfoot", "tr", "th" and "td" tags', () => {
     const dom = new DOM(`
     <table>
       <colgroup>
@@ -1903,15 +1798,13 @@ t.test('DOM', t => {
           <td>B
     </table>`);
 
-    t.equal(dom.find('table > colgroup > col')[0].attr.id, 'foo');
-    t.equal(dom.find('table > colgroup > col')[1].attr.class, 'foo');
-    t.equal(dom.find('table > colgroup > col')[2].attr.id, 'bar');
-    t.equal(dom.at('table > tbody > tr > td').text(), 'B\n    ');
-
-    t.end();
+    assert.equal(dom.find('table > colgroup > col')[0].attr.id, 'foo');
+    assert.equal(dom.find('table > colgroup > col')[1].attr.class, 'foo');
+    assert.equal(dom.find('table > colgroup > col')[2].attr.id, 'bar');
+    assert.equal(dom.at('table > tbody > tr > td').text(), 'B\n    ');
   });
 
-  t.test('Optional "tr" and "td" tags', t => {
+  await t.test('Optional "tr" and "td" tags', () => {
     const dom = new DOM(`
     <table>
       <tr>
@@ -1924,15 +1817,13 @@ t.test('DOM', t => {
         <td>D
     </table>`);
 
-    t.equal(dom.find('table > tr > td')[0].text(), 'A\n        ');
-    t.equal(dom.find('table > tr > td')[1].text(), 'B');
-    t.equal(dom.find('table > tr > td')[2].text(), 'C\n      ');
-    t.equal(dom.find('table > tr > td')[3].text(), 'D\n    ');
-
-    t.end();
+    assert.equal(dom.find('table > tr > td')[0].text(), 'A\n        ');
+    assert.equal(dom.find('table > tr > td')[1].text(), 'B');
+    assert.equal(dom.find('table > tr > td')[2].text(), 'C\n      ');
+    assert.equal(dom.find('table > tr > td')[3].text(), 'D\n    ');
   });
 
-  t.test('Real world table', t => {
+  await t.test('Real world table', () => {
     const dom = new DOM(`
     <html>
     <head>
@@ -1959,21 +1850,19 @@ t.test('DOM', t => {
             <td class=delta>Delta Two
       </table>`);
 
-    t.equal(dom.find('html > head > title')[0].text(), 'Real World!');
-    t.equal(dom.find('html > body > p')[0].text(), 'Just a test\n      ');
-    t.equal(dom.find('p')[0].text(), 'Just a test\n      ');
-    t.equal(dom.find('thead > tr > .three')[0].text(), 'Three\n            ');
-    t.equal(dom.find('thead > tr > .four')[0].text(), 'Four\n        ');
-    t.equal(dom.find('tbody > tr > .beta')[0].text(), 'Beta\n            ');
-    t.equal(dom.find('tbody > tr > .gamma')[0].text(), '\n            ');
-    t.equal(dom.find('tbody > tr > .gamma > a')[0].text(), 'Gamma');
-    t.equal(dom.find('tbody > tr > .alpha')[1].text(), 'Alpha Two\n            ');
-    t.equal(dom.find('tbody > tr > .gamma > a')[1].text(), 'Gamma Two');
-
-    t.end();
+    assert.equal(dom.find('html > head > title')[0].text(), 'Real World!');
+    assert.equal(dom.find('html > body > p')[0].text(), 'Just a test\n      ');
+    assert.equal(dom.find('p')[0].text(), 'Just a test\n      ');
+    assert.equal(dom.find('thead > tr > .three')[0].text(), 'Three\n            ');
+    assert.equal(dom.find('thead > tr > .four')[0].text(), 'Four\n        ');
+    assert.equal(dom.find('tbody > tr > .beta')[0].text(), 'Beta\n            ');
+    assert.equal(dom.find('tbody > tr > .gamma')[0].text(), '\n            ');
+    assert.equal(dom.find('tbody > tr > .gamma > a')[0].text(), 'Gamma');
+    assert.equal(dom.find('tbody > tr > .alpha')[1].text(), 'Alpha Two\n            ');
+    assert.equal(dom.find('tbody > tr > .gamma > a')[1].text(), 'Gamma Two');
   });
 
-  t.test('Real world list', t => {
+  await t.test('Real world list', () => {
     const dom = new DOM(`
     <html>
     <head>
@@ -1999,31 +1888,29 @@ t.test('DOM', t => {
           <p>
       </ul>`);
 
-    t.equal(dom.find('html > head > title')[0].text(), 'Real World!');
-    t.equal(dom.find('body > ul > li')[0].text(), '\n          Test\n          \n          123\n          ');
-    t.equal(dom.find('body > ul > li > p')[0].text(), '\n  \n        ');
-    t.equal(dom.find('body > ul > li')[1].text(), '\n          Test\n          \n          321\n          ');
-    t.equal(dom.find('body > ul > li > p')[1].text(), '\n        ');
-    t.equal(
+    assert.equal(dom.find('html > head > title')[0].text(), 'Real World!');
+    assert.equal(dom.find('body > ul > li')[0].text(), '\n          Test\n          \n          123\n          ');
+    assert.equal(dom.find('body > ul > li > p')[0].text(), '\n  \n        ');
+    assert.equal(dom.find('body > ul > li')[1].text(), '\n          Test\n          \n          321\n          ');
+    assert.equal(dom.find('body > ul > li > p')[1].text(), '\n        ');
+    assert.equal(
       dom.find('body > ul > li')[1].text({recursive: true}),
       '\n          Test\n          \n          321\n          \n        '
     );
-    t.equal(dom.find('body > ul > li > p')[1].text({recursive: true}), '\n        ');
-    t.equal(
+    assert.equal(dom.find('body > ul > li > p')[1].text({recursive: true}), '\n        ');
+    assert.equal(
       dom.find('body > ul > li')[2].text(),
       '\n          Test\n          3\n          2\n          1\n          '
     );
-    t.equal(dom.find('body > ul > li > p')[2].text(), '\n      ');
-    t.equal(
+    assert.equal(dom.find('body > ul > li > p')[2].text(), '\n      ');
+    assert.equal(
       dom.find('body > ul > li')[2].text({recursive: true}),
       '\n          Test\n          3\n          2\n          1\n          \n      '
     );
-    t.equal(dom.find('body > ul > li > p')[2].text({recursive: true}), '\n      ');
-
-    t.end();
+    assert.equal(dom.find('body > ul > li > p')[2].text({recursive: true}), '\n      ');
   });
 
-  t.test('Real world JavaScript and CSS', t => {
+  await t.test('Real world JavaScript and CSS', () => {
     const dom = new DOM(`
     <html>
       <head>
@@ -2035,17 +1922,15 @@ t.test('DOM', t => {
         </script>
       <body>Foo!</body>`);
 
-    t.equal(dom.find('html > body')[0].text(), 'Foo!');
-    t.equal(dom.find('html > head > style')[0].text(), "#style { foo: style('<test>'); }");
-    t.equal(
+    assert.equal(dom.find('html > body')[0].text(), 'Foo!');
+    assert.equal(dom.find('html > head > style')[0].text(), "#style { foo: style('<test>'); }");
+    assert.equal(
       dom.find('html > head > script')[0].text(),
       "\n          if (a < b) {\n            alert('<123>');\n          }\n        "
     );
-
-    t.end();
   });
 
-  t.test('More real world JavaScript', t => {
+  await t.test('More real world JavaScript', () => {
     const dom = new DOM(`
     <!DOCTYPE html>
     <html>
@@ -2058,17 +1943,15 @@ t.test('DOM', t => {
       <body>Bar</body>
     </html>`);
 
-    t.equal(dom.at('title').text(), 'Foo');
-    t.equal(dom.find('html > head > script')[0].attr.src, '/js/one.js');
-    t.equal(dom.find('html > head > script')[1].attr.src, '/js/two.js');
-    t.equal(dom.find('html > head > script')[2].attr.src, '/js/three.js');
-    t.equal(dom.find('html > head > script')[2].text(), '');
-    t.equal(dom.at('html > body').text(), 'Bar');
-
-    t.end();
+    assert.equal(dom.at('title').text(), 'Foo');
+    assert.equal(dom.find('html > head > script')[0].attr.src, '/js/one.js');
+    assert.equal(dom.find('html > head > script')[1].attr.src, '/js/two.js');
+    assert.equal(dom.find('html > head > script')[2].attr.src, '/js/three.js');
+    assert.equal(dom.find('html > head > script')[2].text(), '');
+    assert.equal(dom.at('html > body').text(), 'Bar');
   });
 
-  t.test('Even more real world JavaScript', t => {
+  await t.test('Even more real world JavaScript', () => {
     const dom = new DOM(`
     <!DOCTYPE html>
     <html>
@@ -2081,16 +1964,14 @@ t.test('DOM', t => {
       <body>Bar</body>
     </html>`);
 
-    t.equal(dom.at('title').text(), 'Foo');
-    t.equal(dom.find('html > head > script')[0].attr.src, '/js/one.js');
-    t.equal(dom.find('html > head > script')[1].attr.src, '/js/two.js');
-    t.equal(dom.find('html > head > script')[2].attr.src, '/js/three.js');
-    t.equal(dom.find('html > head > script')[2].text(), '\n      </head>\n      <body>Bar</body>\n    </html>');
-
-    t.end();
+    assert.equal(dom.at('title').text(), 'Foo');
+    assert.equal(dom.find('html > head > script')[0].attr.src, '/js/one.js');
+    assert.equal(dom.find('html > head > script')[1].attr.src, '/js/two.js');
+    assert.equal(dom.find('html > head > script')[2].attr.src, '/js/three.js');
+    assert.equal(dom.find('html > head > script')[2].text(), '\n      </head>\n      <body>Bar</body>\n    </html>');
   });
 
-  t.test('Broken "font" block and useless end tags', t => {
+  await t.test('Broken "font" block and useless end tags', () => {
     const dom = new DOM(`
     <html>
       <head><title>Test</title></head>
@@ -2102,13 +1983,11 @@ t.test('DOM', t => {
       </body>
     </html>`);
 
-    t.equal(dom.at('html > head > title').text(), 'Test');
-    t.equal(dom.at('html body table tr td > font').text(), 'test');
-
-    t.end();
+    assert.equal(dom.at('html > head > title').text(), 'Test');
+    assert.equal(dom.at('html body table tr td > font').text(), 'test');
   });
 
-  t.test('Different broken "font" block', t => {
+  await t.test('Different broken "font" block', () => {
     const dom = new DOM(`
     <html>
       <head><title>Test</title></head>
@@ -2122,14 +2001,12 @@ t.test('DOM', t => {
       </body>
     </html>`);
 
-    t.equal(dom.at('html > head > title').text(), 'Test');
-    t.equal(dom.find('html > body > font > table > tr > td')[0].text(), 'test1');
-    t.equal(dom.find('html > body > font > table > tr > td')[1].text(), 'test2\n        ');
-
-    t.end();
+    assert.equal(dom.at('html > head > title').text(), 'Test');
+    assert.equal(dom.find('html > body > font > table > tr > td')[0].text(), 'test1');
+    assert.equal(dom.find('html > body > font > table > tr > td')[1].text(), 'test2\n        ');
   });
 
-  t.test('Broken "font" and "div" blocks', t => {
+  await t.test('Broken "font" and "div" blocks', () => {
     const dom = new DOM(`
     <html>
       <head><title>Test</title></head>
@@ -2141,14 +2018,12 @@ t.test('DOM', t => {
       </body>
     </html>`);
 
-    t.equal(dom.at('html head title').text(), 'Test');
-    t.equal(dom.at('html body font > div').text(), 'test1\n          \n      ');
-    t.equal(dom.at('html body font > div > div').text(), 'test2\n        ');
-
-    t.end();
+    assert.equal(dom.at('html head title').text(), 'Test');
+    assert.equal(dom.at('html body font > div').text(), 'test1\n          \n      ');
+    assert.equal(dom.at('html body font > div > div').text(), 'test2\n        ');
   });
 
-  t.test('Broken "div" blocks', t => {
+  await t.test('Broken "div" blocks', () => {
     const dom = new DOM(`
     <html>
       <head><title>Test</title></head>
@@ -2161,13 +2036,11 @@ t.test('DOM', t => {
       </body>
     </html>`);
 
-    t.equal(dom.at('html head title').text(), 'Test');
-    t.equal(dom.at('html body div table tr td > div').text(), 'test');
-
-    t.end();
+    assert.equal(dom.at('html head title').text(), 'Test');
+    assert.equal(dom.at('html body div table tr td > div').text(), 'test');
   });
 
-  t.test('And another broken "font" block', t => {
+  await t.test('And another broken "font" block', () => {
     const dom = new DOM(`
     <html>
       <head><title>Test</title></head>
@@ -2182,18 +2055,18 @@ t.test('DOM', t => {
       </body>
     </html>`);
 
-    t.equal(dom.at('html > head > title').text(), 'Test');
-    t.equal(dom.find('html body table tr > td > font')[0].text(), 'test1');
-    t.equal(dom.find('html body table tr > td')[1].text(), 'x1');
-    t.equal(dom.find('html body table tr > td')[2].text(), 'test2');
-    t.equal(dom.find('html body table tr > td')[3].text(), 'x2');
-    t.equal(dom.find('html body table tr > td')[5], undefined);
-    t.equal(dom.find('html body table tr > td').length, 5);
-    t.equal(dom.find('html body table tr > td > font')[1].text(), 'test3');
-    t.equal(dom.find('html body table tr > td > font')[2], undefined);
-    t.equal(dom.find('html body table tr > td > font').length, 2);
+    assert.equal(dom.at('html > head > title').text(), 'Test');
+    assert.equal(dom.find('html body table tr > td > font')[0].text(), 'test1');
+    assert.equal(dom.find('html body table tr > td')[1].text(), 'x1');
+    assert.equal(dom.find('html body table tr > td')[2].text(), 'test2');
+    assert.equal(dom.find('html body table tr > td')[3].text(), 'x2');
+    assert.equal(dom.find('html body table tr > td')[5], undefined);
+    assert.equal(dom.find('html body table tr > td').length, 5);
+    assert.equal(dom.find('html body table tr > td > font')[1].text(), 'test3');
+    assert.equal(dom.find('html body table tr > td > font')[2], undefined);
+    assert.equal(dom.find('html body table tr > td > font').length, 2);
 
-    t.equal(
+    assert.equal(
       dom.toString(),
       `
     <html>
@@ -2209,11 +2082,9 @@ t.test('DOM', t => {
       </body>
     </html>`
     );
-
-    t.end();
   });
 
-  t.test('A collection of wonderful screwups', t => {
+  await t.test('A collection of wonderful screwups', () => {
     const dom = new DOM(`
     <!DOCTYPE html>
     <html lang="en">
@@ -2231,24 +2102,20 @@ t.test('DOM', t => {
       </body>
     </html>`);
 
-    t.equal(dom.at('#screw-up > b').text(), '>la<>la<<>>la<');
-    t.equal(dom.at('#screw-up .ewww > a > img').attr.src, '/test.png');
-    t.equal(dom.find('#screw-up .ewww > img')[0].attr.src, '/test2.png');
-    t.equal(dom.find('#screw-up .ewww > img')[1], undefined);
-    t.equal(dom.find('#screw-up .ewww > img').length, 1);
-
-    t.end();
+    assert.equal(dom.at('#screw-up > b').text(), '>la<>la<<>>la<');
+    assert.equal(dom.at('#screw-up .ewww > a > img').attr.src, '/test.png');
+    assert.equal(dom.find('#screw-up .ewww > img')[0].attr.src, '/test2.png');
+    assert.equal(dom.find('#screw-up .ewww > img')[1], undefined);
+    assert.equal(dom.find('#screw-up .ewww > img').length, 1);
   });
 
-  t.test('Broken "br" tag', t => {
+  await t.test('Broken "br" tag', () => {
     const dom = new DOM('<br< abc abc abc abc abc abc abc abc<p>Test</p>');
-    t.equal(dom.at('p').text(), 'Test');
-    t.equal(dom.toString(), '&lt;br&lt; abc abc abc abc abc abc abc abc<p>Test</p>');
-
-    t.end();
+    assert.equal(dom.at('p').text(), 'Test');
+    assert.equal(dom.toString(), '&lt;br&lt; abc abc abc abc abc abc abc abc<p>Test</p>');
   });
 
-  t.test('Runaway "<"', t => {
+  await t.test('Runaway "<"', () => {
     const dom = new DOM(`
     <table>
       <tr>
@@ -2264,7 +2131,7 @@ t.test('DOM', t => {
       </tr>
     </table>
     `);
-    t.equal(dom.at('.test').text(), 'works');
+    assert.equal(dom.at('.test').text(), 'works');
 
     const dom2 = new DOM(`
     <table>
@@ -2281,50 +2148,46 @@ t.test('DOM', t => {
       </tr>
     </table>
     `);
-    t.equal(dom2.at('.test').text(), 'too');
-
-    t.end();
+    assert.equal(dom2.at('.test').text(), 'too');
   });
 
-  t.test('XML name characters', t => {
+  await t.test('XML name characters', () => {
     const dom = new DOM('<Foo><1a>foo</1a></Foo>', {xml: true});
-    t.equal(dom.at('Foo').text(), '<1a>foo</1a>');
-    t.equal(dom.toString(), '<Foo>&lt;1a&gt;foo&lt;/1a&gt;</Foo>');
+    assert.equal(dom.at('Foo').text(), '<1a>foo</1a>');
+    assert.equal(dom.toString(), '<Foo>&lt;1a&gt;foo&lt;/1a&gt;</Foo>');
 
     const dom2 = new DOM('<Foo><.a>foo</.a></Foo>', {xml: true});
-    t.equal(dom2.at('Foo').text(), '<.a>foo</.a>');
-    t.equal(dom2.toString(), '<Foo>&lt;.a&gt;foo&lt;/.a&gt;</Foo>');
+    assert.equal(dom2.at('Foo').text(), '<.a>foo</.a>');
+    assert.equal(dom2.toString(), '<Foo>&lt;.a&gt;foo&lt;/.a&gt;</Foo>');
 
     const dom3 = new DOM('<Foo><-a>foo</-a></Foo>', {xml: true});
-    t.equal(dom3.at('Foo').text(), '<-a>foo</-a>');
-    t.equal(dom3.toString(), '<Foo>&lt;-a&gt;foo&lt;/-a&gt;</Foo>');
+    assert.equal(dom3.at('Foo').text(), '<-a>foo</-a>');
+    assert.equal(dom3.toString(), '<Foo>&lt;-a&gt;foo&lt;/-a&gt;</Foo>');
 
     const dom4 = new DOM('<Foo><a1>foo</a1></Foo>', {xml: true});
-    t.equal(dom4.at('Foo a1').text(), 'foo');
-    t.equal(dom4.toString(), '<Foo><a1>foo</a1></Foo>');
+    assert.equal(dom4.at('Foo a1').text(), 'foo');
+    assert.equal(dom4.toString(), '<Foo><a1>foo</a1></Foo>');
 
     const dom5 = new DOM('<Foo><.>foo</.></Foo>', {xml: true});
-    t.equal(dom5.at('Foo').text(), '<.>foo</.>');
-    t.equal(dom5.toString(), '<Foo>&lt;.&gt;foo&lt;/.&gt;</Foo>');
+    assert.equal(dom5.at('Foo').text(), '<.>foo</.>');
+    assert.equal(dom5.toString(), '<Foo>&lt;.&gt;foo&lt;/.&gt;</Foo>');
 
     const dom6 = new DOM('<Foo><a .b -c 1>foo</a></Foo>', {xml: true});
-    t.equal(dom6.at('Foo').text(), '<a .b -c 1>foo');
-    t.equal(dom6.toString(), '<Foo>&lt;a .b -c 1&gt;foo</Foo>');
+    assert.equal(dom6.at('Foo').text(), '<a .b -c 1>foo');
+    assert.equal(dom6.toString(), '<Foo>&lt;a .b -c 1&gt;foo</Foo>');
 
     const dom7 = new DOM('<こんにちは こんにちは="こんにちは">foo</こんにちは>', {xml: true});
-    t.equal(dom7.at('こんにちは').text(), 'foo');
-    t.equal(dom7.at('こんにちは').attr['こんにちは'], 'こんにちは');
-    t.equal(dom7.toString(), '<こんにちは こんにちは="こんにちは">foo</こんにちは>');
+    assert.equal(dom7.at('こんにちは').text(), 'foo');
+    assert.equal(dom7.at('こんにちは').attr['こんにちは'], 'こんにちは');
+    assert.equal(dom7.toString(), '<こんにちは こんにちは="こんにちは">foo</こんにちは>');
 
     const dom8 = new DOM('<😄 😄="😄">foo</😄>', {xml: true});
-    t.equal(dom8.at('😄').text(), 'foo');
-    t.equal(dom8.at('😄').attr['😄'], '😄');
-    t.equal(dom8.toString(), '<😄 😄="😄">foo</😄>');
-
-    t.end();
+    assert.equal(dom8.at('😄').text(), 'foo');
+    assert.equal(dom8.at('😄').attr['😄'], '😄');
+    assert.equal(dom8.toString(), '<😄 😄="😄">foo</😄>');
   });
 
-  t.test('Runaway "<"', t => {
+  await t.test('Runaway "<"', () => {
     const dom = new DOM(`
       <!DOCTYPE html>
       <h1>Welcome to HTML</h1>
@@ -2333,7 +2196,7 @@ t.test('DOM', t => {
           /* <div>XXX this is not a div element</div> */
       </script>
     `);
-    t.match(dom.at('script').text(), /console\.log.+< \/script>.+this is not a div element/s);
+    assert.match(dom.at('script').text(), /console\.log.+< \/script>.+this is not a div element/s);
 
     const dom2 = new DOM(`
     <!DOCTYPE html>
@@ -2344,9 +2207,9 @@ t.test('DOM', t => {
         console.log('this is not a script');
         // <span data-wtf="</script>">:-)</span>
   `);
-    t.match(dom2.at('script').text(), /console\.log.+executed.+\/\//s);
-    t.match(dom2.at('p').text(), /console\.log.+this is not a script/s);
-    t.equal(dom2.at('span').text(), ':-)');
+    assert.match(dom2.at('script').text(), /console\.log.+executed.+\/\//s);
+    assert.match(dom2.at('p').text(), /console\.log.+this is not a script/s);
+    assert.equal(dom2.at('span').text(), ':-)');
 
     const dom3 = new DOM(`
     <!DOCTYPE html>
@@ -2355,13 +2218,11 @@ t.test('DOM', t => {
       <script> console.log('</scriptxyz is safe'); </script>
     </div>
   `);
-    t.match(dom3.at('script').text(), /console\.log.+scriptxyz is safe/s);
-    t.match(dom3.at('div').text(), /^\s+$/s);
-
-    t.end();
+    assert.match(dom3.at('script').text(), /console\.log.+scriptxyz is safe/s);
+    assert.match(dom3.at('div').text(), /^\s+$/s);
   });
 
-  t.test('Very broken long attribute value', t => {
+  await t.test('Very broken long attribute value', () => {
     const dom = new DOM(`
       <!DOCTYPE html>
       <html lang="en">
@@ -2383,12 +2244,10 @@ t.test('DOM', t => {
         </head>
       </html>
     `);
-    t.equal(dom.at('html > head > title').text(), 'Test');
-
-    t.end();
+    assert.equal(dom.at('html > head > title').text(), 'Test');
   });
 
-  t.test('Very broken long attribute value (alternative)', t => {
+  await t.test('Very broken long attribute value (alternative)', () => {
     const dom = new DOM(`
       <!DOCTYPE html>
       <html lang="en">
@@ -2407,76 +2266,66 @@ t.test('DOM', t => {
         </head>
       </html>
     `);
-    t.equal(dom.at('html > head > title').text(), 'Test');
-
-    t.end();
+    assert.equal(dom.at('html > head > title').text(), 'Test');
   });
 
-  t.test('Descendant combinator chain with non-matching selector', t => {
+  await t.test('Descendant combinator chain with non-matching selector', () => {
     const dom = new DOM('<div> '.repeat(100) + '</div> '.repeat(100));
-    t.same(
+    assert.deepEqual(
       dom.find('#gobbledygook * * * *').map(el => el.toString()),
       []
     );
-    t.same(dom.at('#gobbledygook * * * *'), null);
-    t.same(
+    assert.deepEqual(dom.at('#gobbledygook * * * *'), null);
+    assert.deepEqual(
       dom.find('* * * * #gobbledygook').map(el => el.toString()),
       []
     );
-    t.same(dom.at('* * * * #gobbledygook'), null);
+    assert.deepEqual(dom.at('* * * * #gobbledygook'), null);
 
     const exists = new DOM('<div id="x"><a><b><c><d>ok</d></c></b></a></div>');
-    t.equal(exists.at('#x * * * *').text(), 'ok');
-
-    t.end();
+    assert.equal(exists.at('#x * * * *').text(), 'ok');
   });
 
-  t.test('Abrupt and bang-terminated comments', t => {
+  await t.test('Abrupt and bang-terminated comments', () => {
     const dom = new DOM('<!DOCTYPE html>\n<!--> <p>OK</p> <!-- -->');
-    t.equal(dom.at('p').text(), 'OK');
+    assert.equal(dom.at('p').text(), 'OK');
 
     const dom2 = new DOM('<!DOCTYPE html>\n<!---> <p>OK</p> <!-- -->');
-    t.equal(dom2.at('p').text(), 'OK');
+    assert.equal(dom2.at('p').text(), 'OK');
 
     const dom3 = new DOM('<!DOCTYPE html>\n<!-- --!> <p>OK</p> <!-- -->');
-    t.equal(dom3.at('p').text(), 'OK');
-
-    t.end();
+    assert.equal(dom3.at('p').text(), 'OK');
   });
 
-  t.test('Comment is not terminated by "-- >"', t => {
+  await t.test('Comment is not terminated by "-- >"', () => {
     const dom = new DOM('<!-- a > -- > b <blink>c</blink> -->');
-    t.same(dom.at('blink'), null);
-    t.equal(dom.currentNode.childNodes[0].value, ' a > -- > b <blink>c</blink> ');
-
-    t.end();
+    assert.deepEqual(dom.at('blink'), null);
+    assert.equal(dom.currentNode.childNodes[0].value, ' a > -- > b <blink>c</blink> ');
   });
 
-  t.test('"<" followed by space is not a tag opener', t => {
+  await t.test('"<" followed by space is not a tag opener', () => {
     const dom = new DOM('if a < script then="<!--"> </script> <p>FAIL</p>-->');
-    t.same(
+    assert.deepEqual(
       dom.find('script, p').map(el => el.toString()),
       []
     );
 
     const dom2 = new DOM('a < b');
-    t.equal(dom2.toString(), 'a &lt; b');
-    t.same(
+    assert.equal(dom2.toString(), 'a &lt; b');
+    assert.deepEqual(
       dom2.find('*').map(el => el.tag),
       []
     );
 
     const dom3 = new DOM('a < b <p>ok</p>');
-    t.same(
+    assert.deepEqual(
       dom3.find('*').map(el => el.tag),
       ['p']
     );
-    t.equal(dom3.at('p').text(), 'ok');
-
-    t.end();
+    assert.equal(dom3.at('p').text(), 'ok');
   });
 
-  t.test('Scoped selectors', t => {
+  await t.test('Scoped selectors', () => {
     const dom = new DOM(`
 <p>Zero</p>
 <div>
@@ -2491,43 +2340,42 @@ t.test('DOM', t => {
 </div>
 <p>Five</p>
 `);
-    t.equal(dom.at('div p').at(':scope').text(), 'One');
-    t.equal(dom.at('div').at(':scope p').text(), 'One');
-    t.equal(dom.at('div').at(':scope > p').text(), 'One');
-    t.equal(dom.at('div').at('> p').text(), 'One');
-    t.equal(dom.at('div p').at('+ p').text(), 'Two');
-    t.equal(dom.at('div p').at('~ p').text(), 'Two');
-    t.equal(dom.at('div p').at('~ p a').text(), 'Link');
-    t.equal(dom.at('div').at(':scope a').text(), 'Link');
-    t.equal(dom.at('div').at(':scope > a'), null);
-    t.equal(dom.at('div').at(':scope > p > a').text(), 'Link');
-    t.equal(dom.find('div')[1].at(':scope p').text(), 'Three');
-    t.equal(dom.find('div')[1].at(':scope > p').text(), 'Three');
-    t.equal(dom.find('div')[1].at('> p').text(), 'Three');
-    t.equal(dom.at('div p').at(':scope + p').text(), 'Two');
-    t.equal(dom.at('div').at(':scope > p:nth-child(2), p a').text(), 'Two');
-    t.equal(dom.at('div').at('p, :scope > p:nth-child(2)').text(), 'One');
-    t.equal(dom.at('div').at('p:not(:scope > *)').text(), 'Zero');
-    t.equal(dom.at('div p:nth-child(2)').at('*:is(:scope)').text(), 'Two');
-    t.equal(dom.at('div').at('div p, ~ p').text(), 'Five');
-    t.equal(dom.at('> p').text(), 'Zero');
-    t.equal(dom.at(':scope'), null);
-    t.equal(dom.at(':scope p').text(), 'Zero');
-    t.equal(dom.at(':scope div p').text(), 'One');
-    t.equal(dom.at(':scope p a').text(), 'Link');
-    t.equal(dom.at('> p').at('p ~ :scope'), null);
-    t.equal(dom.at('> p:last-child').at('p ~ :scope').text(), 'Five');
-    t.equal(dom.at('p:has(+ i)').text(), 'Four');
-    t.equal(dom.at('p:has(:scope ~ i)').text(), 'Three');
-    t.equal(dom.at('div:has(i) p').text(), 'Three');
-    t.equal(dom.at('div:has(> i) p').text(), 'Three');
-    t.equal(dom.find('div:not(:has(i)) > p').pop().text({recursive: true}), 'Link');
-    t.equal(dom.find('div:has(:not(p)) > p').pop().text({recursive: true}), 'Four');
-    t.equal(dom.at('div p').matches(':scope'), false);
-    t.end();
+    assert.equal(dom.at('div p').at(':scope').text(), 'One');
+    assert.equal(dom.at('div').at(':scope p').text(), 'One');
+    assert.equal(dom.at('div').at(':scope > p').text(), 'One');
+    assert.equal(dom.at('div').at('> p').text(), 'One');
+    assert.equal(dom.at('div p').at('+ p').text(), 'Two');
+    assert.equal(dom.at('div p').at('~ p').text(), 'Two');
+    assert.equal(dom.at('div p').at('~ p a').text(), 'Link');
+    assert.equal(dom.at('div').at(':scope a').text(), 'Link');
+    assert.equal(dom.at('div').at(':scope > a'), null);
+    assert.equal(dom.at('div').at(':scope > p > a').text(), 'Link');
+    assert.equal(dom.find('div')[1].at(':scope p').text(), 'Three');
+    assert.equal(dom.find('div')[1].at(':scope > p').text(), 'Three');
+    assert.equal(dom.find('div')[1].at('> p').text(), 'Three');
+    assert.equal(dom.at('div p').at(':scope + p').text(), 'Two');
+    assert.equal(dom.at('div').at(':scope > p:nth-child(2), p a').text(), 'Two');
+    assert.equal(dom.at('div').at('p, :scope > p:nth-child(2)').text(), 'One');
+    assert.equal(dom.at('div').at('p:not(:scope > *)').text(), 'Zero');
+    assert.equal(dom.at('div p:nth-child(2)').at('*:is(:scope)').text(), 'Two');
+    assert.equal(dom.at('div').at('div p, ~ p').text(), 'Five');
+    assert.equal(dom.at('> p').text(), 'Zero');
+    assert.equal(dom.at(':scope'), null);
+    assert.equal(dom.at(':scope p').text(), 'Zero');
+    assert.equal(dom.at(':scope div p').text(), 'One');
+    assert.equal(dom.at(':scope p a').text(), 'Link');
+    assert.equal(dom.at('> p').at('p ~ :scope'), null);
+    assert.equal(dom.at('> p:last-child').at('p ~ :scope').text(), 'Five');
+    assert.equal(dom.at('p:has(+ i)').text(), 'Four');
+    assert.equal(dom.at('p:has(:scope ~ i)').text(), 'Three');
+    assert.equal(dom.at('div:has(i) p').text(), 'Three');
+    assert.equal(dom.at('div:has(> i) p').text(), 'Three');
+    assert.equal(dom.find('div:not(:has(i)) > p').pop().text({recursive: true}), 'Link');
+    assert.equal(dom.find('div:has(:not(p)) > p').pop().text({recursive: true}), 'Four');
+    assert.equal(dom.at('div p').matches(':scope'), false);
   });
 
-  t.test('Namespace selectors', t => {
+  await t.test('Namespace selectors', () => {
     const dom = new DOM(
       `
 <tag xmlns:myns="coolns">
@@ -2538,34 +2386,32 @@ t.test('DOM', t => {
       {xml: true}
     );
     const ns = {cool: 'coolns'};
-    t.same(
+    assert.deepEqual(
       dom.find('cool|this', ns).map(el => el.text()),
       ['bar']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('cool|*', ns).map(el => el.text()),
       ['bar']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('|this', ns).map(el => el.text()),
       ['foo']
     );
-    t.same(
+    assert.deepEqual(
       dom.find('*|this', ns).map(el => el.text()),
       ['foo', 'bar']
     );
-    t.equal(dom.at('foo|*'), null);
+    assert.equal(dom.at('foo|*'), null);
 
     const dom2 = new DOM('<x:tag xmlns:x="ns" foo="bar" />', {xml: true});
-    t.equal(dom2.at('ns|tag', {ns: 'ns'}).attr.foo, 'bar');
+    assert.equal(dom2.at('ns|tag', {ns: 'ns'}).attr.foo, 'bar');
 
     const dom3 = new DOM('<foo xmlns=""><bar /></foo>', {xml: true});
-    t.not(dom3.at('|bar'), null);
-
-    t.end();
+    assert.notEqual(dom3.at('|bar'), null);
   });
 
-  t.test('Nested namespace selectors', t => {
+  await t.test('Nested namespace selectors', () => {
     const dom = new DOM(
       `
 <foo xmlns="ns:foo">
@@ -2580,443 +2426,399 @@ t.test('DOM', t => {
       {xml: true}
     );
     const ns = {foons: 'ns:foo', barns: 'ns:bar'};
-    t.not(dom.at('foons|foo', ns), null);
-    t.not(dom.at('foons|foo:not(barns|*)', ns), null);
-    t.not(dom.at('foo:not(|foo)', ns), null);
-    t.not(dom.at('foons|foo:root', ns), null);
-    t.not(dom.at('foo:is(:root, foons|*)', ns), null);
-    t.equal(dom.at('foons|foo:not(:root)', ns), null);
-    t.equal(dom.at('foons|tag', ns).attr.val, '1');
-    t.equal(dom.at('foons|tag:empty', ns).attr.val, '1');
-    t.not(dom.at('foo > foons|tag[val="1"]', ns), null);
-    t.not(dom.at('foons|foo foons|tag[val="1"]', ns), null);
-    t.not(dom.at('barns|bar', ns), null);
-    t.not(dom.at('barns|bar:not(foons|*)', ns), null);
-    t.not(dom.at('bar:not(|bar)', ns), null);
-    t.not(dom.at('bar:is(barns|*)', ns), null);
-    t.equal(dom.at('barns|bar:root', ns), null);
-    t.not(dom.at('bar:is(barns|*, :not(:root))', ns), null);
-    t.not(dom.at('foons|foo barns|bar', ns), null);
-    t.equal(dom.at('barns|tag', ns).attr.val, '2');
-    t.not(dom.at('barns|bar > barns|tag[val="2"]', ns), null);
-    t.not(dom.at('foons|foo barns|bar barns|baz', ns), null);
-    t.not(dom.at('foons|foo barns|bar barns|tag[val="2"] + barns|baz', ns), null);
-    t.not(dom.at('foons|foo barns|bar barns|tag[val="2"] ~ barns|baz', ns), null);
-    t.equal(dom.at('foons|bar', ns), null);
-    t.equal(dom.at('foons|baz', ns), null);
-    t.equal(dom.at('baz').matches('barns|*', ns), true);
-    t.equal(dom.at('barns|bar [hreflang|=en]', ns).text(), 'YADA');
-    t.equal(dom.at('barns|bar [hreflang|=en-US]', ns).text(), 'YADA');
-    t.equal(dom.at('barns|bar [hreflang|=en-US-yada]', ns), null);
-    t.equal(dom.at('barns|bar [hreflang|=e]', ns), null);
-    t.end();
+    assert.notEqual(dom.at('foons|foo', ns), null);
+    assert.notEqual(dom.at('foons|foo:not(barns|*)', ns), null);
+    assert.notEqual(dom.at('foo:not(|foo)', ns), null);
+    assert.notEqual(dom.at('foons|foo:root', ns), null);
+    assert.notEqual(dom.at('foo:is(:root, foons|*)', ns), null);
+    assert.equal(dom.at('foons|foo:not(:root)', ns), null);
+    assert.equal(dom.at('foons|tag', ns).attr.val, '1');
+    assert.equal(dom.at('foons|tag:empty', ns).attr.val, '1');
+    assert.notEqual(dom.at('foo > foons|tag[val="1"]', ns), null);
+    assert.notEqual(dom.at('foons|foo foons|tag[val="1"]', ns), null);
+    assert.notEqual(dom.at('barns|bar', ns), null);
+    assert.notEqual(dom.at('barns|bar:not(foons|*)', ns), null);
+    assert.notEqual(dom.at('bar:not(|bar)', ns), null);
+    assert.notEqual(dom.at('bar:is(barns|*)', ns), null);
+    assert.equal(dom.at('barns|bar:root', ns), null);
+    assert.notEqual(dom.at('bar:is(barns|*, :not(:root))', ns), null);
+    assert.notEqual(dom.at('foons|foo barns|bar', ns), null);
+    assert.equal(dom.at('barns|tag', ns).attr.val, '2');
+    assert.notEqual(dom.at('barns|bar > barns|tag[val="2"]', ns), null);
+    assert.notEqual(dom.at('foons|foo barns|bar barns|baz', ns), null);
+    assert.notEqual(dom.at('foons|foo barns|bar barns|tag[val="2"] + barns|baz', ns), null);
+    assert.notEqual(dom.at('foons|foo barns|bar barns|tag[val="2"] ~ barns|baz', ns), null);
+    assert.equal(dom.at('foons|bar', ns), null);
+    assert.equal(dom.at('foons|baz', ns), null);
+    assert.equal(dom.at('baz').matches('barns|*', ns), true);
+    assert.equal(dom.at('barns|bar [hreflang|=en]', ns).text(), 'YADA');
+    assert.equal(dom.at('barns|bar [hreflang|=en-US]', ns).text(), 'YADA');
+    assert.equal(dom.at('barns|bar [hreflang|=en-US-yada]', ns), null);
+    assert.equal(dom.at('barns|bar [hreflang|=e]', ns), null);
   });
 
-  t.test('Recursive text extraction excludes "script" and "style"', t => {
+  await t.test('Recursive text extraction excludes "script" and "style"', () => {
     const dom = new DOM('<div>a<script>b</script><style>c</style><p>d</p></div>');
-    t.equal(dom.text({recursive: true}), 'ad');
-    t.equal(dom.at('script').text(), 'b');
+    assert.equal(dom.text({recursive: true}), 'ad');
+    assert.equal(dom.at('script').text(), 'b');
 
     const dom2 = new DOM('<div>a<script>b</script><style>c</style></div>', {xml: true});
-    t.equal(dom2.text({recursive: true}), 'abc');
-
-    t.end();
+    assert.equal(dom2.text({recursive: true}), 'abc');
   });
 
-  t.test('CDATA, processing instructions and DOCTYPE end at the first ">" in HTML', t => {
+  await t.test('CDATA, processing instructions and DOCTYPE end at the first ">" in HTML', () => {
     const dom = new DOM('<![CDATA[><img src=x onerror=alert(1)>]]>');
-    t.ok(dom.currentNode.childNodes[0] instanceof CDATANode);
-    t.equal(dom.currentNode.childNodes[0].value, '');
-    t.equal(dom.at('img').attr.onerror, 'alert(1)');
-    t.equal(dom.currentNode.childNodes[2].value, ']]>');
+    assert.ok(dom.currentNode.childNodes[0] instanceof CDATANode);
+    assert.equal(dom.currentNode.childNodes[0].value, '');
+    assert.equal(dom.at('img').attr.onerror, 'alert(1)');
+    assert.equal(dom.currentNode.childNodes[2].value, ']]>');
     dom.find('img').forEach(el => el.remove());
-    t.equal(dom.toString(), '<![CDATA[]]>]]&gt;');
+    assert.equal(dom.toString(), '<![CDATA[]]>]]&gt;');
 
     const dom2 = new DOM('<?><img src=x onerror=alert(1)>?>');
-    t.ok(dom2.currentNode.childNodes[0] instanceof PINode);
-    t.equal(dom2.at('img').attr.onerror, 'alert(1)');
+    assert.ok(dom2.currentNode.childNodes[0] instanceof PINode);
+    assert.equal(dom2.at('img').attr.onerror, 'alert(1)');
     dom2.find('img').forEach(el => el.remove());
-    t.equal(dom2.toString(), '<??>?&gt;');
+    assert.equal(dom2.toString(), '<??>?&gt;');
 
     const dom3 = new DOM('<!DOCTYPE html [><img src=x onerror=alert(1)>]>');
-    t.ok(dom3.currentNode.childNodes[0] instanceof DoctypeNode);
-    t.equal(dom3.at('img').attr.onerror, 'alert(1)');
+    assert.ok(dom3.currentNode.childNodes[0] instanceof DoctypeNode);
+    assert.equal(dom3.at('img').attr.onerror, 'alert(1)');
     dom3.find('img').forEach(el => el.remove());
-    t.equal(dom3.toString(), '<!DOCTYPE html [>]&gt;');
+    assert.equal(dom3.toString(), '<!DOCTYPE html [>]&gt;');
 
     const dom4 = new DOM('<p><![CDATA[1 < 2]]><?php echo 1?></p>');
-    t.equal(dom4.toString(), '<p><![CDATA[1 < 2]]><?php echo 1?></p>');
+    assert.equal(dom4.toString(), '<p><![CDATA[1 < 2]]><?php echo 1?></p>');
 
     const dom5 = new DOM('<svg><script><![CDATA[ if (a > b) {} ]]></script></svg>');
-    t.ok(dom5.at('script').currentNode.childNodes[0] instanceof CDATANode);
-    t.equal(dom5.toString(), '<svg><script><![CDATA[ if (a > b) {} ]]></script></svg>');
+    assert.ok(dom5.at('script').currentNode.childNodes[0] instanceof CDATANode);
+    assert.equal(dom5.toString(), '<svg><script><![CDATA[ if (a > b) {} ]]></script></svg>');
 
     const dom6 = new DOM('<svg><foreignObject><![CDATA[><img src=x onerror=alert(1)>]]></foreignObject></svg>');
-    t.equal(dom6.at('foreignobject img').attr.onerror, 'alert(1)');
+    assert.equal(dom6.at('foreignobject img').attr.onerror, 'alert(1)');
 
     const dom7 = new DOM('<root><![CDATA[><img src=x onerror=alert(1)>]]></root>', {xml: true});
-    t.equal(dom7.at('img'), null);
-    t.equal(dom7.at('root').text(), '><img src=x onerror=alert(1)>');
-
-    t.end();
+    assert.equal(dom7.at('img'), null);
+    assert.equal(dom7.at('root').text(), '><img src=x onerror=alert(1)>');
   });
 
-  t.test('"style" and "script" in foreign content', t => {
+  await t.test('"style" and "script" in foreign content', () => {
     const dom = new DOM('<svg><style><img src=x onerror=alert(1)></style></svg>');
-    t.equal(dom.at('svg > style > img').attr.onerror, 'alert(1)');
+    assert.equal(dom.at('svg > style > img').attr.onerror, 'alert(1)');
     dom.find('img').forEach(el => el.remove());
-    t.equal(dom.toString(), '<svg><style></style></svg>');
+    assert.equal(dom.toString(), '<svg><style></style></svg>');
 
     const dom2 = new DOM('<math><script><img src=x onerror=alert(1)></script></math>');
-    t.equal(dom2.at('math > script > img').attr.onerror, 'alert(1)');
+    assert.equal(dom2.at('math > script > img').attr.onerror, 'alert(1)');
 
     const dom3 = new DOM('<svg><title><img src=x onerror=alert(1)></title></svg>');
-    t.equal(dom3.at('svg > title > img').attr.onerror, 'alert(1)');
+    assert.equal(dom3.at('svg > title > img').attr.onerror, 'alert(1)');
 
     const dom4 = new DOM('<svg><foreignObject><style><b>test</b></style></foreignObject></svg>');
-    t.equal(dom4.at('b'), null);
-    t.equal(dom4.at('style').text(), '<b>test</b>');
+    assert.equal(dom4.at('b'), null);
+    assert.equal(dom4.at('style').text(), '<b>test</b>');
 
     const dom5 = new DOM('<math><mi><style><b>test</b></style></mi></math>');
-    t.equal(dom5.at('b'), null);
+    assert.equal(dom5.at('b'), null);
 
     const dom6 = new DOM('<math><annotation-xml><style><b>test</b></style></annotation-xml></math>');
-    t.not(dom6.at('b'), null);
+    assert.notEqual(dom6.at('b'), null);
 
     const dom7 = new DOM(
       '<math><annotation-xml encoding="text/html"><style><b>test</b></style></annotation-xml></math>'
     );
-    t.equal(dom7.at('b'), null);
-
-    t.end();
+    assert.equal(dom7.at('b'), null);
   });
 
-  t.test('Raw text end tags', t => {
+  await t.test('Raw text end tags', () => {
     const dom = new DOM('<style></style/><img src=x onerror=alert(1)></style>');
-    t.equal(dom.at('style').text(), '');
-    t.equal(dom.at('img').attr.onerror, 'alert(1)');
+    assert.equal(dom.at('style').text(), '');
+    assert.equal(dom.at('img').attr.onerror, 'alert(1)');
     dom.find('img').forEach(el => el.remove());
-    t.equal(dom.toString(), '<style></style>');
+    assert.equal(dom.toString(), '<style></style>');
 
     const dom2 = new DOM('<script>1</script/><img src=x onerror=alert(1)></script>');
-    t.equal(dom2.at('script').text(), '1');
-    t.equal(dom2.at('img').attr.onerror, 'alert(1)');
+    assert.equal(dom2.at('script').text(), '1');
+    assert.equal(dom2.at('img').attr.onerror, 'alert(1)');
 
     const dom3 = new DOM('<style>a</style foo="bar">b');
-    t.equal(dom3.at('style').text(), 'a');
-    t.equal(dom3.toString(), '<style>a</style>b');
+    assert.equal(dom3.at('style').text(), 'a');
+    assert.equal(dom3.toString(), '<style>a</style>b');
 
     const dom4 = new DOM('<title>a</title/>b');
-    t.equal(dom4.at('title').text(), 'a');
-    t.equal(dom4.toString(), '<title>a</title>b');
+    assert.equal(dom4.at('title').text(), 'a');
+    assert.equal(dom4.toString(), '<title>a</title>b');
 
     const dom5 = new DOM('<div><p>a</p/>b</div>');
-    t.equal(dom5.toString(), '<div><p>a</p>b</div>');
-
-    t.end();
+    assert.equal(dom5.toString(), '<div><p>a</p>b</div>');
   });
 
-  t.test('Raw text moved out of "style" and "script"', t => {
+  await t.test('Raw text moved out of "style" and "script"', () => {
     const dom = new DOM('<p><style><img src=x onerror=alert(1)></style></p>');
     dom.find(':not(p)').forEach(el => el.strip());
-    t.equal(dom.toString(), '<p>&lt;img src=x onerror=alert(1)&gt;</p>');
+    assert.equal(dom.toString(), '<p>&lt;img src=x onerror=alert(1)&gt;</p>');
 
     const dom2 = new DOM('<script><b>test</b></script>');
     dom2.at('script').wrapContent('<div></div>');
-    t.equal(dom2.toString(), '<script><div>&lt;b&gt;test&lt;/b&gt;</div></script>');
+    assert.equal(dom2.toString(), '<script><div>&lt;b&gt;test&lt;/b&gt;</div></script>');
 
     const dom3 = new DOM('<p></p>');
     dom3.at('p').appendContent(DOM.newTag('div', new SafeString('<b>test</b>')));
-    t.equal(dom3.toString(), '<p><div><b>test</b></div></p>');
-
-    t.end();
+    assert.equal(dom3.toString(), '<p><div><b>test</b></div></p>');
   });
 
-  t.test('Character references', t => {
+  await t.test('Character references', () => {
     const dom = new DOM('<div><p>Alex</p></div>');
     dom.at('div').replace('&#x27;hi');
-    t.equal(dom.toString(), '&#39;hi');
+    assert.equal(dom.toString(), '&#39;hi');
 
     const dom2 = new DOM('<div><p>Alex</p></div>');
     dom2.at('div').replaceContent('&#x27;hi');
-    t.equal(dom2.toString(), '<div>&#39;hi</div>');
+    assert.equal(dom2.toString(), '<div>&#39;hi</div>');
 
     const dom3 = new DOM('<p>&#65;&nbsp;&copy;&acE;&#x80;&#0;</p>');
-    t.equal(dom3.at('p').text(), 'A ©∾̳€�');
-    t.equal(dom3.toString(), '<p>A ©∾̳€�</p>');
+    assert.equal(dom3.at('p').text(), 'A ©∾̳€�');
+    assert.equal(dom3.toString(), '<p>A ©∾̳€�</p>');
 
     const dom4 = new DOM('<a href="/?f&lt=bar&amp;x=&#x27;&copy" title="&ltr&gt;">test</a>');
-    t.equal(dom4.at('a').attr.href, "/?f&lt=bar&x='©");
-    t.equal(dom4.at('a').attr.title, '&ltr>');
+    assert.equal(dom4.at('a').attr.href, "/?f&lt=bar&x='©");
+    assert.equal(dom4.at('a').attr.title, '&ltr>');
 
     const dom5 = new DOM('<title>&#x3C;/title&#x3E;&#x3c;img&#x3e;</title><textarea>&#60;/textarea&#62;</textarea>');
-    t.equal(dom5.at('title').text(), '</title><img>');
-    t.equal(dom5.at('textarea').text(), '</textarea>');
-    t.equal(dom5.toString(), '<title>&lt;/title&gt;&lt;img&gt;</title><textarea>&lt;/textarea&gt;</textarea>');
+    assert.equal(dom5.at('title').text(), '</title><img>');
+    assert.equal(dom5.at('textarea').text(), '</textarea>');
+    assert.equal(dom5.toString(), '<title>&lt;/title&gt;&lt;img&gt;</title><textarea>&lt;/textarea&gt;</textarea>');
 
     const dom6 = new DOM('<foo bar="&#x27;">&nbsp;&#x41;</foo>', {xml: true});
-    t.equal(dom6.at('foo').attr.bar, "'");
-    t.equal(dom6.at('foo').text(), ' A');
-
-    t.end();
+    assert.equal(dom6.at('foo').attr.bar, "'");
+    assert.equal(dom6.at('foo').text(), ' A');
   });
 
-  t.test('Deeply nested elements', t => {
+  await t.test('Deeply nested elements', () => {
     const dom = new DOM('<div>'.repeat(1000) + 'test');
-    t.equal(dom.find('div').length, 1000);
-    t.equal(dom.at('div').children().length, 1);
-    t.equal(dom.find('div > div').length, 999);
-    t.ok(dom.find('div:empty').length > 1, 'elements beyond the limit become siblings');
-    t.equal(dom.text(), '');
-    t.equal(dom.at('div').text({recursive: true}), 'test');
+    assert.equal(dom.find('div').length, 1000);
+    assert.equal(dom.at('div').children().length, 1);
+    assert.equal(dom.find('div > div').length, 999);
+    assert.ok(dom.find('div:empty').length > 1, 'elements beyond the limit become siblings');
+    assert.equal(dom.text(), '');
+    assert.equal(dom.at('div').text({recursive: true}), 'test');
 
     const xml = new DOM('<a>'.repeat(600), {xml: true});
-    t.equal(xml.find('a').length, 600);
-
-    t.end();
+    assert.equal(xml.find('a').length, 600);
   });
 
-  t.test('Unclosed constructs', t => {
-    t.equal(new DOM('<!--'.repeat(3) + 'test').toString(), '&lt;!--&lt;!--&lt;!--test');
-    t.equal(new DOM('<!-- a --><!--<!-- b -->').toString(), '<!-- a --><!--<!-- b -->');
-    t.equal(new DOM('<![CDATA[x<![cdata[y').toString(), '&lt;![CDATA[x&lt;![cdata[y');
-    t.equal(new DOM('<?a<?b').toString(), '&lt;?a&lt;?b');
-    t.equal(new DOM('<title>a<title>b').at('title').text(), 'a');
-    t.equal(new DOM('<title>a</title><title>b').find('title').length, 2);
+  await t.test('Unclosed constructs', () => {
+    assert.equal(new DOM('<!--'.repeat(3) + 'test').toString(), '&lt;!--&lt;!--&lt;!--test');
+    assert.equal(new DOM('<!-- a --><!--<!-- b -->').toString(), '<!-- a --><!--<!-- b -->');
+    assert.equal(new DOM('<![CDATA[x<![cdata[y').toString(), '&lt;![CDATA[x&lt;![cdata[y');
+    assert.equal(new DOM('<?a<?b').toString(), '&lt;?a&lt;?b');
+    assert.equal(new DOM('<title>a<title>b').at('title').text(), 'a');
+    assert.equal(new DOM('<title>a</title><title>b').find('title').length, 2);
 
     const start = Date.now();
     new DOM('<!--<![CDATA[<?<title>'.repeat(20000));
-    t.ok(Date.now() - start < 2000, 'linear time');
-
-    t.end();
+    assert.ok(Date.now() - start < 2000, 'linear time');
   });
 
-  t.test('Many siblings', t => {
+  await t.test('Many siblings', () => {
     const dom = new DOM('<div>' + '<p>x</p><b>y</b>'.repeat(5000) + '</div>');
     const start = Date.now();
-    t.equal(dom.find('p + b').length, 5000);
-    t.equal(dom.find('b + p').length, 4999);
-    t.equal(dom.find('p ~ p').length, 4999);
-    t.equal(dom.find('b ~ p').length, 4999);
-    t.equal(dom.find('p:nth-child(4n+1)').length, 2500);
-    t.equal(dom.find('p:nth-of-type(2n)').length, 2500);
-    t.equal(dom.find('b:nth-last-child(2)').length, 0);
-    t.equal(dom.find('p:nth-last-child(2)').length, 1);
-    t.equal(dom.find('p:only-of-type').length, 0);
+    assert.equal(dom.find('p + b').length, 5000);
+    assert.equal(dom.find('b + p').length, 4999);
+    assert.equal(dom.find('p ~ p').length, 4999);
+    assert.equal(dom.find('b ~ p').length, 4999);
+    assert.equal(dom.find('p:nth-child(4n+1)').length, 2500);
+    assert.equal(dom.find('p:nth-of-type(2n)').length, 2500);
+    assert.equal(dom.find('b:nth-last-child(2)').length, 0);
+    assert.equal(dom.find('p:nth-last-child(2)').length, 1);
+    assert.equal(dom.find('p:only-of-type').length, 0);
     const ps = dom.find('p');
-    t.ok(ps[ps.length - 1].matches('b + p'));
-    t.notOk(dom.at('p').matches('b + p'));
-    t.ok(dom.at('b').matches('p ~ b:nth-child(2)'));
-    t.ok(Date.now() - start < 2000, 'linear time');
-    t.end();
+    assert.ok(ps[ps.length - 1].matches('b + p'));
+    assert.equal(dom.at('p').matches('b + p'), false);
+    assert.ok(dom.at('b').matches('p ~ b:nth-child(2)'));
+    assert.ok(Date.now() - start < 2000, 'linear time');
   });
 
-  t.test('Markup that ends at the first ">" in HTML', t => {
-    t.test('HTML', t => {
+  await t.test('Markup that ends at the first ">" in HTML', async t => {
+    await t.test('HTML', () => {
       const dom = new DOM('<!DOCTYPE html><p>a<?php echo 1>b<![CDATA[ c >d<!DOCTYPE a [ b>e</p>');
-      t.same(
+      assert.deepEqual(
         dom.at('p').currentNode.childNodes.map(node => node.nodeType),
         ['#text', '#pi', '#text', '#cdata', '#text', '#doctype', '#text']
       );
-      t.equal(dom.toString(), '<!DOCTYPE html><p>a<?php echo 1?>b<![CDATA[ c ]]>d<!DOCTYPE a [ b>e</p>');
-      t.equal(new DOM('<!DOCTYPE>a').currentNode.childNodes[0].nodeType, '#doctype');
-      t.end();
+      assert.equal(dom.toString(), '<!DOCTYPE html><p>a<?php echo 1?>b<![CDATA[ c ]]>d<!DOCTYPE a [ b>e</p>');
+      assert.equal(new DOM('<!DOCTYPE>a').currentNode.childNodes[0].nodeType, '#doctype');
     });
 
-    t.test('Foreign content', t => {
+    await t.test('Foreign content', () => {
       const dom = new DOM('<svg><![CDATA[a>b]]></svg><![CDATA[a>b]]>');
-      t.equal(dom.at('svg').text(), 'a>b');
-      t.equal(dom.toString(), '<svg><![CDATA[a>b]]></svg><![CDATA[a]]>b]]&gt;');
-      t.end();
+      assert.equal(dom.at('svg').text(), 'a>b');
+      assert.equal(dom.toString(), '<svg><![CDATA[a>b]]></svg><![CDATA[a]]>b]]&gt;');
     });
-
-    t.end();
   });
 
-  t.test('DOCTYPE with internal subset in XML', t => {
+  await t.test('DOCTYPE with internal subset in XML', () => {
     const dom = new DOM('<?xml version="1.0"?><!DOCTYPE a [ <!ENTITY b "[c]"> ]><a>d</a>', {xml: true});
-    t.equal(dom.at('a').text(), 'd');
-    t.equal(dom.currentNode.childNodes[1].name, 'a [ <!ENTITY b "[c]"> ]');
+    assert.equal(dom.at('a').text(), 'd');
+    assert.equal(dom.currentNode.childNodes[1].name, 'a [ <!ENTITY b "[c]"> ]');
 
     const dom2 = new DOM('<?xml version="1.0"?><!DOCTYPE a []><a>d<b>]></b></a>', {xml: true});
-    t.equal(dom2.at('a > b').text(), ']>');
-    t.equal(dom2.currentNode.childNodes[1].name, 'a []');
-    t.end();
+    assert.equal(dom2.at('a > b').text(), ']>');
+    assert.equal(dom2.currentNode.childNodes[1].name, 'a []');
   });
 
-  t.test('Tags in the attributes of incomplete tags', t => {
+  await t.test('Tags in the attributes of incomplete tags', () => {
     const dom = new DOM('<a b=<a b=<a b=x 1<p c=<i d="e">f</p>');
-    t.equal(dom.toString(), '&lt;a b=&lt;a b=&lt;a b=x 1<p c="&lt;i" d="e">f</p>');
+    assert.equal(dom.toString(), '&lt;a b=&lt;a b=&lt;a b=x 1<p c="&lt;i" d="e">f</p>');
     const dom2 = new DOM('<a b="<p>c</p>" 1 <a b="<i>d</i>" 1');
-    t.equal(dom2.toString(), '&lt;a b=&quot;<p>c</p>&quot; 1 &lt;a b=&quot;<i>d</i>&quot; 1');
-    t.end();
+    assert.equal(dom2.toString(), '&lt;a b=&quot;<p>c</p>&quot; 1 &lt;a b=&quot;<i>d</i>&quot; 1');
   });
 
-  t.test('Optional end tags do not cross SVG elements', t => {
+  await t.test('Optional end tags do not cross SVG elements', () => {
     const dom = new DOM('<table><tr><td>a<svg><tr><b>c<tr>d<svg><b><tr>e');
-    t.equal(
+    assert.equal(
       dom.toString(),
       '<table><tr><td>a<svg><tr><b>c</b></tr><tr>d<svg><b><tr>e</tr></b></svg></tr></svg></td></tr></table>'
     );
-    t.end();
   });
 
-  t.test('Optional end tags in ruby', t => {
+  await t.test('Optional end tags in ruby', () => {
     const dom = new DOM('<ruby><rt>a<ruby>b<rt>c</ruby><rt>d</ruby>');
-    t.equal(dom.toString(), '<ruby><rt>a<ruby>b<rt>c</rt></ruby></rt><rt>d</rt></ruby>');
-    t.end();
+    assert.equal(dom.toString(), '<ruby><rt>a<ruby>b<rt>c</rt></ruby></rt><rt>d</rt></ruby>');
   });
 
-  t.test('Combinators in pseudo-classes', t => {
+  await t.test('Combinators in pseudo-classes', async t => {
     const dom = new DOM(`<main>
   <div id="a"><p id="b"><i id="c">C</i></p><p id="d">D</p><b id="e">E</b><p id="f">F</p></div>
   <div id="g"><div id="h"><p id="i"><b id="j">J</b><i id="k">K</i></p></div><i id="l">L</i></div>
 </main>`);
     const ids = elements => elements.map(el => el.attr.id).join(' ');
 
-    t.test(':not() and :is()', t => {
-      t.equal(ids(dom.find('p:not(div div p)')), 'b d f');
-      t.equal(ids(dom.find('p:is(div > p)')), 'b d f i');
-      t.equal(ids(dom.find('p:not(p ~ p)')), 'b i');
-      t.equal(ids(dom.find('p:is(b ~ p)')), 'f');
-      t.equal(ids(dom.find('p:is(b + p)')), 'f');
-      t.equal(ids(dom.find('p:not(p + b ~ p)')), 'b d i');
-      t.equal(ids(dom.find('i:is(div p > i)')), 'c k');
-      t.end();
+    await t.test(':not() and :is()', () => {
+      assert.equal(ids(dom.find('p:not(div div p)')), 'b d f');
+      assert.equal(ids(dom.find('p:is(div > p)')), 'b d f i');
+      assert.equal(ids(dom.find('p:not(p ~ p)')), 'b i');
+      assert.equal(ids(dom.find('p:is(b ~ p)')), 'f');
+      assert.equal(ids(dom.find('p:is(b + p)')), 'f');
+      assert.equal(ids(dom.find('p:not(p + b ~ p)')), 'b d i');
+      assert.equal(ids(dom.find('i:is(div p > i)')), 'c k');
     });
 
-    t.test(':not() and :is() can match ancestors outside of the element', t => {
-      t.equal(ids(dom.at('#a').find('p:not(main p)')), '');
-      t.equal(ids(dom.at('#a').find('p:is(main > * p)')), 'b d f');
-      t.end();
+    await t.test(':not() and :is() can match ancestors outside of the element', () => {
+      assert.equal(ids(dom.at('#a').find('p:not(main p)')), '');
+      assert.equal(ids(dom.at('#a').find('p:is(main > * p)')), 'b d f');
     });
 
-    t.test(':has()', t => {
-      t.equal(ids(dom.find('div:has(i)')), 'a g h');
-      t.equal(ids(dom.find('div:has(> i)')), 'g');
-      t.equal(ids(dom.find('div:has(p b, > b)')), 'a g h');
-      t.equal(ids(dom.find('div:has(p > b + i)')), 'g h');
-      t.equal(ids(dom.find('p:has(~ b)')), 'b d');
-      t.equal(ids(dom.find('p:has(+ b)')), 'd');
-      t.equal(ids(dom.find('p:has(~ p ~ b)')), 'b');
-      t.equal(ids(dom.find('div:has(p:not(#a p))')), 'g h');
-      t.equal(ids(dom.find('div:has(u)')), '');
-      t.end();
+    await t.test(':has()', () => {
+      assert.equal(ids(dom.find('div:has(i)')), 'a g h');
+      assert.equal(ids(dom.find('div:has(> i)')), 'g');
+      assert.equal(ids(dom.find('div:has(p b, > b)')), 'a g h');
+      assert.equal(ids(dom.find('div:has(p > b + i)')), 'g h');
+      assert.equal(ids(dom.find('p:has(~ b)')), 'b d');
+      assert.equal(ids(dom.find('p:has(+ b)')), 'd');
+      assert.equal(ids(dom.find('p:has(~ p ~ b)')), 'b');
+      assert.equal(ids(dom.find('div:has(p:not(#a p))')), 'g h');
+      assert.equal(ids(dom.find('div:has(u)')), '');
     });
 
-    t.test(':has() does not match the element itself', t => {
-      t.equal(ids(dom.find('p:has(* i)')), '');
-      t.equal(ids(dom.find('div:has(div p)')), 'g');
-      t.end();
+    await t.test(':has() does not match the element itself', () => {
+      assert.equal(ids(dom.find('p:has(* i)')), '');
+      assert.equal(ids(dom.find('div:has(div p)')), 'g');
     });
 
-    t.test('Deeply nested elements', t => {
+    await t.test('Deeply nested elements', () => {
       const dom = new DOM('<b>'.repeat(300));
-      t.equal(dom.find('b:has(b b)').length, 298);
-      t.equal(dom.find('b:has(b u)').length, 0);
-      t.equal(dom.find('b:not(b b)').length, 1);
-      t.equal(dom.find('b b b').length, 298);
-      t.end();
+      assert.equal(dom.find('b:has(b b)').length, 298);
+      assert.equal(dom.find('b:has(b u)').length, 0);
+      assert.equal(dom.find('b:not(b b)').length, 1);
+      assert.equal(dom.find('b b b').length, 298);
     });
 
-    t.test('Relatives', t => {
-      t.equal(ids(dom.at('#a').children('b ~ p')), 'f');
-      t.equal(ids(dom.at('#f').preceding('p + p')), 'd');
-      t.equal(ids(dom.at('#b').following('p ~ p')), 'd f');
-      t.equal(ids(dom.at('#j').ancestors('div div')), 'h');
-      t.end();
+    await t.test('Relatives', () => {
+      assert.equal(ids(dom.at('#a').children('b ~ p')), 'f');
+      assert.equal(ids(dom.at('#f').preceding('p + p')), 'd');
+      assert.equal(ids(dom.at('#b').following('p ~ p')), 'd f');
+      assert.equal(ids(dom.at('#j').ancestors('div div')), 'h');
     });
-
-    t.end();
   });
 
-  t.test('Relative selectors only match descendants and siblings', t => {
+  await t.test('Relative selectors only match descendants and siblings', async t => {
     const dom = new DOM(
       '<div id="a"><p id="b"><i id="c"></i></p><p id="d"></p></div><div id="e"><p id="f"><i id="g"></i></p></div>'
     );
     const ids = elements => elements.map(el => el.attr.id).join(' ');
 
-    t.test('Nested ":has"', t => {
-      t.equal(ids(dom.at('#a').find('p:has(> i)')), 'b');
-      t.equal(ids(dom.at('#a').find('> p:has(> i)')), 'b');
-      t.equal(ids(dom.at('#a').find('p:not(:has(> i))')), 'd');
-      t.equal(ids(dom.at('#e').find('p:has(:scope > i)')), 'f');
-      t.equal(ids(dom.at(':root').find('+ div:has(p:has(> i))')), 'e');
-      t.equal(ids(dom.find('div:has(p:has(> i))')), 'a e');
-      t.equal(ids(dom.find('div:has(p:has(+ p))')), 'a');
-      t.end();
+    await t.test('Nested ":has"', () => {
+      assert.equal(ids(dom.at('#a').find('p:has(> i)')), 'b');
+      assert.equal(ids(dom.at('#a').find('> p:has(> i)')), 'b');
+      assert.equal(ids(dom.at('#a').find('p:not(:has(> i))')), 'd');
+      assert.equal(ids(dom.at('#e').find('p:has(:scope > i)')), 'f');
+      assert.equal(ids(dom.at(':root').find('+ div:has(p:has(> i))')), 'e');
+      assert.equal(ids(dom.find('div:has(p:has(> i))')), 'a e');
+      assert.equal(ids(dom.find('div:has(p:has(+ p))')), 'a');
     });
 
-    t.test('Siblings', t => {
-      t.equal(ids(dom.at('#a').find('~ div i')), 'g');
-      t.equal(ids(dom.at('#b').find('+ p, > i')), 'c d');
-      t.equal(ids(dom.at('#d').find('+ p')), '');
-      t.equal(ids(dom.at('#a').find('> p:not(+ p)')), 'b d');
-      t.equal(ids(dom.find('> div, + div')), 'a e');
-      t.end();
+    await t.test('Siblings', () => {
+      assert.equal(ids(dom.at('#a').find('~ div i')), 'g');
+      assert.equal(ids(dom.at('#b').find('+ p, > i')), 'c d');
+      assert.equal(ids(dom.at('#d').find('+ p')), '');
+      assert.equal(ids(dom.at('#a').find('> p:not(+ p)')), 'b d');
+      assert.equal(ids(dom.find('> div, + div')), 'a e');
     });
 
-    t.test('Results for parents', t => {
-      t.equal(ids(dom.find('p:not(div:has(> #d) p)')), 'f');
-      t.equal(ids(dom.find('p:is(div:has(> #d) > p)')), 'b d');
-      t.equal(ids(dom.at('#a').children('#a > p, #e > p')), 'b d');
-      t.end();
+    await t.test('Results for parents', () => {
+      assert.equal(ids(dom.find('p:not(div:has(> #d) p)')), 'f');
+      assert.equal(ids(dom.find('p:is(div:has(> #d) > p)')), 'b d');
+      assert.equal(ids(dom.at('#a').children('#a > p, #e > p')), 'b d');
     });
-
-    t.end();
   });
 
-  t.test('Class names separated by a lot of whitespace', t => {
+  await t.test('Class names separated by a lot of whitespace', () => {
     const dom = new DOM(`<p class=" a \n\t b${' '.repeat(100)}c ">x</p>`);
-    for (const name of ['a', 'b', 'c']) t.equal(dom.find(`.${name}`).length, 1);
-    t.equal(dom.find('.d').length, 0);
-    t.end();
+    for (const name of ['a', 'b', 'c']) assert.equal(dom.find(`.${name}`).length, 1);
+    assert.equal(dom.find('.d').length, 0);
   });
 
-  t.test('Siblings used in different order', t => {
+  await t.test('Siblings used in different order', () => {
     const html = [1, 2, 3, 4, 5].map(n => `<b>${n}</b>-`).join('');
     const dom = new DOM(html);
-    t.equal(
+    assert.equal(
       dom
         .find('b')
         .map(el => el.next() ?? 'x')
         .join(''),
       '<b>2</b><b>3</b><b>4</b><b>5</b>x'
     );
-    t.equal(
+    assert.equal(
       dom
         .find('b')
         .map(el => el.previous() ?? 'x')
         .join(''),
       'x<b>1</b><b>2</b><b>3</b><b>4</b>'
     );
-    t.same(new DOM('<p></p>').next(), null);
-    t.same(new DOM('<p></p>').previous(), null);
+    assert.deepEqual(new DOM('<p></p>').next(), null);
+    assert.deepEqual(new DOM('<p></p>').previous(), null);
     dom.find('b').forEach(el => el.strip());
-    t.equal(dom.toString(), '1-2-3-4-5-');
-    t.end();
+    assert.equal(dom.toString(), '1-2-3-4-5-');
   });
 
-  t.test('Elements with multiple children', t => {
+  await t.test('Elements with multiple children', () => {
     const html = '<p>a<b>b</b>c<i>d</i></p>';
 
     const dom = new DOM(`<div>${html}</div>`);
     dom.at('p').strip();
-    t.equal(dom.toString(), '<div>a<b>b</b>c<i>d</i></div>');
+    assert.equal(dom.toString(), '<div>a<b>b</b>c<i>d</i></div>');
 
     const dom2 = new DOM(html);
     dom2.at('p').replaceContent('<u>e</u>f');
-    t.equal(dom2.toString(), '<p><u>e</u>f</p>');
+    assert.equal(dom2.toString(), '<p><u>e</u>f</p>');
 
-    t.equal(new DOM(`<template>${html}<p>e</p></template>`).toString(), `<template>${html}<p>e</p></template>`);
+    assert.equal(new DOM(`<template>${html}<p>e</p></template>`).toString(), `<template>${html}<p>e</p></template>`);
 
-    t.equal(new DOM('<template><b>1</b><i>2</i></template>', {xml: true}).at('template > i').text(), '2');
+    assert.equal(new DOM('<template><b>1</b><i>2</i></template>', {xml: true}).at('template > i').text(), '2');
 
     const dom3 = new DOM('<div>' + '<b>x</b>'.repeat(200000) + '</div>');
-    t.equal(dom3.text({recursive: true}).length, 200000);
-    t.equal(new DOM('a<b>b<i>c</i>d</b>e').text({recursive: true}), 'abcde');
-    t.end();
+    assert.equal(dom3.text({recursive: true}).length, 200000);
+    assert.equal(new DOM('a<b>b<i>c</i>d</b>e').text({recursive: true}), 'abcde');
   });
-
-  t.end();
 });

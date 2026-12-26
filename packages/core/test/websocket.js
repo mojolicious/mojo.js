@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import {sleep} from '../src/util.ts';
-import t from 'tap';
 
-t.test('WebSocket', async t => {
+test('WebSocket', async t => {
   const app = mojo();
 
   if (app.mode === 'development') app.log.level = 'debug';
@@ -50,13 +51,14 @@ t.test('WebSocket', async t => {
     });
   });
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Hello World', async () => {
     (await ua.getOk('/')).statusIs(200).bodyIs('Hello Mojo!');
   });
 
-  await t.test('WebSocket roundtrip', async t => {
+  await t.test('WebSocket roundtrip', async () => {
     const ws = await ua.websocket('/ws');
     await ws.send('Hello Mojo!');
     const message = await new Promise(resolve => {
@@ -65,11 +67,11 @@ t.test('WebSocket', async t => {
         ws.close();
       });
     });
-    t.equal(message, 'Hello Mojo!');
-    t.same(ws.jsonMode, false);
+    assert.equal(message, 'Hello Mojo!');
+    assert.deepEqual(ws.jsonMode, false);
   });
 
-  await t.test('WebSocket roundtrip (client iterator)', async t => {
+  await t.test('WebSocket roundtrip (client iterator)', async () => {
     const ws = await ua.websocket('/ws');
     ws.send('Hello Mojo!');
     let result;
@@ -77,10 +79,10 @@ t.test('WebSocket', async t => {
       result = message;
       ws.close();
     }
-    t.equal(result, 'Hello Mojo!');
+    assert.equal(result, 'Hello Mojo!');
   });
 
-  await t.test('WebSocket roundtrip (server iterator)', async t => {
+  await t.test('WebSocket roundtrip (server iterator)', async () => {
     const ws = await ua.websocket('/ws/iterator');
     ws.send('Hello Mojo!');
     const message = await new Promise(resolve => {
@@ -89,26 +91,26 @@ t.test('WebSocket', async t => {
         ws.close();
       });
     });
-    t.equal(message, 'Hello Mojo!');
+    assert.equal(message, 'Hello Mojo!');
   });
 
-  await t.test('WebSocket roundtrip (JSON)', async t => {
+  await t.test('WebSocket roundtrip (JSON)', async () => {
     // Options can be reused for more connections
     const options = {json: true};
     const ws = await ua.websocket('/ws/json', options);
-    t.same(options, {json: true});
+    assert.deepEqual(options, {json: true});
     ws.send({hello: 'world'});
     let result;
     for await (const message of ws) {
       result = message;
       ws.close();
     }
-    t.same(result, {hello: 'world'});
-    t.same(ws.jsonMode, true);
+    assert.deepEqual(result, {hello: 'world'});
+    assert.deepEqual(ws.jsonMode, true);
   });
 
-  await t.test('Ping/Pong', async t => {
-    t.same(app.config.ping, null);
+  await t.test('Ping/Pong', async () => {
+    assert.deepEqual(app.config.ping, null);
     const ws = await ua.websocket('/ping');
     await ws.ping(Buffer.from('Hello Mojo!'));
     const data = await new Promise(resolve => {
@@ -117,11 +119,11 @@ t.test('WebSocket', async t => {
         ws.close();
       });
     });
-    t.equal(data.toString(), 'Hello Mojo!');
-    t.same(app.config.ping, 'Hello Mojo!');
+    assert.equal(data.toString(), 'Hello Mojo!');
+    assert.deepEqual(app.config.ping, 'Hello Mojo!');
   });
 
-  await t.test('Hooks', async t => {
+  await t.test('Hooks', async () => {
     ua.addHook('websocket', async (ua, config) => {
       await sleep(10);
       config.url.searchParams.append('status', 201);
@@ -132,8 +134,6 @@ t.test('WebSocket', async t => {
       result = message;
       ws.close();
     }
-    t.equal(result, '201');
+    assert.equal(result, '201');
   });
-
-  await ua.stop();
 });

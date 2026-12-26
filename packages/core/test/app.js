@@ -1,12 +1,13 @@
+import assert from 'node:assert/strict';
 import {Stream} from 'node:stream';
+import test from 'node:test';
 import mojo, {Session} from '../src/core.ts';
 import {SafeString} from '@mojojs/util';
-import t from 'tap';
 
-t.test('App', async t => {
+test('App', async t => {
   const app = mojo();
 
-  t.equal(app.log.level, 'trace');
+  assert.equal(app.log.level, 'trace');
   app.log.level = 'fatal';
 
   app.config.appName = 'Test';
@@ -358,38 +359,38 @@ t.test('App', async t => {
     await ctx.render({json: await ctx.req.json()});
   });
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
-  t.test('Options', t => {
+  await t.test('Options', () => {
     const app = mojo();
-    t.same(app.config, {});
-    t.equal(app.exceptionFormat, 'html');
-    t.equal(app.mode, 'development');
-    t.same(app.secrets, ['Insecure']);
+    assert.deepEqual(app.config, {});
+    assert.equal(app.exceptionFormat, 'html');
+    assert.equal(app.mode, 'development');
+    assert.deepEqual(app.secrets, ['Insecure']);
 
     const app2 = mojo({config: {it: 'works'}, exceptionFormat: 'json', mode: 'production', secrets: ['Secure']});
-    t.same(app2.config, {it: 'works'});
-    t.equal(app2.exceptionFormat, 'json');
-    t.equal(app2.mode, 'production');
-    t.same(app2.secrets, ['Secure']);
-    t.end();
+    assert.deepEqual(app2.config, {it: 'works'});
+    assert.equal(app2.exceptionFormat, 'json');
+    assert.equal(app2.mode, 'production');
+    assert.deepEqual(app2.secrets, ['Secure']);
   });
 
   await t.test('Hello World', async () => {
-    t.equal(app.router.cache.size, 0);
+    assert.equal(app.router.cache.size, 0);
     (await ua.getOk('/')).statusIs(200).headerIs('Content-Length', '11').bodyIs('Hello Mojo!');
-    t.equal(app.router.cache.size, 1);
+    assert.equal(app.router.cache.size, 1);
     (await ua.getOk('/')).statusIs(200).headerLike('Content-Length', /1/).bodyLike(/Mojo/);
-    t.equal(app.router.cache.size, 1);
+    assert.equal(app.router.cache.size, 1);
   });
 
   await t.test('IRI', async () => {
     const logs = app.log.capture('trace');
     (await ua.getOk('/☃')).statusIs(200).bodyIs('Hello Snowman!');
     logs.stop();
-    t.match(logs.toString(), /[trace].+GET "\/☃"/);
-    t.match(logs.toString(), /[trace].+Routing to function/);
-    t.match(logs.toString(), /[trace].+Rendering text response/);
+    assert.match(logs.toString(), /[trace].+GET "\/☃"/);
+    assert.match(logs.toString(), /[trace].+Routing to function/);
+    assert.match(logs.toString(), /[trace].+Rendering text response/);
   });
 
   await t.test('Methods', async () => {
@@ -463,7 +464,7 @@ t.test('App', async t => {
 
   await t.test('Custom status', async () => {
     (await ua.getOk('/status')).statusIs(289).bodyIs('Custom status');
-    t.equal(ua.res.statusMessage, 'Whatever');
+    assert.equal(ua.res.statusMessage, 'Whatever');
   });
 
   await t.test('Config and models', async () => {
@@ -541,7 +542,7 @@ t.test('App', async t => {
       .bodyIs('Hello World!');
   });
 
-  await t.test('Session', async t => {
+  await t.test('Session', async () => {
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: not logged in, no extra cookie');
     (await ua.getOk('/session/login/kraih')).statusIs(200).bodyIs('Login: kraih');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: kraih, with extra cookie');
@@ -550,16 +551,16 @@ t.test('App', async t => {
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: not logged in, with extra cookie');
 
     (await ua.getOk('/session/login/kraih')).statusIs(200).bodyIs('Login: kraih');
-    t.match(ua.res.get('Set-Cookie'), /Path=\//);
-    t.match(ua.res.get('Set-Cookie'), /HttpOnly/);
-    t.match(ua.res.get('Set-Cookie'), /SameSite=Lax/);
-    t.match(ua.res.get('Set-Cookie'), /mojo=/);
-    t.notMatch(ua.res.get('Set-Cookie'), /Partitioned/);
+    assert.match(ua.res.get('Set-Cookie'), /Path=\//);
+    assert.match(ua.res.get('Set-Cookie'), /HttpOnly/);
+    assert.match(ua.res.get('Set-Cookie'), /SameSite=Lax/);
+    assert.match(ua.res.get('Set-Cookie'), /mojo=/);
+    assert.doesNotMatch(ua.res.get('Set-Cookie'), /Partitioned/);
     (await ua.getOk('/session/logout')).statusIs(200).bodyIs('Logout: kraih');
 
     app.session.partitioned = true;
     (await ua.getOk('/session/login/kraih')).statusIs(200).bodyIs('Login: kraih');
-    t.match(ua.res.get('Set-Cookie'), /Partitioned/);
+    assert.match(ua.res.get('Set-Cookie'), /Partitioned/);
     (await ua.getOk('/session/logout')).statusIs(200).bodyIs('Logout: kraih');
     app.session.partitioned = false;
 
@@ -607,7 +608,7 @@ t.test('App', async t => {
     (await ua.getOk('/flash/two')).statusIs(200).bodyIs('first: one, second: two');
   });
 
-  await t.test('Session (secret rotation)', async t => {
+  await t.test('Session (secret rotation)', async () => {
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: not logged in, with extra cookie');
     (await ua.getOk('/session/login/kraih')).statusIs(200).bodyIs('Login: kraih');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: kraih, with extra cookie');
@@ -615,14 +616,14 @@ t.test('App', async t => {
     app.secrets.unshift('AlsoInsecure');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: kraih, with extra cookie');
 
-    t.equal(app.secrets.pop(), 'Insecure');
+    assert.equal(app.secrets.pop(), 'Insecure');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: kraih, with extra cookie');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: kraih, with extra cookie');
     (await ua.getOk('/session/logout')).statusIs(200).bodyIs('Logout: kraih');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: not logged in, with extra cookie');
   });
 
-  await t.test('Session (bad cookies)', async t => {
+  await t.test('Session (bad cookies)', async () => {
     const cookieJar = ua.cookieJar;
     ua.cookieJar = null;
 
@@ -643,8 +644,8 @@ t.test('App', async t => {
       .bodyIs('Member: not logged in, no extra cookie');
 
     const encrypted = await Session.encrypt(app.secrets[0], '{"user":"test"}', 'mojo');
-    t.same(await Session.decrypt(app.secrets, encrypted, 'mojo'), '{"user":"test"}');
-    t.same(await Session.decrypt(app.secrets, `fails${encrypted}`, 'mojo'), null);
+    assert.deepEqual(await Session.decrypt(app.secrets, encrypted, 'mojo'), '{"user":"test"}');
+    assert.deepEqual(await Session.decrypt(app.secrets, `fails${encrypted}`, 'mojo'), null);
     (await ua.getOk('/session/members', {headers: {Cookie: `mojo=${encrypted}`}}))
       .statusIs(200)
       .bodyIs('Member: test, no extra cookie');
@@ -659,12 +660,12 @@ t.test('App', async t => {
     ua.cookieJar = cookieJar;
   });
 
-  await t.test('Session (different cookie name)', async t => {
+  await t.test('Session (different cookie name)', async () => {
     app.session.cookieName = 'myapp-session';
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: not logged in, with extra cookie');
     (await ua.getOk('/session/login/kraih')).statusIs(200).bodyIs('Login: kraih');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: kraih, with extra cookie');
-    t.match(ua.res.get('Set-Cookie'), /myapp-session=/);
+    assert.match(ua.res.get('Set-Cookie'), /myapp-session=/);
     (await ua.getOk('/session/logout')).statusIs(200).bodyIs('Logout: kraih');
     (await ua.getOk('/session/members')).statusIs(200).bodyIs('Member: not logged in, with extra cookie');
   });
@@ -837,12 +838,12 @@ t.test('App', async t => {
       .jsonIs({one: 'missing', two: 'missing', three: 'works'});
   });
 
-  await t.test('Uploads', async t => {
+  await t.test('Uploads', async () => {
     (
       await ua.postOk('/form/upload', {formData: {test: {content: 'Hello!', filename: 'test.txt'}, it: 'works'}})
     ).statusIs(200);
     const data = JSON.parse(ua.body);
-    t.same(data.uploads, [
+    assert.deepEqual(data.uploads, [
       {
         fieldname: 'test',
         filename: 'test.txt',
@@ -852,13 +853,13 @@ t.test('App', async t => {
         limit: false
       }
     ]);
-    t.same(data.params, {it: 'works'});
+    assert.deepEqual(data.params, {it: 'works'});
 
     (await ua.postOk('/form/upload', {formData: {test: {content: 'Hello World!', filename: 'test2.txt'}}})).statusIs(
       200
     );
     const data2 = JSON.parse(ua.body);
-    t.same(data2.uploads, [
+    assert.deepEqual(data2.uploads, [
       {
         fieldname: 'test',
         filename: 'test2.txt',
@@ -868,7 +869,7 @@ t.test('App', async t => {
         limit: true
       }
     ]);
-    t.same(data2.params, {});
+    assert.deepEqual(data2.params, {});
 
     (
       await ua.postOk('/form/upload', {
@@ -882,7 +883,7 @@ t.test('App', async t => {
       })
     ).statusIs(200);
     const data3 = JSON.parse(ua.body);
-    t.same(data3.uploads, [
+    assert.deepEqual(data3.uploads, [
       {
         fieldname: 'test',
         filename: 'test2.txt',
@@ -901,25 +902,25 @@ t.test('App', async t => {
       },
       {fieldname: 'test3', filename: 'test4.txt', encoding: '7bit', mimetype: 'text/plain', content: '!', limit: false}
     ]);
-    t.same(data3.params, {test4: 'One', test5: 'Two'});
+    assert.deepEqual(data3.params, {test4: 'One', test5: 'Two'});
 
     (await ua.postOk('/form/upload', {formData: {it: 'works'}})).statusIs(200);
     const data4 = JSON.parse(ua.body);
-    t.same(data4.uploads, []);
-    t.same(data4.params, {it: 'works'});
+    assert.deepEqual(data4.uploads, []);
+    assert.deepEqual(data4.params, {it: 'works'});
   });
 
-  await t.test('Validation', async t => {
+  await t.test('Validation', async () => {
     (await ua.putOk('/schema/user', {json: {username: 'kraih'}})).statusIs(200).jsonIs({valid: true});
     (await ua.putOk('/schema/user', {json: {user: 'kraih'}})).statusIs(200).jsonIs({valid: false});
     (await ua.putOk('/schema/user', {json: {username: 'sri'}})).statusIs(200).jsonIs({valid: true});
 
-    t.throws(() => app.validator.schema('test123'), new Error('Invalid schema: test123'));
+    assert.throws(() => app.validator.schema('test123'), new Error('Invalid schema: test123'));
 
     (await ua.putOk('/schema/dynamic', {json: {test: 123}})).statusIs(200).jsonIs({valid: true, errors: []});
     (await ua.putOk('/schema/dynamic', {json: {test: '123'}})).statusIs(200).jsonIs({valid: true, errors: []});
     (await ua.putOk('/schema/dynamic', {json: {test: ' 123'}})).statusIs(200).jsonIs({valid: true, errors: []});
-    t.ok(app.validator.schema('test123'));
+    assert.ok(app.validator.schema('test123'));
     (await ua.putOk('/schema/dynamic', {json: {test: 'a123'}})).statusIs(200).jsonIs({
       valid: false,
       errors: [
@@ -1013,73 +1014,77 @@ t.test('App', async t => {
   await t.test('Mock context', async () => {
     app.defaults.test = 'works';
     const ctx = app.newMockContext();
-    t.equal(ctx.backend.name, 'mock');
-    t.equal(ctx.req.method, 'GET');
-    t.equal(ctx.req.path, '/');
-    t.same(ctx.currentRoute(), null);
-    t.equal(ctx.stash.test, 'works');
+    assert.equal(ctx.backend.name, 'mock');
+    assert.equal(ctx.req.method, 'GET');
+    assert.equal(ctx.req.path, '/');
+    assert.deepEqual(ctx.currentRoute(), null);
+    assert.equal(ctx.stash.test, 'works');
     ctx.stash.test = null;
-    t.equal(app.defaults.test, 'works');
+    assert.equal(app.defaults.test, 'works');
 
     const params = await ctx.params();
-    t.same(params.isEmpty, true);
+    assert.deepEqual(params.isEmpty, true);
     params.set('foo', 'bar');
-    t.same(params.isEmpty, false);
+    assert.deepEqual(params.isEmpty, false);
 
     ctx.stash.hello = 'mojo';
-    t.equal(ctx.stash.hello, 'mojo');
-    t.equal(await ctx.renderToString({inline: 'Test: <%= hello %>'}), 'Test: mojo');
-    t.equal(app.newMockContext().tag('p', {class: 'test'}, 'Hello!').toString(), '<p class="test">Hello!</p>');
+    assert.equal(ctx.stash.hello, 'mojo');
+    assert.equal(await ctx.renderToString({inline: 'Test: <%= hello %>'}), 'Test: mojo');
+    assert.equal(app.newMockContext().tag('p', {class: 'test'}, 'Hello!').toString(), '<p class="test">Hello!</p>');
 
     const logs = app.log.capture('trace');
     await ctx.render({text: 'Hello World!'});
     logs.stop();
-    t.match(logs.toString(), /Mock response has been sent/);
+    assert.match(logs.toString(), /Mock response has been sent/);
 
     const ctx2 = app.newMockContext({method: 'POST', url: '/test', headers: ['Host', 'localhost']});
-    t.equal(ctx2.req.method, 'POST');
-    t.equal(ctx2.req.path, '/test');
-    t.equal(ctx2.req.headers.get('Host'), 'localhost');
+    assert.equal(ctx2.req.method, 'POST');
+    assert.equal(ctx2.req.path, '/test');
+    assert.equal(ctx2.req.headers.get('Host'), 'localhost');
   });
 
-  await t.test('URL generation', t => {
+  await t.test('URL generation', () => {
     const ctx = app.newMockContext();
     ctx.req.set('Host', 'example.com');
 
-    t.equal(ctx.urlFor('/what/ever'), '/what/ever');
-    t.equal(ctx.urlWith('/what/ever'), '/what/ever');
+    assert.equal(ctx.urlFor('/what/ever'), '/what/ever');
+    assert.equal(ctx.urlWith('/what/ever'), '/what/ever');
     ctx.req.query.set('foo', 'bar');
     ctx.req.query.set('baz', 'yada');
-    t.equal(ctx.urlFor('/what/ever'), '/what/ever');
-    t.equal(ctx.urlWith('/what/ever'), '/what/ever?foo=bar&baz=yada');
+    assert.equal(ctx.urlFor('/what/ever'), '/what/ever');
+    assert.equal(ctx.urlWith('/what/ever'), '/what/ever?foo=bar&baz=yada');
 
-    t.equal(ctx.urlFor('websocket_route'), 'ws://example.com/websocket/route/works');
-    t.equal(ctx.urlFor('methods', {query: {_method: 'PUT'}}), '/methods?_method=PUT');
-    t.equal(ctx.urlFor('methods', {query: {_method: 'PUT'}, fragment: 'foo'}), '/methods?_method=PUT#foo');
-    t.equal(ctx.urlFor('methods', {absolute: true, query: {_method: 'PUT'}}), 'http://example.com/methods?_method=PUT');
-    t.equal(ctx.urlFor('/what/ever', {query: {_method: 'PUT'}}), '/what/ever?_method=PUT');
-    t.equal(ctx.urlFor('methods', {query: {b: 'B', a: 'A', c: 'C'}}), '/methods?b=B&a=A&c=C');
-    t.equal(ctx.urlFor('methods', {query: {b: 'B', a: ['A', 'C']}}), '/methods?b=B&a=A&a=C');
-    t.equal(ctx.urlFor('/whatever', {fragment: 'test-123#test'}), '/whatever#test-123%23test');
-    t.equal(
+    assert.equal(ctx.urlFor('websocket_route'), 'ws://example.com/websocket/route/works');
+    assert.equal(ctx.urlFor('methods', {query: {_method: 'PUT'}}), '/methods?_method=PUT');
+    assert.equal(ctx.urlFor('methods', {query: {_method: 'PUT'}, fragment: 'foo'}), '/methods?_method=PUT#foo');
+    assert.equal(
+      ctx.urlFor('methods', {absolute: true, query: {_method: 'PUT'}}),
+      'http://example.com/methods?_method=PUT'
+    );
+    assert.equal(ctx.urlFor('/what/ever', {query: {_method: 'PUT'}}), '/what/ever?_method=PUT');
+    assert.equal(ctx.urlFor('methods', {query: {b: 'B', a: 'A', c: 'C'}}), '/methods?b=B&a=A&c=C');
+    assert.equal(ctx.urlFor('methods', {query: {b: 'B', a: ['A', 'C']}}), '/methods?b=B&a=A&a=C');
+    assert.equal(ctx.urlFor('/whatever', {fragment: 'test-123#test'}), '/whatever#test-123%23test');
+    assert.equal(
       ctx.urlFor('exception', {query: {_method: 'QUERY'}, values: {msg: 'test'}}),
       '/exception/test?_method=QUERY'
     );
 
-    t.equal(ctx.urlWith('/what/ever', {query: {baz: 'works'}}), '/what/ever?foo=bar&baz=works');
-    t.equal(ctx.urlWith('/what/ever', {query: {foo: 'works', baz: 'too'}}), '/what/ever?foo=works&baz=too');
-    t.equal(ctx.urlWith('/what/ever', {query: {baz: null}}), '/what/ever?foo=bar');
-    t.equal(ctx.urlWith('/what/ever', {query: {baz: null, foo: null}}), '/what/ever');
-    t.equal(ctx.urlWith('exception', {query: {baz: 'too'}, values: {msg: 'tset'}}), '/exception/tset?foo=bar&baz=too');
-    t.equal(
+    assert.equal(ctx.urlWith('/what/ever', {query: {baz: 'works'}}), '/what/ever?foo=bar&baz=works');
+    assert.equal(ctx.urlWith('/what/ever', {query: {foo: 'works', baz: 'too'}}), '/what/ever?foo=works&baz=too');
+    assert.equal(ctx.urlWith('/what/ever', {query: {baz: null}}), '/what/ever?foo=bar');
+    assert.equal(ctx.urlWith('/what/ever', {query: {baz: null, foo: null}}), '/what/ever');
+    assert.equal(
+      ctx.urlWith('exception', {query: {baz: 'too'}, values: {msg: 'tset'}}),
+      '/exception/tset?foo=bar&baz=too'
+    );
+    assert.equal(
       ctx.urlWith('/what/ever', {absolute: true, fragment: 'works', query: {foo: 'works'}}),
       'http://example.com/what/ever?foo=works&baz=yada#works'
     );
-
-    t.end();
   });
 
-  await t.test('URL generation (missing routes)', t => {
+  await t.test('URL generation (missing routes)', () => {
     const ctx = app.newMockContext();
 
     let result;
@@ -1088,7 +1093,7 @@ t.test('App', async t => {
     } catch (error) {
       result = error;
     }
-    t.match(result.message, 'No current route to generate URL for');
+    assert.match(result.message, /No current route to generate URL for/);
 
     let result2;
     try {
@@ -1096,7 +1101,7 @@ t.test('App', async t => {
     } catch (error) {
       result2 = error;
     }
-    t.match(result2.message, 'No current route to generate URL for');
+    assert.match(result2.message, /No current route to generate URL for/);
 
     let result3;
     try {
@@ -1104,7 +1109,7 @@ t.test('App', async t => {
     } catch (error) {
       result3 = error;
     }
-    t.match(result3.message, 'No route to generate URL for');
+    assert.match(result3.message, /No route to generate URL for/);
 
     let result4;
     try {
@@ -1112,33 +1117,31 @@ t.test('App', async t => {
     } catch (error) {
       result4 = error;
     }
-    t.match(result4.message, 'No route to generate URL for');
-
-    t.end();
+    assert.match(result4.message, /No route to generate URL for/);
   });
 
-  await t.test('Partial content', async t => {
+  await t.test('Partial content', async () => {
     const ctx = app.newMockContext();
-    t.equal(ctx.content.foo.toString(), '');
+    assert.equal(ctx.content.foo.toString(), '');
     ctx.content.foo = 'Works!';
-    t.equal(ctx.content.foo.toString(), 'Works!');
+    assert.equal(ctx.content.foo.toString(), 'Works!');
     delete ctx.content.foo;
-    t.equal(ctx.content.foo.toString(), '');
+    assert.equal(ctx.content.foo.toString(), '');
 
     await ctx.contentFor('bar', '<p>Test</p>');
-    t.equal(ctx.content.bar.toString(), '<p>Test</p>');
+    assert.equal(ctx.content.bar.toString(), '<p>Test</p>');
     ctx.content.header = 'Hello ';
     ctx.content.header += 'Mojo!';
-    t.equal(ctx.content.header.toString(), 'Hello Mojo!');
+    assert.equal(ctx.content.header.toString(), 'Hello Mojo!');
     await ctx.contentFor('header', '!!');
-    t.equal(ctx.content.header.toString(), 'Hello Mojo!!!');
+    assert.equal(ctx.content.header.toString(), 'Hello Mojo!!!');
 
     await ctx.contentFor('baz', Promise.resolve('<p>Test</p>'));
-    t.equal(ctx.content.baz.toString(), '<p>Test</p>');
+    assert.equal(ctx.content.baz.toString(), '<p>Test</p>');
     await ctx.contentFor('yada', async () => new SafeString('<p>Works too</p>'));
-    t.equal(ctx.content.yada.toString(), '<p>Works too</p>');
+    assert.equal(ctx.content.yada.toString(), '<p>Works too</p>');
     await ctx.contentFor('yadayada', async () => '<p>Works also</p>');
-    t.equal(ctx.content.yadayada.toString(), '<p>Works also</p>');
+    assert.equal(ctx.content.yadayada.toString(), '<p>Works also</p>');
   });
 
   await t.test('Request body consumed twice', async () => {
@@ -1148,10 +1151,10 @@ t.test('App', async t => {
       .typeIs('text/plain; charset=utf-8')
       .bodyLike(/Error: Request body has already been consumed/);
     logs.stop();
-    t.match(logs.toString(), /\[error\].+Request body has already been consumed/);
+    assert.match(logs.toString(), /\[error\].+Request body has already been consumed/);
   });
 
-  t.test('Forbidden helpers', t => {
+  await t.test('Forbidden helpers', () => {
     let result;
     try {
       app.addHelper('render', function () {
@@ -1160,7 +1163,7 @@ t.test('App', async t => {
     } catch (error) {
       result = error;
     }
-    t.match(result, /The name "render" is already used in the prototype chain/);
+    assert.match(result.toString(), /The name "render" is already used in the prototype chain/);
 
     try {
       app.addHelper('isWebSocket', function () {
@@ -1169,12 +1172,10 @@ t.test('App', async t => {
     } catch (error) {
       result = error;
     }
-    t.match(result, /The name "isWebSocket" is already used in the prototype chain/);
-
-    t.end();
+    assert.match(result.toString(), /The name "isWebSocket" is already used in the prototype chain/);
   });
 
-  t.test('Nested helper depth limit', t => {
+  await t.test('Nested helper depth limit', () => {
     let result;
     try {
       app.addHelper('too.many.indents', function () {
@@ -1183,10 +1184,6 @@ t.test('App', async t => {
     } catch (error) {
       result = error;
     }
-    t.match(result, /The name "too\.many\.indents" exceeds maximum depth \(2\) for nested helpers/);
-
-    t.end();
+    assert.match(result.toString(), /The name "too\.many\.indents" exceeds maximum depth \(2\) for nested helpers/);
   });
-
-  await ua.stop();
 });

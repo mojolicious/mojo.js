@@ -1,38 +1,39 @@
+import assert from 'node:assert/strict';
 import child_process from 'node:child_process';
+import test from 'node:test';
 import util from 'node:util';
 import Path from '@mojojs/path';
-import t from 'tap';
 
 const execFile = util.promisify(child_process.execFile);
 
-t.test('Create', async t => {
+test('Create', async t => {
   const path = (await new Path('lib', 'bin.js').realpath()).toString();
 
-  await t.test('Help', async t => {
+  await t.test('Help', async () => {
     const {stdout, stderr} = await execFile('node', [path, '-h']);
-    t.match(stdout, /Usage: APPLICATION create-lite-app/s);
-    t.equal(stderr, '');
+    assert.match(stdout, /Usage: APPLICATION create-lite-app/s);
+    assert.equal(stderr, '');
   });
 
-  await t.test('Defaults', async t => {
+  await t.test('Defaults', async () => {
     const dir = await Path.tempDir();
 
     const {stdout, stderr} = await execFile('node', [path], {cwd: dir.toString()});
-    t.match(stdout, /Generating single file application:/s);
-    t.equal(stderr, '');
-    t.ok(await dir.child('index.js').exists());
-    t.ok(await dir.child('package.json').exists());
-    t.match(await dir.child('index.js').readFile('utf8'), /app.start()/s);
-    t.match(await dir.child('package.json').readFile('utf8'), /@mojojs/s);
+    assert.match(stdout, /Generating single file application:/s);
+    assert.equal(stderr, '');
+    assert.ok(await dir.child('index.js').exists());
+    assert.ok(await dir.child('package.json').exists());
+    assert.match(await dir.child('index.js').readFile('utf8'), /app.start()/s);
+    assert.match(await dir.child('package.json').readFile('utf8'), /@mojojs/s);
   });
 
-  await t.test('Custom name', async t => {
+  await t.test('Custom name', async () => {
     const dir = await Path.tempDir();
 
     const {stdout, stderr} = await execFile('node', [path, 'foo.js'], {cwd: dir.toString()});
-    t.match(stdout, /Generating single file application:/s);
-    t.equal(stderr, '');
-    t.ok(await dir.child('foo.js').exists());
-    t.ok(await dir.child('package.json').exists());
+    assert.match(stdout, /Generating single file application:/s);
+    assert.equal(stderr, '');
+    assert.ok(await dir.child('foo.js').exists());
+    assert.ok(await dir.child('package.json').exists());
   });
 });

@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import Path from '@mojojs/path';
-import t from 'tap';
 
-t.test('Plugin app', async t => {
+test('Plugin app', async t => {
   const app = mojo();
 
   if (app.mode === 'development') app.log.level = 'debug';
@@ -46,7 +47,8 @@ t.test('Plugin app', async t => {
     })
     .name('mix');
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Tag helpers', async () => {
     const baseURL = ua.server.urls[0].toString();
@@ -138,26 +140,24 @@ t.test('Plugin app', async t => {
     app.log.level = logLevel;
   });
 
-  await t.test('Cached getter object return', t => {
+  await t.test('Cached getter object return', () => {
     const ctx = app.newMockContext();
     ctx.stash.test = 'something';
-    t.equal(ctx.nested.testStashHelper('test'), 'something (nested)');
+    assert.equal(ctx.nested.testStashHelper('test'), 'something (nested)');
     const nested1 = ctx.nested;
-    t.equal(ctx.nested.testStashHelper('test'), 'something (nested)');
-    t.equal(ctx.nested, nested1);
-    t.end();
+    assert.equal(ctx.nested.testStashHelper('test'), 'something (nested)');
+    assert.equal(ctx.nested, nested1);
   });
 
-  await t.test('Nested helpers concurrency', t => {
+  await t.test('Nested helpers concurrency', () => {
     const ctx1 = app.newMockContext();
     const ctx2 = app.newMockContext();
     ctx1.stash.test = 'One';
     ctx2.stash.test = 'Two';
-    t.equal(ctx1.nested.testStashHelper('test'), 'One (nested)');
+    assert.equal(ctx1.nested.testStashHelper('test'), 'One (nested)');
     const nested1 = ctx1.nested;
-    t.equal(ctx2.nested.testStashHelper('test'), 'Two (nested)');
-    t.equal(nested1.testStashHelper('test'), 'One (nested)');
-    t.end();
+    assert.equal(ctx2.nested.testStashHelper('test'), 'Two (nested)');
+    assert.equal(nested1.testStashHelper('test'), 'One (nested)');
   });
 
   await t.test('Decorate with getter and setter', async () => {
@@ -168,13 +168,11 @@ t.test('Plugin app', async t => {
     (await ua.getOk('/method')).statusIs(200).bodyIs('also works');
   });
 
-  await t.test('WebSocket', async t => {
+  await t.test('WebSocket', async () => {
     await ua.websocketOk('/websocket/mixed');
-    t.equal(await ua.messageOk(), 'before: also works, after: works too, also: works too');
+    assert.equal(await ua.messageOk(), 'before: also works, after: works too, also: works too');
     await ua.closedOk(1005);
   });
-
-  await ua.stop();
 });
 
 const formTagHelpers = `

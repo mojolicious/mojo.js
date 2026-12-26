@@ -1,12 +1,13 @@
+import assert from 'node:assert/strict';
 import Stream from 'node:stream';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import * as util from '../src/util.ts';
-import t from 'tap';
 
-t.test('Hook app', async t => {
+test('Hook app', async t => {
   const app = mojo();
 
-  t.equal(app.log.level, 'trace');
+  assert.equal(app.log.level, 'trace');
   app.log.level = 'fatal';
 
   app.config.serverHooks = 'works';
@@ -135,9 +136,9 @@ t.test('Hook app', async t => {
     return true;
   });
 
-  t.same(serverHooks, []);
-  const ua = await app.newTestUserAgent({tap: t});
-  t.same(serverHooks, ['server:start: works', 'app:start: works', 'app:warmup: works']);
+  assert.deepEqual(serverHooks, []);
+  const ua = await app.newTestUserAgent();
+  assert.deepEqual(serverHooks, ['server:start: works', 'app:start: works', 'app:warmup: works']);
 
   await t.test('Dispatch hooks (HTTP)', async () => {
     (await ua.getOk('/')).statusIs(200).headerIs('X-Hook', 'works').bodyIs('Hello Mojo!');
@@ -147,17 +148,17 @@ t.test('Hook app', async t => {
     (await ua.getOk('/whatever')).statusIs(404);
   });
 
-  await t.test('Dispatch hooks (WebSocket)', async t => {
+  await t.test('Dispatch hooks (WebSocket)', async () => {
     await ua.websocketOk('/hello');
-    t.equal(await ua.messageOk(), 'Hello Mojo!');
+    assert.equal(await ua.messageOk(), 'Hello Mojo!');
     await ua.closedOk(1005);
 
     await ua.websocketOk('/hello?third=1');
-    t.equal(await ua.messageOk(), 'Hello World!');
+    assert.equal(await ua.messageOk(), 'Hello World!');
     await ua.closedOk(1005);
 
     await ua.websocketOk('/whatever?third=1');
-    t.equal(await ua.messageOk(), 'Hello World!');
+    assert.equal(await ua.messageOk(), 'Hello World!');
     await ua.closedOk(1005);
   });
 
@@ -225,9 +226,9 @@ t.test('Hook app', async t => {
       .bodyIs('Hijacked: favicon.ico');
   });
 
-  t.same(serverHooks, ['server:start: works', 'app:start: works', 'app:warmup: works']);
+  assert.deepEqual(serverHooks, ['server:start: works', 'app:start: works', 'app:warmup: works']);
   await ua.stop();
-  t.same(serverHooks, [
+  assert.deepEqual(serverHooks, [
     'server:start: works',
     'app:start: works',
     'app:warmup: works',

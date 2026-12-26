@@ -21,7 +21,7 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf lib",
     "prepublishOnly": "npm run clean && npm run build",
-    "test": "tap build && tap --disable-coverage --allow-empty-coverage test/*.js"
+    "test": "node --test test/*.js"
   },
   "type": "module",
   "bin": {
@@ -38,10 +38,5 @@
   },
   "devDependencies": {
     "@mojojs/path": "^5.1.0"
-  },
-  "tap": {
-    "plugin": [
-      "!@tapjs/typescript"
-    ]
   }
 }

@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import {Hooks} from '../src/hooks.ts';
-import t from 'tap';
 
-t.test('Hooks', async t => {
-  await t.test('Special application lifecycle hooks', async t => {
+test('Hooks', async t => {
+  await t.test('Special application lifecycle hooks', async () => {
     const hooks = new Hooks();
 
     hooks.addHook('command:before', async () => results.push('command:before'));
@@ -18,7 +19,14 @@ t.test('Hooks', async t => {
     await hooks.serverStart();
     await hooks.serverStop();
     await hooks.commandAfter();
-    t.same(results, ['command:before', 'app:start', 'server:start', 'server:stop', 'command:after', 'app:stop']);
+    assert.deepEqual(results, [
+      'command:before',
+      'app:start',
+      'server:start',
+      'server:stop',
+      'command:after',
+      'app:stop'
+    ]);
 
     // Realistic order for "server" command
     results = [];
@@ -26,18 +34,25 @@ t.test('Hooks', async t => {
     await hooks.serverStart();
     await hooks.commandAfter();
     await hooks.serverStop();
-    t.same(results, ['command:before', 'app:start', 'server:start', 'command:after', 'server:stop', 'app:stop']);
+    assert.deepEqual(results, [
+      'command:before',
+      'app:start',
+      'server:start',
+      'command:after',
+      'server:stop',
+      'app:stop'
+    ]);
 
     // Realistic order for "eval" command
     results = [];
     await hooks.commandBefore();
     await hooks.commandAfter();
-    t.same(results, ['command:before', 'app:start', 'command:after', 'app:stop']);
+    assert.deepEqual(results, ['command:before', 'app:start', 'command:after', 'app:stop']);
 
     // Realistic order for tests
     results = [];
     await hooks.serverStart();
     await hooks.serverStop();
-    t.same(results, ['server:start', 'app:start', 'server:stop', 'app:stop']);
+    assert.deepEqual(results, ['server:start', 'app:start', 'server:stop', 'app:stop']);
   });
 });

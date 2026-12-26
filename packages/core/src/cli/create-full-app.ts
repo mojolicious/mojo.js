@@ -59,7 +59,7 @@ export default async function createFullAppCommand(app: App, args: string[]): Pr
     await util.cliCreateFile('tsconfig.json', JSON.stringify(tsConfig, null, 2));
     await util.cliFixPackage({
       dependencies: {'@mojojs/core': `^${version}`},
-      devDependencies: await util.devDependencies(/^(@types\/node|tap|typescript)$/),
+      devDependencies: await util.devDependencies(/^(@types\/node|typescript)$/),
       scripts: {
         check: 'npx tsc',
         dev: 'node --watch src/index.ts server',
@@ -83,7 +83,6 @@ export default async function createFullAppCommand(app: App, args: string[]): Pr
 
     await util.cliFixPackage({
       dependencies: {'@mojojs/core': `^${version}`},
-      devDependencies: await util.devDependencies(/^tap$/),
       scripts: {
         dev: 'node --watch index.js server',
         start: 'NODE_ENV=production node index.js server -l http://*:8080',
@@ -174,17 +173,16 @@ const staticFile = `<!DOCTYPE html>
 `;
 
 const jsTest = `import {app} from '<%= indexPath %>';
-import t from 'tap';
+import test from 'node:test';
 
 app.log.level = 'debug';
 
-t.test('Example application', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Example application', async t => {
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Index', async () => {
     (await ua.getOk('/')).statusIs(200).bodyLike(/mojo.js/);
   });
-
-  await ua.stop();
 });
 `;

@@ -1,30 +1,30 @@
-import type {Test} from 'tap';
+import type {TestContext} from 'node:test';
+import assert from 'node:assert/strict';
 import Path from '../../src/path.ts';
 
-export default async function usingTests(t: Test): Promise<void> {
+export default async function usingTests(t: TestContext): Promise<void> {
   let check = Path.currentFile();
 
-  t.test('dispose', t => {
+  await t.test('dispose', () => {
     {
       using dir = Path.tempDirSync();
       check = new Path(dir.toString());
       const file = dir.child('foo.txt');
-      t.equal(file.writeFileSync('works').readFileSync('utf-8'), 'works');
-      t.same(check.existsSync(), true);
+      assert.equal(file.writeFileSync('works').readFileSync('utf-8'), 'works');
+      assert.deepEqual(check.existsSync(), true);
     }
-    t.same(check.existsSync(), false);
-    t.end();
+    assert.deepEqual(check.existsSync(), false);
   });
 
-  await t.test('asyncDispose', async t => {
+  await t.test('asyncDispose', async () => {
     let check: Path;
     {
       await using dir = await Path.tempDir();
       check = new Path(dir.toString());
       const file = dir.child('foo.txt');
-      t.equal(file.writeFileSync('works too').readFileSync('utf-8'), 'works too');
-      t.same(await check.exists(), true);
+      assert.equal(file.writeFileSync('works too').readFileSync('utf-8'), 'works too');
+      assert.deepEqual(await check.exists(), true);
     }
-    t.same(await check.exists(), false);
+    assert.deepEqual(await check.exists(), false);
   });
 }

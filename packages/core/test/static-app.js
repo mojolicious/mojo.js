@@ -1,10 +1,12 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import {app} from './support/js/static-app/index.js';
 import Path from '@mojojs/path';
-import t from 'tap';
 
-t.test('Static app', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Static app', async t => {
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Bundled files', async () => {
     (await ua.getOk('/static/mojo/failraptor.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
@@ -22,10 +24,9 @@ t.test('Static app', async t => {
     (await ua.getOk('/static/mojo/not-found.png')).statusIs(200).typeIs('image/png').headerExists('Content-Length');
   });
 
-  await t.test('File names', t => {
-    t.equal(app.static.filePath('/index.html'), '/static/index.html');
-    t.equal(app.static.filePath('index.html'), '/static/index.html');
-    t.end();
+  await t.test('File names', () => {
+    assert.equal(app.static.filePath('/index.html'), '/static/index.html');
+    assert.equal(app.static.filePath('index.html'), '/static/index.html');
   });
 
   await t.test('0', async () => {
@@ -284,17 +285,17 @@ t.test('Static app', async t => {
       .bodyIs('Route: PUT');
   });
 
-  await t.test('Assets', async t => {
+  await t.test('Assets', async () => {
     const ctx = app.newMockContext();
-    t.equal(ctx.urlForAsset('http://example.com'), 'http://example.com');
-    t.equal(ctx.urlForAsset('unknown.css'), '/static/assets/unknown.css');
-    t.equal(ctx.urlForAsset('foo.css'), '/static/assets/foo.ab1234cd5678ef.css');
-    t.equal(ctx.urlForAsset('/foo.css'), '/static/assets/foo.ab1234cd5678ef.css');
-    t.equal(ctx.urlForAsset('/foo.js'), '/static/assets/foo.ab1234cd5678ef.js');
-    t.equal(ctx.urlForAsset('foo/bar/baz.js'), '/static/assets/foo/bar/baz.development.js');
-    t.equal(ctx.urlForAsset('/foo/bar.js'), '/static/assets/foo/bar.321.js');
-    t.equal(ctx.urlForAsset('/foo/bar/test.min.js'), '/static/assets/foo/bar/test.ab1234cd5678ef.min.js');
-    t.equal(ctx.urlForAsset('/foo/bar/yada.css'), '/static/assets/foo/bar/yada.css');
+    assert.equal(ctx.urlForAsset('http://example.com'), 'http://example.com');
+    assert.equal(ctx.urlForAsset('unknown.css'), '/static/assets/unknown.css');
+    assert.equal(ctx.urlForAsset('foo.css'), '/static/assets/foo.ab1234cd5678ef.css');
+    assert.equal(ctx.urlForAsset('/foo.css'), '/static/assets/foo.ab1234cd5678ef.css');
+    assert.equal(ctx.urlForAsset('/foo.js'), '/static/assets/foo.ab1234cd5678ef.js');
+    assert.equal(ctx.urlForAsset('foo/bar/baz.js'), '/static/assets/foo/bar/baz.development.js');
+    assert.equal(ctx.urlForAsset('/foo/bar.js'), '/static/assets/foo/bar.321.js');
+    assert.equal(ctx.urlForAsset('/foo/bar/test.min.js'), '/static/assets/foo/bar/test.ab1234cd5678ef.min.js');
+    assert.equal(ctx.urlForAsset('/foo/bar/yada.css'), '/static/assets/foo/bar/yada.css');
 
     (await ua.getOk('/static/assets/unknown.css')).statusIs(404).headerExistsNot('Cache-Control');
     (await ua.getOk('/static/assets/foo.ab1234cd5678ef.css'))
@@ -364,13 +365,11 @@ t.test('Static app', async t => {
     const sameTimeApp = mojo();
     sameTimeApp.log.level = 'fatal';
     sameTimeApp.static.publicPaths = [dir.toString()];
-    const sameTimeUA = await sameTimeApp.newTestUserAgent({tap: t});
+    const sameTimeUA = await sameTimeApp.newTestUserAgent();
+    t.after(() => sameTimeUA.stop());
     (await sameTimeUA.getOk('/static/one.txt')).statusIs(200).bodyIs('One');
     const etag = sameTimeUA.res.get('Etag');
     (await sameTimeUA.getOk('/static/two.txt')).statusIs(200).bodyIs('Two!');
-    t.not(sameTimeUA.res.get('Etag'), etag);
-    await sameTimeUA.stop();
+    assert.notEqual(sameTimeUA.res.get('Etag'), etag);
   });
-
-  await ua.stop();
 });

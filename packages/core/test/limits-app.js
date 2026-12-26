@@ -1,14 +1,15 @@
+import assert from 'node:assert/strict';
 import net from 'node:net';
 import {Readable} from 'node:stream';
+import test from 'node:test';
 import {gzipSync} from 'node:zlib';
 import mojo, {mountPlugin, util} from '../src/core.ts';
-import t from 'tap';
 
-t.test('Limits app', async t => {
+test('Limits app', async t => {
   const app = mojo({mode: 'production'});
 
   app.log.level = 'fatal';
-  t.equal(app.maxRequestSize, 16 * 1024 * 1024);
+  assert.equal(app.maxRequestSize, 16 * 1024 * 1024);
   app.maxRequestSize = 10;
 
   app.post('/json', async ctx => ctx.render({json: await ctx.req.json()}));
@@ -50,7 +51,8 @@ t.test('Limits app', async t => {
     });
   });
 
-  const ua = await app.newTestUserAgent({tap: t}, {maxWebSocketSize: 10});
+  const ua = await app.newTestUserAgent({}, {maxWebSocketSize: 10});
+  t.after(() => ua.stop());
 
   await t.test('Within limit', async () => {
     (await ua.postOk('/json', {json: {a: 1}})).statusIs(200).jsonIs({a: 1});
@@ -67,10 +69,10 @@ t.test('Limits app', async t => {
     (await ua.postOk('/text', {body: Readable.from(['12345', '67890'])})).statusIs(200).bodyIs('1234567890');
   });
 
-  await t.test('Decompressed body exceeds limit', async t => {
+  await t.test('Decompressed body exceeds limit', async () => {
     // Small on the wire, but too large after decompression
     const body = gzipSync('a'.repeat(1000));
-    t.ok(body.length <= 100);
+    assert.ok(body.length <= 100);
     (await ua.postOk('/large', {body, headers: {'Content-Encoding': 'gzip'}})).statusIs(413);
     (await ua.postOk('/large', {body: gzipSync('hello'), headers: {'Content-Encoding': 'gzip'}}))
       .statusIs(200)
@@ -105,7 +107,7 @@ t.test('Limits app', async t => {
       .jsonIs({error: {message: 'Request Entity Too Large'}});
   });
 
-  await t.test('Connection gets closed for bodies that are too large', async t => {
+  await t.test('Connection gets closed for bodies that are too large', async () => {
     const {port} = ua.server.urls[0];
     const response = await new Promise(resolve => {
       let data = '';
@@ -114,12 +116,12 @@ t.test('Limits app', async t => {
       });
       socket.on('data', chunk => (data += chunk)).on('close', () => resolve(data));
     });
-    t.match(response, /^HTTP\/1\.1 413 /);
-    t.match(response, /Connection: close/i);
+    assert.match(response, /^HTTP\/1\.1 413 /);
+    assert.match(response, /Connection: close/i);
   });
 
   await t.test('Mounted application uses the limit of the outer one', async () => {
-    t.equal(embedded.maxRequestSize, 16 * 1024 * 1024);
+    assert.equal(embedded.maxRequestSize, 16 * 1024 * 1024);
     (await ua.postOk('/embedded/text', {body: '1234567890'})).statusIs(200).bodyIs('1234567890');
     (await ua.postOk('/embedded/text', {body: '12345678901'})).statusIs(413);
   });
@@ -132,10 +134,8 @@ t.test('Limits app', async t => {
   await t.test('WebSocket message exceeds limit', async () => {
     await ua.websocketOk('/echo');
     await ua.sendOk('1234567890');
-    t.equal(await ua.messageOk(), '1234567890');
+    assert.equal(await ua.messageOk(), '1234567890');
     await ua.sendOk('12345678901');
     await ua.closedOk(1009);
   });
-
-  await ua.stop();
 });

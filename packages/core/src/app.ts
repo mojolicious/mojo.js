@@ -11,8 +11,7 @@ import type {
   NestedHelpers,
   RouteArguments,
   ScopedNestedHelpers,
-  ServerOptions,
-  TestUserAgentOptions
+  ServerOptions
 } from './types.ts';
 import {Readable} from 'node:stream';
 import {CLI} from './cli.ts';
@@ -438,7 +437,7 @@ export class App {
    * const ua = await app.newTestUserAgent();
    * (await ua.getOk('/')).statusIs(200).bodyIs('Hello World!');
    */
-  async newTestUserAgent(options?: TestUserAgentOptions, serverOptions?: ServerOptions): Promise<TestUserAgent> {
+  async newTestUserAgent(options?: UserAgentOptions, serverOptions?: ServerOptions): Promise<TestUserAgent> {
     return await TestUserAgent.newTestUserAgent(this, options, serverOptions);
   }
 

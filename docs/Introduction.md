@@ -1054,8 +1054,8 @@ you switch modes from `development` to `production`, no sensitive information wi
 ### Testing
 
 Testing you [mojo.js](https://mojolicious.github.io/mojo.js/) application is as easy as creating a `test` directory and
-filling it with normal JavaScript tests like `test/basic.js`. Especially if you use
-[tap](https://www.npmjs.com/package/tap) and the built-in test user-agent.
+filling it with normal JavaScript tests like `test/basic.js`. Especially if you use the
+[Node.js test runner](https://nodejs.org/api/test.html) and the built-in test user-agent.
 
 ```js
 import mojo from '@mojojs/core';
@@ -1073,20 +1073,19 @@ Just make sure to export `app` from your application script.
 
 ```js
 import {app} from '../myapp.js';
-import t from 'tap';
+import test from 'node:test';
 
-t.test('Basics', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Basics', async t => {
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
-  await t.test('Index', async t => {
+  await t.test('Index', async () => {
     (await ua.getOk('/')).statusIs(200).bodyLike(/mojo.js/);
   });
-
-  await ua.stop();
 });
 ```
 
-And run your tests as scripts or with `tap`.
+And run your tests as scripts or with `node --test`.
 
 ```
 $ node test/basic.js

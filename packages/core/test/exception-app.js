@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import {sleep} from '../src/util.ts';
 import DOM from '@mojojs/dom';
 import Path from '@mojojs/path';
-import t from 'tap';
 
 // The server may log an exception after the client has already seen the connection close
 async function waitForLog(file, regex) {
@@ -10,7 +11,7 @@ async function waitForLog(file, regex) {
   return true;
 }
 
-t.test('Exception app', async t => {
+test('Exception app', async t => {
   await t.test('Development', async t => {
     const app = mojo();
 
@@ -33,11 +34,12 @@ t.test('Exception app', async t => {
       await myAsyncFunction();
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
-    await t.test('Mode', async t => {
-      t.equal(app.mode, 'development');
-      t.equal(app.log.level, 'debug');
+    await t.test('Mode', async () => {
+      assert.equal(app.mode, 'development');
+      assert.equal(app.log.level, 'debug');
       (await ua.getOk('/')).statusIs(200).bodyIs('Hello World!');
     });
 
@@ -60,7 +62,7 @@ t.test('Exception app', async t => {
       app.exceptionFormat = 'txt';
     });
 
-    await t.test('Exception', async t => {
+    await t.test('Exception', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('development.log');
       app.log.destination = file.createWriteStream();
@@ -85,17 +87,15 @@ t.test('Exception app', async t => {
         .bodyLike(/Test exception/);
       app.exceptionFormat = 'txt';
 
-      t.equal(app.log.history[0].level, 'error');
-      t.match(app.log.history[0].msg, /Error: Test exception/);
-      t.equal(app.log.history[1].level, 'error');
-      t.match(app.log.history[1].msg, /Error: Test exception/);
-      t.equal(app.log.history[2].level, 'error');
-      t.match(app.log.history[2].msg, /Error: Test exception/);
-      t.same(app.log.history[3], undefined);
-      t.match(await file.readFile(), /Error: Test exception/);
+      assert.equal(app.log.history[0].level, 'error');
+      assert.match(app.log.history[0].msg, /Error: Test exception/);
+      assert.equal(app.log.history[1].level, 'error');
+      assert.match(app.log.history[1].msg, /Error: Test exception/);
+      assert.equal(app.log.history[2].level, 'error');
+      assert.match(app.log.history[2].msg, /Error: Test exception/);
+      assert.deepEqual(app.log.history[3], undefined);
+      assert.match(await file.readFile('utf8'), /Error: Test exception/);
     });
-
-    await ua.stop();
   });
 
   await t.test('Development pages', async t => {
@@ -120,10 +120,11 @@ t.test('Exception app', async t => {
       throw new Error('Consumed');
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
     app.exceptionFormat = 'html';
 
-    await t.test('Few routes', async t => {
+    await t.test('Few routes', async () => {
       (await ua.getOk('/does_not_exist?foo=bar'))
         .statusIs(404)
         .elementExists('script[src^="/static/mojo/mojo.js?v="][type=module]')
@@ -147,20 +148,20 @@ t.test('Exception app', async t => {
         .bodyUnlike(/exception: null/)
         .bodyLike(/<pre>\/does_not_exist\?foo=bar<\/pre>/)
         .headerExistsNot('Set-Cookie');
-      t.equal(new DOM(ua.body.toString()).find('.route-list > table tr[data-route]').length, 15);
+      assert.equal(new DOM(ua.body.toString()).find('.route-list > table tr[data-route]').length, 15);
     });
 
-    await t.test('Many routes', async t => {
+    await t.test('Many routes', async () => {
       app.websocket('/socket').name('socket');
       (await ua.getOk('/does_not_exist'))
         .statusIs(404)
         .textLike('#more-routes [data-route="/socket WebSocket socket"] .value pre', /^WebSocket$/)
         .textLike('button[data-bs-target="#more-routes"] .tap-more', /^Show 1 more$/)
         .textLike('button[data-bs-target="#more-routes"] .tap-less', /^Show less$/);
-      t.equal(new DOM(ua.body.toString()).find('.route-list > table tr[data-route]').length, 15);
+      assert.equal(new DOM(ua.body.toString()).find('.route-list > table tr[data-route]').length, 15);
     });
 
-    await t.test('Stack trace', async t => {
+    await t.test('Stack trace', async () => {
       (await ua.getOk('/frames/0'))
         .statusIs(500)
         .textLike('#error', /^Error: <Frames>$/)
@@ -175,8 +176,8 @@ t.test('Exception app', async t => {
         .textLike('.frame-file span', /^:23:0$/)
         .textLike('button[data-bs-target="#frames"] .tap-more', /^Show 2 more$/);
       const html = new DOM(ua.body.toString());
-      t.equal(html.find('.mojo-frames > table tr').length, 5);
-      t.equal(html.find('#frames tr').length, 2);
+      assert.equal(html.find('.mojo-frames > table tr').length, 5);
+      assert.equal(html.find('#frames tr').length, 2);
     });
 
     await t.test('Request body already consumed', async () => {
@@ -200,8 +201,6 @@ t.test('Exception app', async t => {
       (await page('dark')).elementExists('html[data-bs-theme=dark] .theme-toggle[aria-checked=true]');
       (await page('unknown')).elementExists('html[data-bs-theme=light]');
     });
-
-    await ua.stop();
   });
 
   await t.test('Development (custom views)', async t => {
@@ -214,7 +213,8 @@ t.test('Exception app', async t => {
       throw new Error('Another test exception');
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
     await t.test('Not found', async () => {
       app.exceptionFormat = 'html';
@@ -227,7 +227,7 @@ t.test('Exception app', async t => {
       (await ua.getOk('/does_not_exist')).statusIs(404).typeIs('text/plain; charset=utf-8').bodyIs('Not Found');
     });
 
-    await t.test('Exception', async t => {
+    await t.test('Exception', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('development.log');
       app.log.destination = file.createWriteStream();
@@ -244,15 +244,13 @@ t.test('Exception app', async t => {
         .typeIs('text/plain; charset=utf-8')
         .bodyLike(/Error: Another test exception/);
 
-      t.equal(app.log.history[0].level, 'error');
-      t.match(app.log.history[0].msg, /Error: Another test exception/);
-      t.equal(app.log.history[1].level, 'error');
-      t.match(app.log.history[1].msg, /Error: Another test exception/);
-      t.same(app.log.history[2], undefined);
-      t.match(await file.readFile(), /Error: Another test exception/);
+      assert.equal(app.log.history[0].level, 'error');
+      assert.match(app.log.history[0].msg, /Error: Another test exception/);
+      assert.equal(app.log.history[1].level, 'error');
+      assert.match(app.log.history[1].msg, /Error: Another test exception/);
+      assert.deepEqual(app.log.history[2], undefined);
+      assert.match(await file.readFile('utf8'), /Error: Another test exception/);
     });
-
-    await ua.stop();
   });
 
   await t.test('Production', async t => {
@@ -265,11 +263,12 @@ t.test('Exception app', async t => {
       throw new Error('Test exception');
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
-    await t.test('Mode', async t => {
-      t.equal(app.mode, 'production');
-      t.equal(app.log.level, 'info');
+    await t.test('Mode', async () => {
+      assert.equal(app.mode, 'production');
+      assert.equal(app.log.level, 'info');
       (await ua.getOk('/')).statusIs(200).bodyIs('Hello World!');
     });
 
@@ -291,7 +290,7 @@ t.test('Exception app', async t => {
       app.exceptionFormat = 'txt';
     });
 
-    await t.test('Exception', async t => {
+    await t.test('Exception', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('production.log');
       app.log.destination = file.createWriteStream();
@@ -313,11 +312,9 @@ t.test('Exception app', async t => {
         .jsonIs({error: {message: 'Internal Server Error'}});
       app.exceptionFormat = 'txt';
 
-      t.same(app.log.history, []);
-      t.match(await file.readFile(), /Error: Test exception/);
+      assert.deepEqual(app.log.history, []);
+      assert.match(await file.readFile('utf8'), /Error: Test exception/);
     });
-
-    await ua.stop();
   });
 
   await t.test('Production (custom views)', async t => {
@@ -329,7 +326,8 @@ t.test('Exception app', async t => {
       throw new Error('Another test exception');
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
     await t.test('Not found', async () => {
       app.exceptionFormat = 'html';
@@ -342,7 +340,7 @@ t.test('Exception app', async t => {
       (await ua.getOk('/does_not_exist')).statusIs(404).typeIs('text/plain; charset=utf-8').bodyIs('Not Found');
     });
 
-    await t.test('Exception', async t => {
+    await t.test('Exception', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('production.log');
       app.log.destination = file.createWriteStream();
@@ -356,11 +354,9 @@ t.test('Exception app', async t => {
       app.exceptionFormat = 'txt';
       (await ua.getOk('/exception')).statusIs(500).typeIs('text/plain; charset=utf-8').bodyIs('Internal Server Error');
 
-      t.same(app.log.history, []);
-      t.match(await file.readFile(), /Error: Another test exception/);
+      assert.deepEqual(app.log.history, []);
+      assert.match(await file.readFile('utf8'), /Error: Another test exception/);
     });
-
-    await ua.stop();
   });
 
   await t.test('WebSocket', async t => {
@@ -430,9 +426,10 @@ t.test('Exception app', async t => {
       });
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
-    await t.test('WebSocket exception (during handshake and sync)', async t => {
+    await t.test('WebSocket exception (during handshake and sync)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket1a.log');
       app.log.destination = file.createWriteStream();
@@ -444,11 +441,11 @@ t.test('Exception app', async t => {
         result = error;
       }
 
-      t.match(result, {code: 'ECONNRESET'});
-      t.ok(await waitForLog(file, /Error: Sync WebSocket test exception before/));
+      assert.equal(result.code, 'ECONNRESET');
+      assert.ok(await waitForLog(file, /Error: Sync WebSocket test exception before/));
     });
 
-    await t.test('WebSocket exception (during handshake and async)', async t => {
+    await t.test('WebSocket exception (during handshake and async)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket1b.log');
       app.log.destination = file.createWriteStream();
@@ -460,11 +457,11 @@ t.test('Exception app', async t => {
         result = error;
       }
 
-      t.match(result, {code: 'ECONNRESET'});
-      t.ok(await waitForLog(file, /Error: Async WebSocket test exception before/));
+      assert.equal(result.code, 'ECONNRESET');
+      assert.ok(await waitForLog(file, /Error: Async WebSocket test exception before/));
     });
 
-    await t.test('WebSocket exception (after handshake and async)', async t => {
+    await t.test('WebSocket exception (after handshake and async)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket2a.log');
       app.log.destination = file.createWriteStream();
@@ -472,11 +469,11 @@ t.test('Exception app', async t => {
       const ws = await ua.websocket('/ws/exception/after/async');
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1011);
-      t.ok(await waitForLog(file, /Error: Async WebSocket test exception after/));
+      assert.equal(code, 1011);
+      assert.ok(await waitForLog(file, /Error: Async WebSocket test exception after/));
     });
 
-    await t.test('WebSocket exception (after handshake and sync)', async t => {
+    await t.test('WebSocket exception (after handshake and sync)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket2b.log');
       app.log.destination = file.createWriteStream();
@@ -484,11 +481,11 @@ t.test('Exception app', async t => {
       const ws = await ua.websocket('/ws/exception/after/sync');
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1011);
-      t.ok(await waitForLog(file, /Error: Sync WebSocket test exception after/));
+      assert.equal(code, 1011);
+      assert.ok(await waitForLog(file, /Error: Sync WebSocket test exception after/));
     });
 
-    await t.test('WebSocket exception (iterator)', async t => {
+    await t.test('WebSocket exception (iterator)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket3a.log');
       app.log.destination = file.createWriteStream();
@@ -497,11 +494,11 @@ t.test('Exception app', async t => {
       await ws.send('test');
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1011);
-      t.ok(await waitForLog(file, /Error: WebSocket iterator test exception/));
+      assert.equal(code, 1011);
+      assert.ok(await waitForLog(file, /Error: WebSocket iterator test exception/));
     });
 
-    await t.test('WebSocket exception (events)', async t => {
+    await t.test('WebSocket exception (events)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket3b.log');
       app.log.destination = file.createWriteStream();
@@ -510,11 +507,11 @@ t.test('Exception app', async t => {
       await ws.send('test');
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1011);
-      t.ok(await waitForLog(file, /Error: WebSocket event test exception/));
+      assert.equal(code, 1011);
+      assert.ok(await waitForLog(file, /Error: WebSocket event test exception/));
     });
 
-    await t.test('WebSocket exception (ping)', async t => {
+    await t.test('WebSocket exception (ping)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket3c.log');
       app.log.destination = file.createWriteStream();
@@ -523,11 +520,11 @@ t.test('Exception app', async t => {
       await ws.ping('test');
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1011);
-      t.ok(await waitForLog(file, /Error: WebSocket ping test exception/));
+      assert.equal(code, 1011);
+      assert.ok(await waitForLog(file, /Error: WebSocket ping test exception/));
     });
 
-    await t.test('WebSocket exception (pong)', async t => {
+    await t.test('WebSocket exception (pong)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket3d.log');
       app.log.destination = file.createWriteStream();
@@ -535,11 +532,11 @@ t.test('Exception app', async t => {
       const ws = await ua.websocket('/ws/exception/pong');
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1011);
-      t.ok(await waitForLog(file, /Error: WebSocket pong test exception/));
+      assert.equal(code, 1011);
+      assert.ok(await waitForLog(file, /Error: WebSocket pong test exception/));
     });
 
-    await t.test('WebSocket exception (close)', async t => {
+    await t.test('WebSocket exception (close)', async () => {
       const dir = await Path.tempDir();
       const file = dir.child('websocket3e.log');
       app.log.destination = file.createWriteStream();
@@ -548,11 +545,9 @@ t.test('Exception app', async t => {
       ws.close(1000);
       const code = await new Promise(resolve => ws.on('close', resolve));
 
-      t.equal(code, 1000);
-      t.ok(await waitForLog(file, /Error: WebSocket close test exception/));
+      assert.equal(code, 1000);
+      assert.ok(await waitForLog(file, /Error: WebSocket close test exception/));
     });
-
-    await ua.stop();
   });
 
   await t.test('Async string exception', async t => {
@@ -573,7 +568,8 @@ t.test('Exception app', async t => {
       await myAsyncFunction();
     });
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
     app.exceptionFormat = 'txt';
     (await ua.getOk('/async/exception'))
@@ -587,13 +583,11 @@ t.test('Exception app', async t => {
       .typeIs('text/html; charset=utf-8')
       .bodyLike(/Just a string!/);
 
-    t.equal(app.log.history[0].level, 'error');
-    t.match(app.log.history[0].msg, /Error: Just a string!/);
-    t.equal(app.log.history[0].level, 'error');
-    t.match(app.log.history[0].msg, /Error: Just a string!/);
-    t.same(app.log.history[2], undefined);
-
-    await ua.stop();
+    assert.equal(app.log.history[0].level, 'error');
+    assert.match(app.log.history[0].msg, /Error: Just a string!/);
+    assert.equal(app.log.history[0].level, 'error');
+    assert.match(app.log.history[0].msg, /Error: Just a string!/);
+    assert.deepEqual(app.log.history[2], undefined);
   });
 
   await t.test('Bad controller exceptions', async t => {
@@ -605,7 +599,8 @@ t.test('Exception app', async t => {
     app.any('/no/default/export').to('bar#two');
     app.any('/missing/action').to('baz#three');
 
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
     const logs = app.log.capture('trace');
     (await ua.getOk('/missing/controller'))
@@ -613,7 +608,7 @@ t.test('Exception app', async t => {
       .typeIs('text/plain; charset=utf-8')
       .bodyLike(/Controller "foo" does not exist/);
     logs.stop();
-    t.match(logs.toString(), /Controller "foo" does not exist/);
+    assert.match(logs.toString(), /Controller "foo" does not exist/);
 
     const logs2 = app.log.capture('trace');
     (await ua.getOk('/no/default/export'))
@@ -621,7 +616,7 @@ t.test('Exception app', async t => {
       .typeIs('text/plain; charset=utf-8')
       .bodyLike(/Controller "bar" does not have a default export/);
     logs2.stop();
-    t.match(logs2.toString(), /Controller "bar" does not have a default export/);
+    assert.match(logs2.toString(), /Controller "bar" does not have a default export/);
 
     const logs3 = app.log.capture('trace');
     (await ua.getOk('/missing/action'))
@@ -629,8 +624,6 @@ t.test('Exception app', async t => {
       .typeIs('text/plain; charset=utf-8')
       .bodyLike(/Action "three" does not exist/);
     logs3.stop();
-    t.match(logs3.toString(), /Action "three" does not exist/);
-
-    await ua.stop();
+    assert.match(logs3.toString(), /Action "three" does not exist/);
   });
 });

@@ -3,10 +3,19 @@
 All packages in this repository are released together with the same version and strictly follow
 [Semantic Versioning](https://semver.org). Changelogs for earlier versions can be found in `packages/*/CHANGELOG.md`.
 
-## v5.2.0 (unreleased)
+## v6.0.0 (unreleased)
+
+### Breaking Changes
+
+  * Removed the `tap` option from the test user-agent. Failed assertions now always throw an `AssertionError`, which works
+    with every test framework, including tap. Tests stop at the first failed assertion, values are always compared
+    strictly by `jsonIs()` and `yamlIs()`, and assertions are no longer counted by the `plan()` method of tap. To upgrade,
+    remove the option, and use `t.after(() => ua.stop())` instead of calling `ua.stop()` at the end of a test.
 
 ### Features
 
+  * Applications and plugins generated with `create-full-app` and `create-plugin` now use the Node.js test runner, and
+    no longer depend on tap.
   * The documentation has moved to <https://mojolicious.github.io/mojo.js/>, and now includes an API reference for all
     packages.
   * Added EXPERIMENTAL support for Connect/Express style middleware with `app.middleware()`. (#66)
@@ -20,6 +29,12 @@ All packages in this repository are released together with the same version and 
   * Fixed listen locations without a port, like `http://127.0.0.1`, to no longer listen on all network interfaces.
   * Fixed the base path of mounted applications for requests without a trailing slash, for applications mounted in other
     mounted applications, and for custom base paths. `ctx.urlFor()` generated broken URLs in those cases.
+  * Fixed a bug where exceptions could crash the server after a response has been started with the raw Node.js response
+    object from `ctx.backend.res`.
+  * Fixed failure messages of the test user-agent, which contained a stack trace with Node.js 26. Stack traces of failed
+    assertions now start with the test.
+  * Fixed `captureOutput` in `@mojojs/util` to no longer capture output from before it was called, like results of the
+    Node.js test runner.
 
 ## v5.1.0 (2026-12-25)
 

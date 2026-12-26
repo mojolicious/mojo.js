@@ -193,6 +193,13 @@ async function httpException(ctx: MojoContext, error: any): Promise<boolean> {
   if (status < 500) ctx.log.debug(error.message);
   else ctx.log.error(error.stack);
 
+  // Too late for an exception page if the raw response has already been used
+  const raw = ctx.backend.res;
+  if (raw?.headersSent === true && ctx.res.isSent === false) {
+    if (raw.writableEnded === false) raw.destroy();
+    return true;
+  }
+
   // Do not wait for the rest of a request body that is too large
   if (status === 413) ctx.res.set('Connection', 'close');
 

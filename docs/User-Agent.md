@@ -323,17 +323,18 @@ const ua = new TestUserAgent({baseURL: 'https://mojolicious.org'});
 (await ua.getOk('/')).statusIs(200).headerLike('Content-Type', /html/).bodyLike(/Mojolicious/);
 ```
 
-[tap](https://www.npmjs.com/package/tap) subtests are also supported, and scope changes can be managed automatically
-with the `tap` option.
+Failed assertions throw an `AssertionError`, so you can use the [Node.js test runner](https://nodejs.org/api/test.html),
+or any other test framework, like [tap](https://www.npmjs.com/package/tap) and [Vitest](https://vitest.dev). To use a
+different assertion library, override the `assert` method.
 
 ```js
 import {TestUserAgent} from '@mojojs/core';
-import t from 'tap';
+import test from 'node:test';
 
-t.test('Mojolicious', async t => {
-  const ua = new TestUserAgent({baseURL: 'https://mojolicious.org', tap: t});
+test('Mojolicious', async t => {
+  const ua = new TestUserAgent({baseURL: 'https://mojolicious.org'});
 
-  await t.test('Index', async t => {
+  await t.test('Index', async () => {
     (await ua.getOk('/')).statusIs(200).bodyLike(/Mojolicious/);
   });
 });
@@ -344,16 +345,15 @@ test user-agent can automatically start and manage a web server listening to a r
 
 ```js
 import {app} from '../index.js';
-import t from 'tap';
+import test from 'node:test';
 
-t.test('Example application', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Example application', async t => {
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
-  await t.test('Index', async t => {
+  await t.test('Index', async () => {
     (await ua.getOk('/')).statusIs(200).bodyLike(/mojo.js/);
   });
-
-  await ua.stop();
 });
 ```
 
@@ -443,12 +443,12 @@ Node.js 24 (or newer), or a TypeScript build step that transpiles it, because ty
 
 ```ts
 import {app} from '../index.js';
-import t from 'tap';
+import test from 'node:test';
 
-t.test('Example application', async t => {
-  await using ua = await app.newTestUserAgent({tap: t});
+test('Example application', async t => {
+  await using ua = await app.newTestUserAgent();
 
-  await t.test('Index', async t => {
+  await t.test('Index', async () => {
     (await ua.getOk('/')).statusIs(200).bodyLike(/mojo.js/);
   });
 });

@@ -1,11 +1,12 @@
+import assert from 'node:assert/strict';
 import {EventEmitter, once} from 'node:events';
 import net from 'node:net';
 import {Stream} from 'node:stream';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import {Server} from '../src/server.ts';
-import t from 'tap';
 
-t.test('Proxy app', async t => {
+test('Proxy app', async t => {
   const proxyApp = mojo();
   const targetApp = mojo();
 
@@ -99,7 +100,8 @@ t.test('Proxy app', async t => {
     proxyClosed = once(ctx.backend.res, 'close');
   });
 
-  const ua = await proxyApp.newTestUserAgent({tap: t});
+  const ua = await proxyApp.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Various response variants', async () => {
     (await ua.getOk('/proxy1/res1')).statusIs(200).headerIs('X-Mojo-App', 'One').bodyIs('One!');
@@ -142,7 +144,7 @@ t.test('Proxy app', async t => {
       .bodyIs('Three!');
   });
 
-  await t.test('Cookies are not shared between clients', async t => {
+  await t.test('Cookies are not shared between clients', async () => {
     (await ua.getOk('/proxy1/cookie')).statusIs(200).headerIs('Set-Cookie', 'user=alice').bodyIs('none');
     ua.cookieJar = null;
     (await ua.getOk('/proxy1/cookie')).statusIs(200).bodyIs('none');
@@ -153,25 +155,24 @@ t.test('Proxy app', async t => {
     proxyApp.ua.maxRedirects = 3;
     (await ua.getOk('/proxy1/redirect')).statusIs(200).bodyIs('none');
     proxyApp.ua.maxRedirects = maxRedirects;
-    t.same(await proxyApp.ua.cookieJar.loadCookies(new URL(prefix)), null);
+    assert.deepEqual(await proxyApp.ua.cookieJar.loadCookies(new URL(prefix)), null);
 
     // Other requests still use the jar
     await proxyApp.ua.get(`${prefix}cookie`);
-    t.equal(await proxyApp.ua.cookieJar.loadCookies(new URL(prefix)), 'user=alice');
+    assert.equal(await proxyApp.ua.cookieJar.loadCookies(new URL(prefix)), 'user=alice');
   });
 
-  await t.test('HEAD request', async t => {
+  await t.test('HEAD request', async () => {
     const closed = once(events, 'closed');
     (await ua.headOk('/proxy3/GET/endless')).statusIs(200).bodyIs('');
     await closed;
-    t.pass('backend connection has been closed');
   });
 
   for (const [name, path] of [
     ['Client disconnects before the response', 'slow'],
     ['Client disconnects during the response', 'endless']
   ]) {
-    await t.test(name, async t => {
+    await t.test(name, async () => {
       const requested = once(events, 'requested');
       const closed = once(events, 'closed');
       const socket = net.connect(ua.server.urls[0].port, '127.0.0.1');
@@ -182,11 +183,9 @@ t.test('Proxy app', async t => {
       await proxyClosed;
       events.emit('continue');
       await closed;
-      t.pass('backend connection has been closed');
       (await ua.getOk('/proxy1/res1')).statusIs(200).bodyIs('One!');
     });
   }
 
   await server.stop();
-  await ua.stop();
 });

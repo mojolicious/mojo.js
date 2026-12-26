@@ -63,7 +63,7 @@ export default async function createPluginCommand(app: App, args: string[]): Pro
     await util.cliCreateFile('tsconfig.json', JSON.stringify(tsConfig, null, 2));
     await util.cliFixPackage({
       ...commonSettings,
-      devDependencies: await util.devDependencies(/^(@types\/node|tap|typescript)$/),
+      devDependencies: await util.devDependencies(/^(@types\/node|typescript)$/),
       scripts: {
         build: 'npx tsc',
         prepublishOnly: 'npm run build',
@@ -79,7 +79,6 @@ export default async function createPluginCommand(app: App, args: string[]): Pro
 
     await util.cliFixPackage({
       ...commonSettings,
-      devDependencies: await util.devDependencies(/^tap$/),
       scripts: {test: 'node --test test/*.js'}
     });
   }
@@ -110,10 +109,10 @@ export default function myPlugin(app: MojoApp, options: Record<string, any>) {
 `;
 
 const test = `import mojo from '@mojojs/core';
-import t from 'tap';
+import test from 'node:test';
 import myPlugin from '../<%= file %>';
 
-t.test('myPlugin', async t => {
+test('myPlugin', async t => {
   const app = mojo();
   app.plugin(myPlugin);
 
@@ -121,13 +120,12 @@ t.test('myPlugin', async t => {
     await ctx.render({text: 'Hello World!'});
   });
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Basics', async () => {
     (await ua.getOk('/')).statusIs(200).bodyIs('Hello World!');
   });
-
-  await ua.stop();
 });
 `;
 

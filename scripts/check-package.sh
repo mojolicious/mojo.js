@@ -17,7 +17,7 @@ npm init -y > /dev/null
 npm pkg set type=module
 npm install --no-audit --no-fund ./*.tgz "@types/node@$(node -p 'process.versions.node.split(".")[0]')" \
   "typescript@$(version @typescript/native)" "@typescript/typescript6@$(version typescript)" \
-  "esbuild@$(version esbuild)" "tap@$(version tap)"
+  "esbuild@$(version esbuild)"
 
 # Every package ships a small JavaScript and TypeScript consumer
 for pkg in "$root"/packages/*/test/support/package; do
@@ -51,7 +51,7 @@ for app in full-app lite-app plugin; do
   mkdir "$dir/generated-$app"
   cd "$dir/generated-$app"
   npx --prefix "$dir" "create-$app"
-  npm install --no-audit --no-fund "$dir"/*.tgz "tap@$(version tap)"
-  if [ -d test ]; then npx tap --disable-coverage --allow-empty-coverage test/*.js; fi
+  npm install --no-audit --no-fund "$dir"/*.tgz
+  if [ -d test ]; then npm test; fi
   if [ -f index.js ]; then node index.js get / > /dev/null; fi
 done

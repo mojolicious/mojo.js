@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
 import * as util from '../src/util.ts';
-import t from 'tap';
 
-t.test('Middleware app', async t => {
+test('Middleware app', async t => {
   const app = mojo({mode: 'production'});
   app.log.level = 'fatal';
 
@@ -45,6 +46,10 @@ t.test('Middleware app', async t => {
     if (req.url === '/partial') {
       res.write('Partial');
       return next(new Error('Too late'));
+    }
+    if (req.url === '/complete') {
+      res.end('x'.repeat(10485760));
+      throw new Error('Too late again');
     }
     if (req.url === '/twice') {
       res.end('Only once!');
@@ -96,7 +101,8 @@ t.test('Middleware app', async t => {
     app.get(path, ctx => ctx.render({text: 'Not protected!'}));
   }
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Order', async () => {
     (await ua.getOk('/')).statusIs(200).headerIs('X-Order', 'first, second, third').bodyIs('Hello Mojo!');
@@ -124,12 +130,16 @@ t.test('Middleware app', async t => {
     (await ua.getOk('/remove')).statusIs(200).headerExistsNot('X-Order').bodyIs('Removed!');
   });
 
-  await t.test('Response has already been started', async t => {
+  await t.test('Response has already been started', async () => {
     const logs = app.log.capture('error');
-    await t.rejects(ua.get('/partial').then(res => res.text()));
-    logs.stop();
-    t.match(logs.toString(), /Too late/);
+    await assert.rejects(ua.get('/partial').then(res => res.text()));
     (await ua.getOk('/twice')).statusIs(200).bodyIs('Only once!');
+    (await ua.getOk('/complete')).statusIs(200);
+    assert.equal(ua.body.length, 10485760);
+    logs.stop();
+    assert.match(logs.toString(), /Too late/);
+    assert.match(logs.toString(), /Too late again/);
+    assert.doesNotMatch(logs.toString(), /after they are sent/);
     (await ua.getOk('/')).statusIs(200).bodyIs('Hello Mojo!');
   });
 
@@ -150,11 +160,9 @@ t.test('Middleware app', async t => {
     (await ua.postOk('/echo', {body: 'Hello Body!'})).statusIs(200).bodyIs('Hello Body!');
   });
 
-  await t.test('WebSocket', async t => {
+  await t.test('WebSocket', async () => {
     await ua.websocketOk('/ws');
-    t.equal(await ua.messageOk(), 'Hello WebSocket!');
+    assert.equal(await ua.messageOk(), 'Hello WebSocket!');
     await ua.closedOk(1005);
   });
-
-  await ua.stop();
 });

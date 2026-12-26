@@ -1,11 +1,12 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo, {Server, UserAgent} from '../src/core.ts';
 import Path from '@mojojs/path';
-import t from 'tap';
 
 const os = process.platform;
 const skip = os === 'linux' || os === 'darwin' ? {} : {skip: 'UNIX domain socket support required'};
 
-t.test('UNIX domain sockets', skip, async t => {
+test('UNIX domain sockets', skip, async t => {
   const app = mojo();
 
   if (app.mode === 'development') app.log.level = 'debug';
@@ -35,37 +36,37 @@ t.test('UNIX domain sockets', skip, async t => {
   await server.start();
   const ua = new UserAgent({baseURL: 'http://localhost:4000', name: 'mojo 1.0'});
 
-  await t.test('Hello World', async t => {
+  await t.test('Hello World', async () => {
     const res = await ua.get('/hello', {socketPath: sock});
-    t.equal(res.httpVersion, '1.1');
-    t.equal(res.statusCode, 200);
-    t.equal(res.statusMessage, 'OK');
-    t.equal(await res.text(), 'Hello World!');
+    assert.equal(res.httpVersion, '1.1');
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.statusMessage, 'OK');
+    assert.equal(await res.text(), 'Hello World!');
   });
 
-  await t.test('URLs', async t => {
+  await t.test('URLs', async () => {
     const res = await ua.get('/url', {socketPath: sock});
-    t.equal(res.httpVersion, '1.1');
-    t.equal(res.statusCode, 200);
-    t.equal(res.statusMessage, 'OK');
-    t.equal(await res.text(), '/index.html');
+    assert.equal(res.httpVersion, '1.1');
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.statusMessage, 'OK');
+    assert.equal(await res.text(), '/index.html');
 
     const res2 = await ua.get('/url?absolute=1', {socketPath: sock});
-    t.equal(res2.httpVersion, '1.1');
-    t.equal(res2.statusCode, 200);
-    t.equal(res2.statusMessage, 'OK');
-    t.equal(await res2.text(), 'http://localhost:4000/index.html');
+    assert.equal(res2.httpVersion, '1.1');
+    assert.equal(res2.statusCode, 200);
+    assert.equal(res2.statusMessage, 'OK');
+    assert.equal(await res2.text(), 'http://localhost:4000/index.html');
   });
 
-  await t.test('IP', async t => {
+  await t.test('IP', async () => {
     const res = await ua.get('/ip', {socketPath: sock});
-    t.equal(res.httpVersion, '1.1');
-    t.equal(res.statusCode, 200);
-    t.equal(res.statusMessage, 'OK');
-    t.equal(await res.text(), 'no ip');
+    assert.equal(res.httpVersion, '1.1');
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.statusMessage, 'OK');
+    assert.equal(await res.text(), 'no ip');
   });
 
-  await t.test('WebSocket', async t => {
+  await t.test('WebSocket', async () => {
     const ws = await ua.websocket('/echo', {socketPath: sock});
     ws.send('Hello Mojo!');
     let result;
@@ -73,11 +74,11 @@ t.test('UNIX domain sockets', skip, async t => {
       result = message;
       ws.close();
     }
-    t.equal(result, 'Hello Mojo!');
+    assert.equal(result, 'Hello Mojo!');
   });
 
   const path = new Path(sock);
-  t.same(await path.exists(), true);
+  assert.deepEqual(await path.exists(), true);
   await server.stop();
-  t.same(await path.exists(), false);
+  assert.deepEqual(await path.exists(), false);
 });

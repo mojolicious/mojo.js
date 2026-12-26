@@ -1,25 +1,25 @@
+import assert from 'node:assert/strict';
 import {PassThrough} from 'node:stream';
+import test from 'node:test';
 import {Logger} from '../src/core.ts';
 import {sleep} from '../src/util.ts';
 import Path from '@mojojs/path';
 import {captureOutput} from '@mojojs/util';
-import t from 'tap';
 
-t.test('Logger', async t => {
+test('Logger', async t => {
   const dir = await Path.tempDir();
 
-  t.test('Defaults', t => {
+  await t.test('Defaults', () => {
     const logger = new Logger();
-    t.equal(logger.level, 'trace');
-    t.same(logger.formatter, Logger.colorFormatter);
-    t.end();
+    assert.equal(logger.level, 'trace');
+    assert.deepEqual(logger.formatter, Logger.colorFormatter);
   });
 
-  await t.test('Logging to file', async t => {
+  await t.test('Logging to file', async () => {
     const file = dir.child('file.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'error', formatter: Logger.stringFormatter});
-    t.same(logger.destination, stream);
+    assert.deepEqual(logger.destination, stream);
     logger.error('Works');
     logger.error('Works too');
     logger.fatal('I ♥ Mojolicious');
@@ -30,12 +30,12 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     let content = await file.readFile('utf8');
-    t.match(content, /\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\] \[error\] Works\n/);
-    t.match(content, /\[.+\] \[error\] Works too\n/);
-    t.match(content, /\[.+\] \[fatal\] I ♥ Mojolicious\n/);
-    t.match(content, /\[.+\] \[error\] This too\n/);
-    t.notMatch(content, /\[.+\] \[trace\] Not this\n/);
-    t.notMatch(content, /\[.+\] \[debug\] This not\n/);
+    assert.match(content, /\[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z\] \[error\] Works\n/);
+    assert.match(content, /\[.+\] \[error\] Works too\n/);
+    assert.match(content, /\[.+\] \[fatal\] I ♥ Mojolicious\n/);
+    assert.match(content, /\[.+\] \[error\] This too\n/);
+    assert.doesNotMatch(content, /\[.+\] \[trace\] Not this\n/);
+    assert.doesNotMatch(content, /\[.+\] \[debug\] This not\n/);
 
     logger.level = 'trace';
     logger.trace('Now this');
@@ -44,15 +44,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     content = await file.readFile('utf8');
-    t.match(content, /\[.+\] \[trace\] Now this\n/);
-    t.match(content, /\[.+\] \[debug\] And this\n/);
+    assert.match(content, /\[.+\] \[trace\] Now this\n/);
+    assert.match(content, /\[.+\] \[debug\] And this\n/);
   });
 
-  await t.test('History', async t => {
+  await t.test('History', async () => {
     const file = dir.child('file.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'info', historySize: 5, formatter: Logger.stringFormatter});
-    t.same(logger.destination, stream);
+    assert.deepEqual(logger.destination, stream);
     logger.error('First');
     logger.fatal('Second');
     logger.debug('Third');
@@ -61,18 +61,18 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.match(content, /\[.+\] \[error\] First\n/);
-    t.match(content, /\[.+\] \[fatal\] Second\n/);
-    t.match(content, /\[.+\] \[info\] Fourth\n/);
-    t.notMatch(content, /\[.+\] \[debug\] Third\n/);
+    assert.match(content, /\[.+\] \[error\] First\n/);
+    assert.match(content, /\[.+\] \[fatal\] Second\n/);
+    assert.match(content, /\[.+\] \[info\] Fourth\n/);
+    assert.doesNotMatch(content, /\[.+\] \[debug\] Third\n/);
 
-    t.equal(logger.history[0].level, 'error');
-    t.match(logger.history[0].msg, /First/);
-    t.equal(logger.history[1].level, 'fatal');
-    t.match(logger.history[1].msg, /Second/);
-    t.equal(logger.history[2].level, 'info');
-    t.match(logger.history[2].msg, /Fourth/);
-    t.same(logger.history[3], undefined);
+    assert.equal(logger.history[0].level, 'error');
+    assert.match(logger.history[0].msg, /First/);
+    assert.equal(logger.history[1].level, 'fatal');
+    assert.match(logger.history[1].msg, /Second/);
+    assert.equal(logger.history[2].level, 'info');
+    assert.match(logger.history[2].msg, /Fourth/);
+    assert.deepEqual(logger.history[3], undefined);
 
     logger.error('Fifth');
     logger.fatal('Sixth');
@@ -80,86 +80,82 @@ t.test('Logger', async t => {
     while (stream.writableLength) {
       await sleep(10);
     }
-    t.equal(logger.history[0].level, 'fatal');
-    t.match(logger.history[0].msg, /Second/);
-    t.equal(logger.history[1].level, 'info');
-    t.match(logger.history[1].msg, /Fourth/);
-    t.equal(logger.history[2].level, 'error');
-    t.match(logger.history[2].msg, /Fifth/);
-    t.equal(logger.history[3].level, 'fatal');
-    t.match(logger.history[3].msg, /Sixth/);
-    t.equal(logger.history[4].level, 'fatal');
-    t.match(logger.history[4].msg, /Seventh/);
-    t.same(logger.history[5], undefined);
+    assert.equal(logger.history[0].level, 'fatal');
+    assert.match(logger.history[0].msg, /Second/);
+    assert.equal(logger.history[1].level, 'info');
+    assert.match(logger.history[1].msg, /Fourth/);
+    assert.equal(logger.history[2].level, 'error');
+    assert.match(logger.history[2].msg, /Fifth/);
+    assert.equal(logger.history[3].level, 'fatal');
+    assert.match(logger.history[3].msg, /Sixth/);
+    assert.equal(logger.history[4].level, 'fatal');
+    assert.match(logger.history[4].msg, /Seventh/);
+    assert.deepEqual(logger.history[5], undefined);
   });
 
-  t.test('Logging to stderr', t => {
+  await t.test('Logging to stderr', () => {
     const logger = new Logger();
-    t.same(logger.destination, process.stderr);
-    t.end();
+    assert.deepEqual(logger.destination, process.stderr);
   });
 
-  t.test('Unsupported level', t => {
+  await t.test('Unsupported level', () => {
     const logger = new Logger();
-    t.throws(
+    assert.throws(
       () => {
         logger.level = 'unknown';
       },
       {code: 'ERR_ASSERTION'}
     );
-    t.end();
   });
 
-  t.test('Capturing', t => {
+  await t.test('Capturing', () => {
     const logger = new Logger({formatter: Logger.stringFormatter});
-    t.equal(logger.level, 'trace');
+    assert.equal(logger.level, 'trace');
 
     const logs = logger.capture();
-    t.equal(logger.level, 'trace');
+    assert.equal(logger.level, 'trace');
     logs.stop();
-    t.equal(logger.level, 'trace');
+    assert.equal(logger.level, 'trace');
 
     const logs2 = logger.capture('info');
-    t.equal(logger.level, 'info');
+    assert.equal(logger.level, 'info');
     logs2.stop();
-    t.equal(logger.level, 'trace');
+    assert.equal(logger.level, 'trace');
 
     const logs3 = logger.capture();
     logger.trace('First');
     logger.debug('Second');
     logger.fatal('Third');
-    t.match(logs3.toString(), /\[trace\].+First\n.+\[debug\].+Second\n.+\[fatal\].+Third\n/);
+    assert.match(logs3.toString(), /\[trace\].+First\n.+\[debug\].+Second\n.+\[fatal\].+Third\n/);
     logs3.stop();
     logs3.stop();
-    t.match(logs3[0], /First/);
-    t.match(logs3[1], /Second/);
-    t.match(logs3[2], /Third/);
-    t.same(logs3[3], undefined);
+    assert.match(logs3[0], /First/);
+    assert.match(logs3[1], /Second/);
+    assert.match(logs3[2], /Third/);
+    assert.deepEqual(logs3[3], undefined);
 
     const logs4 = logger.capture('info');
     logger.trace('First');
     logger.debug('Second');
     logger.fatal('Third');
-    t.notMatch(logs4.toString(), /First/);
-    t.notMatch(logs4.toString(), /Second/);
-    t.match(logs4.toString(), /.+Third\n/);
-    t.match(logs4[0], /Third/);
-    t.same(logs4[1], undefined);
+    assert.doesNotMatch(logs4.toString(), /First/);
+    assert.doesNotMatch(logs4.toString(), /Second/);
+    assert.match(logs4.toString(), /.+Third\n/);
+    assert.match(logs4[0], /Third/);
+    assert.deepEqual(logs4[1], undefined);
     logs4.stop();
 
     const logs5 = logger.capture();
-    t.throws(
+    assert.throws(
       () => {
         logger.capture();
       },
       {message: 'Log messages are already being captured'}
     );
     logs5.stop();
-
-    t.end();
   });
 
-  await t.test('trace', async t => {
+  await t.test('trace', async () => {
     const file = dir.child('trace.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'trace', formatter: Logger.stringFormatter});
@@ -173,15 +169,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.match(content, /\[.+\] \[trace\] One\n/);
-    t.match(content, /\[.+\] \[debug\] Two\n/);
-    t.match(content, /\[.+\] \[info\] Three\n/);
-    t.match(content, /\[.+\] \[warn\] Four\n/);
-    t.match(content, /\[.+\] \[error\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] Six\n/);
+    assert.match(content, /\[.+\] \[trace\] One\n/);
+    assert.match(content, /\[.+\] \[debug\] Two\n/);
+    assert.match(content, /\[.+\] \[info\] Three\n/);
+    assert.match(content, /\[.+\] \[warn\] Four\n/);
+    assert.match(content, /\[.+\] \[error\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] Six\n/);
   });
 
-  await t.test('debug', async t => {
+  await t.test('debug', async () => {
     const file = dir.child('debug.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'debug', formatter: Logger.stringFormatter});
@@ -195,15 +191,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.notMatch(content, /\[.+\] \[trace\] One\n/);
-    t.match(content, /\[.+\] \[debug\] Two\n/);
-    t.match(content, /\[.+\] \[info\] Three\n/);
-    t.match(content, /\[.+\] \[warn\] Four\n/);
-    t.match(content, /\[.+\] \[error\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] Six\n/);
+    assert.doesNotMatch(content, /\[.+\] \[trace\] One\n/);
+    assert.match(content, /\[.+\] \[debug\] Two\n/);
+    assert.match(content, /\[.+\] \[info\] Three\n/);
+    assert.match(content, /\[.+\] \[warn\] Four\n/);
+    assert.match(content, /\[.+\] \[error\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] Six\n/);
   });
 
-  await t.test('info', async t => {
+  await t.test('info', async () => {
     const file = dir.child('info.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'info', formatter: Logger.stringFormatter});
@@ -217,15 +213,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.notMatch(content, /\[.+\] \[trace\] One\n/);
-    t.notMatch(content, /\[.+\] \[debug\] Two\n/);
-    t.match(content, /\[.+\] \[info\] Three\n/);
-    t.match(content, /\[.+\] \[warn\] Four\n/);
-    t.match(content, /\[.+\] \[error\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] Six\n/);
+    assert.doesNotMatch(content, /\[.+\] \[trace\] One\n/);
+    assert.doesNotMatch(content, /\[.+\] \[debug\] Two\n/);
+    assert.match(content, /\[.+\] \[info\] Three\n/);
+    assert.match(content, /\[.+\] \[warn\] Four\n/);
+    assert.match(content, /\[.+\] \[error\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] Six\n/);
   });
 
-  await t.test('warn', async t => {
+  await t.test('warn', async () => {
     const file = dir.child('warn.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'warn', formatter: Logger.stringFormatter});
@@ -239,15 +235,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.notMatch(content, /\[.+\] \[trace\] One\n/);
-    t.notMatch(content, /\[.+\] \[debug\] Two\n/);
-    t.notMatch(content, /\[.+\] \[info\] Three\n/);
-    t.match(content, /\[.+\] \[warn\] Four\n/);
-    t.match(content, /\[.+\] \[error\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] Six\n/);
+    assert.doesNotMatch(content, /\[.+\] \[trace\] One\n/);
+    assert.doesNotMatch(content, /\[.+\] \[debug\] Two\n/);
+    assert.doesNotMatch(content, /\[.+\] \[info\] Three\n/);
+    assert.match(content, /\[.+\] \[warn\] Four\n/);
+    assert.match(content, /\[.+\] \[error\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] Six\n/);
   });
 
-  await t.test('error', async t => {
+  await t.test('error', async () => {
     const file = dir.child('error.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'error', formatter: Logger.stringFormatter});
@@ -261,15 +257,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.notMatch(content, /\[.+\] \[trace\] One\n/);
-    t.notMatch(content, /\[.+\] \[debug\] Two\n/);
-    t.notMatch(content, /\[.+\] \[info\] Three\n/);
-    t.notMatch(content, /\[.+\] \[warn\] Four\n/);
-    t.match(content, /\[.+\] \[error\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] Six\n/);
+    assert.doesNotMatch(content, /\[.+\] \[trace\] One\n/);
+    assert.doesNotMatch(content, /\[.+\] \[debug\] Two\n/);
+    assert.doesNotMatch(content, /\[.+\] \[info\] Three\n/);
+    assert.doesNotMatch(content, /\[.+\] \[warn\] Four\n/);
+    assert.match(content, /\[.+\] \[error\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] Six\n/);
   });
 
-  await t.test('fatal', async t => {
+  await t.test('fatal', async () => {
     const file = dir.child('fatal.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'fatal', formatter: Logger.stringFormatter});
@@ -283,15 +279,15 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.notMatch(content, /\[.+\] \[trace\] One\n/);
-    t.notMatch(content, /\[.+\] \[debug\] Two\n/);
-    t.notMatch(content, /\[.+\] \[info\] Three\n/);
-    t.notMatch(content, /\[.+\] \[warn\] Four\n/);
-    t.notMatch(content, /\[.+\] \[error\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] Six\n/);
+    assert.doesNotMatch(content, /\[.+\] \[trace\] One\n/);
+    assert.doesNotMatch(content, /\[.+\] \[debug\] Two\n/);
+    assert.doesNotMatch(content, /\[.+\] \[info\] Three\n/);
+    assert.doesNotMatch(content, /\[.+\] \[warn\] Four\n/);
+    assert.doesNotMatch(content, /\[.+\] \[error\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] Six\n/);
   });
 
-  await t.test('Child logger', async t => {
+  await t.test('Child logger', async () => {
     const file = dir.child('child.log');
     const stream = (await file.touch()).createWriteStream();
     const logger = new Logger({destination: stream, level: 'trace', formatter: Logger.stringFormatter});
@@ -307,16 +303,16 @@ t.test('Logger', async t => {
       await sleep(10);
     }
     const content = await file.readFile('utf8');
-    t.match(content, /\[.+\] \[trace\] \[123\] One\n/);
-    t.match(content, /\[.+\] \[debug\] \[123\] Two\n/);
-    t.match(content, /\[.+\] \[info\] \[123\] Three\n/);
-    t.match(content, /\[.+\] \[warn\] \[123\] Four\n/);
-    t.match(content, /\[.+\] \[error\] \[123\] Five\n/);
-    t.match(content, /\[.+\] \[fatal\] \[123\] Six\n/);
-    t.match(content, /\[.+\] \[info\] No prefix\n/);
+    assert.match(content, /\[.+\] \[trace\] \[123\] One\n/);
+    assert.match(content, /\[.+\] \[debug\] \[123\] Two\n/);
+    assert.match(content, /\[.+\] \[info\] \[123\] Three\n/);
+    assert.match(content, /\[.+\] \[warn\] \[123\] Four\n/);
+    assert.match(content, /\[.+\] \[error\] \[123\] Five\n/);
+    assert.match(content, /\[.+\] \[fatal\] \[123\] Six\n/);
+    assert.match(content, /\[.+\] \[info\] No prefix\n/);
   });
 
-  await t.test('Color', async t => {
+  await t.test('Color', async () => {
     const {NO_COLOR} = process.env;
     delete process.env.NO_COLOR;
     process.env.FORCE_COLOR = '1';
@@ -329,17 +325,17 @@ t.test('Logger', async t => {
       logger.error('Five');
       logger.fatal('Six');
     });
-    t.match(output, /\[.+\] \[trace\] One\n/);
-    t.match(output, /\[.+\] \[debug\] Two\n/);
-    t.match(output, /\[.+\] \[info\] Three\n/);
-    t.match(output, /\[33m\[.+\] \[warn\] Four.*\[39m/);
-    t.match(output, /\[31m\[.+\] \[error\] Five.*\[39m/);
-    t.match(output, /\[31m\[.+\] \[fatal\] Six.*\[39m/);
+    assert.match(output.toString(), /\[.+\] \[trace\] One\n/);
+    assert.match(output.toString(), /\[.+\] \[debug\] Two\n/);
+    assert.match(output.toString(), /\[.+\] \[info\] Three\n/);
+    assert.match(output.toString(), /\[33m\[.+\] \[warn\] Four.*\[39m/);
+    assert.match(output.toString(), /\[31m\[.+\] \[error\] Five.*\[39m/);
+    assert.match(output.toString(), /\[31m\[.+\] \[fatal\] Six.*\[39m/);
     delete process.env.FORCE_COLOR;
     if (NO_COLOR !== undefined) process.env.NO_COLOR = NO_COLOR;
   });
 
-  await t.test('Color depends on destination', async t => {
+  await t.test('Color depends on destination', async () => {
     const {NO_COLOR} = process.env;
     delete process.env.NO_COLOR;
 
@@ -349,18 +345,18 @@ t.test('Logger', async t => {
     terminal.getColorDepth = () => 8;
     const logger = new Logger({destination: terminal, level: 'trace'});
     logger.warn('One');
-    t.match(terminal.read().toString(), /\[33m\[.+\] \[warn\] One.*\[39m\n$/);
+    assert.match(terminal.read().toString(), /\[33m\[.+\] \[warn\] One.*\[39m\n$/);
 
     // A file or pipe
     const pipe = new PassThrough();
     const logger2 = new Logger({destination: pipe, level: 'trace'});
     logger2.error('Two');
-    t.match(pipe.read().toString(), /^\[.+\] \[error\] Two\n$/);
+    assert.match(pipe.read().toString(), /^\[.+\] \[error\] Two\n$/);
 
     if (NO_COLOR !== undefined) process.env.NO_COLOR = NO_COLOR;
   });
 
-  await t.test('JSON', async t => {
+  await t.test('JSON', async () => {
     const logger = new Logger({destination: process.stdout, level: 'trace', formatter: Logger.jsonFormatter});
     const child = logger.child({requestId: 23, test: 'works'});
     const output = await captureOutput(async () => {
@@ -371,26 +367,26 @@ t.test('Logger', async t => {
       child.error('Five');
       child.fatal('Six');
     });
-    t.match(output, /"msg":"One"/);
-    t.match(output, /"time":"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z"/);
-    t.match(output, /"level":"trace"/);
-    t.match(output, /"requestId":23/);
-    t.match(output, /"test":"works"/);
-    t.match(output, /"msg":"Two"/);
-    t.match(output, /"msg":"Three"/);
-    t.match(output, /"msg":"Four"/);
-    t.match(output, /"msg":"Five"/);
-    t.match(output, /"msg":"Six"/);
+    assert.match(output.toString(), /"msg":"One"/);
+    assert.match(output.toString(), /"time":"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z"/);
+    assert.match(output.toString(), /"level":"trace"/);
+    assert.match(output.toString(), /"requestId":23/);
+    assert.match(output.toString(), /"test":"works"/);
+    assert.match(output.toString(), /"msg":"Two"/);
+    assert.match(output.toString(), /"msg":"Three"/);
+    assert.match(output.toString(), /"msg":"Four"/);
+    assert.match(output.toString(), /"msg":"Five"/);
+    assert.match(output.toString(), /"msg":"Six"/);
   });
 
-  await t.test('systemd', async t => {
+  await t.test('systemd', async () => {
     const logger = new Logger({destination: process.stdout, level: 'trace', formatter: Logger.systemdFormatter});
     const output = await captureOutput(async () => {
       logger.trace('Seven');
       logger.fatal('Eight');
     });
-    t.match(output, /<7>\[t\] Seven\n/);
-    t.match(output, /<2>\[f\] Eight\n/);
+    assert.match(output.toString(), /<7>\[t\] Seven\n/);
+    assert.match(output.toString(), /<2>\[f\] Eight\n/);
 
     const child = logger.child({requestId: 24, test: 'works'});
     const output2 = await captureOutput(async () => {
@@ -401,18 +397,18 @@ t.test('Logger', async t => {
       child.error('Five');
       child.fatal('Six');
     });
-    t.match(output2, /<7>\[t\] \[24\] One\n/);
-    t.match(output2, /<6>\[d\] \[24\] Two\n/);
-    t.match(output2, /<5>\[i\] \[24\] Three\n/);
-    t.match(output2, /<4>\[w\] \[24\] Four\n/);
-    t.match(output2, /<3>\[e\] \[24\] Five\n/);
-    t.match(output2, /<2>\[f\] \[24\] Six\n/);
+    assert.match(output2.toString(), /<7>\[t\] \[24\] One\n/);
+    assert.match(output2.toString(), /<6>\[d\] \[24\] Two\n/);
+    assert.match(output2.toString(), /<5>\[i\] \[24\] Three\n/);
+    assert.match(output2.toString(), /<4>\[w\] \[24\] Four\n/);
+    assert.match(output2.toString(), /<3>\[e\] \[24\] Five\n/);
+    assert.match(output2.toString(), /<2>\[f\] \[24\] Six\n/);
   });
 
-  await t.test('Control characters', async t => {
+  await t.test('Control characters', async () => {
     const data = {level: 'warn', time: 'now', msg: 'a\x1b[31mb\r\n\tc\x7f\x9b♥', requestId: 'd\x00'};
     const escaped = 'a\\x1b[31mb\\x0d\n\tc\\x7f\\x9b♥\n';
-    t.equal(Logger.stringFormatter(data), `[now] [warn] [d\\x00] ${escaped}`);
-    t.equal(Logger.systemdFormatter(data), `<4>[w] [d\\x00] ${escaped}`);
+    assert.equal(Logger.stringFormatter(data), `[now] [warn] [d\\x00] ${escaped}`);
+    assert.equal(Logger.systemdFormatter(data), `<4>[w] [d\\x00] ${escaped}`);
   });
 });

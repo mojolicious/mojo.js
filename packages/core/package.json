@@ -29,7 +29,7 @@
     "check": "tsc --noEmit -p tsconfig.json && tsc -p test/support/ts/full-app",
     "clean": "rm -rf lib",
     "prepublishOnly": "npm run clean && npm run build",
-    "test": "tap build && tap --disable-coverage --allow-empty-coverage test/*.js test/*.ts"
+    "test": "node --test test/*.js test/*.ts"
   },
   "type": "module",
   "exports": {
@@ -54,25 +54,17 @@
     "@mojojs/path": "^5.1.0",
     "@mojojs/template": "^5.1.0",
     "@mojojs/util": "^5.1.0",
-    "@types/stack-utils": "^2.0.1",
     "@types/ws": "^8.5.3",
     "ajv": "^8.5.0",
     "busboy": "^1.0.0",
     "js-yaml": "^5.2.2",
     "mime-types": "^3.0.2",
-    "stack-utils": "^2.0.3",
     "tough-cookie": "^6.0.2",
     "ws": "^8.22.0"
   },
   "devDependencies": {
     "@types/node": "^26.0.1",
     "@typescript/native": "npm:typescript@^7.1.2",
-    "tap": "^21.8.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2"
-  },
-  "tap": {
-    "plugin": [
-      "!@tapjs/typescript"
-    ]
   }
 }

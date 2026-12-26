@@ -1,21 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo, {mountPlugin} from '../src/core.ts';
 import {app} from './support/js/mount-app/embedded.js';
-import t from 'tap';
 
-t.test('Mount app', async t => {
-  const ua = await app.newTestUserAgent({tap: t});
+test('Mount app', async t => {
+  const ua = await app.newTestUserAgent();
 
-  await t.test('Home directory', async t => {
-    t.ok(app.home);
-    t.ok(await app.home.exists());
-    t.ok(await app.home.child('embedded.js').exists());
+  await t.test('Home directory', async () => {
+    assert.ok(app.home);
+    assert.ok(await app.home.exists());
+    assert.ok(await app.home.child('embedded.js').exists());
   });
 
-  await t.test('Mode', async t => {
+  await t.test('Mode', async () => {
     const outer = mojo({mode: 'production'});
     const inner = mojo({mode: 'development'});
     outer.plugin(mountPlugin, {app: inner, path: '/inner'});
-    t.equal(inner.mode, 'production');
+    assert.equal(inner.mode, 'production');
 
     // Mounted before the parent application gets mounted
     const parent = mojo({mode: 'development'});
@@ -23,7 +24,7 @@ t.test('Mount app', async t => {
     parent.plugin(mountPlugin, {app: nested, path: '/nested'});
     outer.plugin(mountPlugin, {app: parent, path: '/parent'});
     await outer.warmup();
-    t.equal(nested.mode, 'production');
+    assert.equal(nested.mode, 'production');
   });
 
   await t.test('Hello World', async () => {
@@ -94,7 +95,7 @@ t.test('Mount app', async t => {
       .bodyLike(/ws:\/\/some-test2\.example\.com\/mount\/full-three\/echo.json/);
   });
 
-  await t.test('Full app (extended)', async t => {
+  await t.test('Full app (extended)', async () => {
     (await ua.getOk('/mount/full/extended')).statusIs(200).bodyIs('sharing works!');
 
     let called = false;
@@ -107,18 +108,18 @@ t.test('Mount app', async t => {
       .statusIs(500)
       .bodyLike(/Error: Intentional error/);
     logs.stop();
-    t.match(logs.toString(), /\[error\].+Intentional error/);
-    t.same(called, true);
+    assert.match(logs.toString(), /\[error\].+Intentional error/);
+    assert.deepEqual(called, true);
   });
 
-  await t.test('Full app (reset paths)', async t => {
+  await t.test('Full app (reset paths)', async () => {
     let outerContext;
     app.addContextHook('dispatch:before', async ctx => {
       outerContext = ctx;
     });
     (await ua.getOk('/mount/full/FOO')).statusIs(200).bodyIs('Action works!');
-    t.equal(outerContext.req.basePath, '');
-    t.equal(outerContext.req.path, '/mount/full/FOO');
+    assert.equal(outerContext.req.basePath, '');
+    assert.equal(outerContext.req.path, '/mount/full/FOO');
   });
 
   await t.test('Full app (shared session)', async () => {
@@ -131,9 +132,9 @@ t.test('Mount app', async t => {
   await t.test('Full app (WebSocket)', async () => {
     await ua.websocketOk('/mount/full/echo.json', {json: true});
     await ua.sendOk({hello: 'world'});
-    t.same(await ua.messageOk(), {hello: 'world!'});
+    assert.deepEqual(await ua.messageOk(), {hello: 'world!'});
     await ua.sendOk({hello: 'mojo'});
-    t.same(await ua.messageOk(), {hello: 'mojo!'});
+    assert.deepEqual(await ua.messageOk(), {hello: 'mojo!'});
     await ua.closeOk(1000);
     await ua.closedOk(1000);
   });
@@ -156,12 +157,12 @@ t.test('Mount app', async t => {
       if (ctx.req.query.has('proxy')) ctx.req.basePath = '/proxy';
     });
 
-    const ua = await outer.newTestUserAgent({tap: t});
+    const ua = await outer.newTestUserAgent();
+    t.after(() => ua.stop());
     (await ua.getOk('/mount/inner')).statusIs(200).bodyIs('/mount/inner/foo');
     (await ua.getOk('/mount/inner/')).statusIs(200).bodyIs('/mount/inner/foo');
     (await ua.getOk('/middle/inner')).statusIs(200).bodyIs('/middle/inner/foo');
     (await ua.getOk('/mount/inner?proxy=1')).statusIs(200).bodyIs('/proxy/mount/inner/foo');
-    await ua.stop();
   });
 
   await t.test('Middleware', async t => {
@@ -182,7 +183,8 @@ t.test('Mount app', async t => {
       ctx.res.set('X-Hook', 'works');
     });
 
-    const ua = await outer.newTestUserAgent({tap: t});
+    const ua = await outer.newTestUserAgent();
+    t.after(() => ua.stop());
     (await ua.getOk('/two/levels'))
       .statusIs(200)
       .headerIs('X-Hook', 'works')
@@ -196,14 +198,14 @@ t.test('Mount app', async t => {
     (await ua.getOk('/inner/deep/foo')).statusIs(200).jsonIs(['/inner/deep', '/foo', '/inner/deep/foo']);
     (await ua.getOk('/foo', {headers: {Host: 'test.example.com'}})).statusIs(200).jsonIs(['', '/foo', '/foo']);
 
-    await t.rejects(ua.websocket('/two/levels'));
-    await ua.stop();
+    await assert.rejects(ua.websocket('/two/levels'));
   });
 
   await ua.stop();
 
-  await t.test('Full app (hooks)', async () => {
-    const ua = await app.newTestUserAgent({tap: t});
+  await t.test('Full app (hooks)', async t => {
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
     (await ua.getOk('/mount/full/hooks'))
       .statusIs(200)
       .jsonIs([
@@ -219,6 +221,5 @@ t.test('Mount app', async t => {
         'app:warmup: Full',
         'app:warmup: Full'
       ]);
-    await ua.stop();
   });
 });

@@ -371,12 +371,13 @@ features such as CSS selectors based on [@mojojs/dom](https://www.npmjs.com/pack
 
 ```js
 import {app} from '../myapp.js';
-import t from 'tap';
+import test from 'node:test';
 
-t.test('Example application', async t => {
-  const ua = await app.newTestUserAgent({tap: t, maxRedirects: 1});
+test('Example application', async t => {
+  const ua = await app.newTestUserAgent({maxRedirects: 1});
+  t.after(() => ua.stop());
 
-  await t.test('Index', async t => {
+  await t.test('Index', async () => {
     (await ua.getOk('/'))
       .statusIs(200)
       .elementExists('form input[name="user"]')
@@ -395,8 +396,6 @@ t.test('Example application', async t => {
       .elementExists('form input[name="pass"]')
       .elementExists('button[type="submit"]');
   });
-
-  await ua.stop();
 });
 ```
 

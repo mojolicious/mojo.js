@@ -1,10 +1,11 @@
+import assert from 'node:assert/strict';
 import http from 'node:http';
 import {PassThrough, Readable} from 'node:stream';
+import test from 'node:test';
 import mojo, {Logger, Server} from '../src/core.ts';
 import {captureOutput} from '@mojojs/util';
-import t from 'tap';
 
-t.test('Server', async t => {
+test('Server', async t => {
   const app = mojo({mode: 'production'});
 
   app.get('/', ctx => ctx.render({text: 'Hello World!'}));
@@ -33,47 +34,47 @@ t.test('Server', async t => {
     await ctx.res.status(200).send(aborted);
   });
 
-  t.test('listenArgsforURL', t => {
-    t.same(Server.listenArgsForURL(new URL('http://*')), [null, '0.0.0.0']);
-    t.same(Server.listenArgsForURL(new URL('http://*:3000')), [3000, '0.0.0.0']);
-    t.same(Server.listenArgsForURL(new URL('http://*:4000')), [4000, '0.0.0.0']);
-    t.same(Server.listenArgsForURL(new URL('http://0.0.0.0:8000')), [8000, '0.0.0.0']);
-    t.same(Server.listenArgsForURL(new URL('http://127.0.0.1:8080')), [8080, '127.0.0.1']);
+  await t.test('listenArgsforURL', () => {
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://*')), [undefined, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://*:3000')), [3000, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://*:4000')), [4000, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://0.0.0.0:8000')), [8000, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://127.0.0.1:8080')), [8080, '127.0.0.1']);
 
-    t.same(Server.listenArgsForURL('http://*'), [null, '0.0.0.0']);
-    t.same(Server.listenArgsForURL('http://*:80'), [80, '0.0.0.0']);
-    t.same(Server.listenArgsForURL('https://*:443'), [443, '0.0.0.0']);
-    t.same(Server.listenArgsForURL('http://[::1]:80'), [80, '::1']);
-    t.same(Server.listenArgsForURL('https://127.0.0.1:443?cert=/a:80'), [443, '127.0.0.1']);
-    t.same(Server.listenArgsForURL('https://*?cert=/a:80'), [null, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL('http://*'), [undefined, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL('http://*:80'), [80, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL('https://*:443'), [443, '0.0.0.0']);
+    assert.deepEqual(Server.listenArgsForURL('http://[::1]:80'), [80, '::1']);
+    assert.deepEqual(Server.listenArgsForURL('https://127.0.0.1:443?cert=/a:80'), [443, '127.0.0.1']);
+    assert.deepEqual(Server.listenArgsForURL('https://*?cert=/a:80'), [undefined, '0.0.0.0']);
 
-    t.same(Server.listenArgsForURL('http://127.0.0.1'), [null, '127.0.0.1']);
-    t.same(Server.listenArgsForURL('http://[::1]'), [null, '::1']);
-    t.same(Server.listenArgsForURL('http://127.0.0.1?fd=3'), [{fd: 3}]);
+    assert.deepEqual(Server.listenArgsForURL('http://127.0.0.1'), [undefined, '127.0.0.1']);
+    assert.deepEqual(Server.listenArgsForURL('http://[::1]'), [undefined, '::1']);
+    assert.deepEqual(Server.listenArgsForURL('http://127.0.0.1?fd=3'), [{fd: 3}]);
 
-    t.same(Server.listenArgsForURL(new URL('http://*?fd=3')), [{fd: 3}]);
-    t.same(Server.listenArgsForURL(new URL('http://[::1]:5000')), [5000, '::1']);
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://*?fd=3')), [{fd: 3}]);
+    assert.deepEqual(Server.listenArgsForURL(new URL('http://[::1]:5000')), [5000, '::1']);
 
-    t.same(Server.listenArgsForURL(new URL(`http+unix:///var/run/myapp.sock`)), [{path: '/var/run/myapp.sock'}]);
-    t.same(Server.listenArgsForURL(new URL(`http+unix://foo:23/myapp.sock`)), [{path: 'foo:23/myapp.sock'}]);
-    t.same(Server.listenArgsForURL(new URL(`http+unix://myapp.sock`)), [{path: 'myapp.sock'}]);
-    t.same(Server.listenArgsForURL(new URL(`http+unix://foo/bar.sock`)), [{path: 'foo/bar.sock'}]);
-
-    t.end();
+    assert.deepEqual(Server.listenArgsForURL(new URL(`http+unix:///var/run/myapp.sock`)), [
+      {path: '/var/run/myapp.sock'}
+    ]);
+    assert.deepEqual(Server.listenArgsForURL(new URL(`http+unix://foo:23/myapp.sock`)), [{path: 'foo:23/myapp.sock'}]);
+    assert.deepEqual(Server.listenArgsForURL(new URL(`http+unix://myapp.sock`)), [{path: 'myapp.sock'}]);
+    assert.deepEqual(Server.listenArgsForURL(new URL(`http+unix://foo/bar.sock`)), [{path: 'foo/bar.sock'}]);
   });
 
   await t.test('Teapot', async t => {
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
     (await ua.getOk('/teapot')).statusIs(418);
-    t.equal(ua.res.statusMessage, "I'm a Teapot");
-
-    await ua.stop();
+    assert.equal(ua.res.statusMessage, "I'm a Teapot");
   });
 
   await t.test('MOJO_SERVER_DEBUG', async t => {
     process.env.MOJO_SERVER_DEBUG = 1;
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
     delete process.env.MOJO_SERVER_DEBUG;
 
     let res;
@@ -83,14 +84,14 @@ t.test('Server', async t => {
       },
       {stderr: true, stdout: false}
     );
-    t.equal(res.statusCode, 200);
-    t.equal(await res.text(), 'Hello World!');
-    t.match(output, /Server <<< Client/);
-    t.match(output, /GET \//);
-    t.match(output, /Host: /);
-    t.match(output, /Server >>> Client/);
-    t.match(output, /Content-Length: /);
-    t.match(output, /Hello World!/);
+    assert.equal(res.statusCode, 200);
+    assert.equal(await res.text(), 'Hello World!');
+    assert.match(output.toString(), /Server <<< Client/);
+    assert.match(output.toString(), /GET \//);
+    assert.match(output.toString(), /Host: /);
+    assert.match(output.toString(), /Server >>> Client/);
+    assert.match(output.toString(), /Content-Length: /);
+    assert.match(output.toString(), /Hello World!/);
 
     // Keep-alive connections keep working
     const keepAlive = new http.Agent({keepAlive: true});
@@ -98,29 +99,28 @@ t.test('Server', async t => {
       async () => {
         for (let i = 0; i < 3; i++) {
           const res = await ua.get('/', {agent: keepAlive});
-          t.equal(await res.text(), 'Hello World!');
+          assert.equal(await res.text(), 'Hello World!');
         }
       },
       {stderr: true, stdout: false}
     );
     keepAlive.destroy();
-
-    await ua.stop();
   });
 
-  await t.test('Warmup once for multiple listen locations', async t => {
+  await t.test('Warmup once for multiple listen locations', async () => {
     const warmupApp = mojo({mode: 'production'});
     let warmups = 0;
     warmupApp.addAppHook('app:warmup', async () => warmups++);
     const server = new Server(warmupApp, {listen: ['http://127.0.0.1', 'http://127.0.0.1'], quiet: true});
     await server.start();
-    t.equal(server.urls.length, 2);
-    t.equal(warmups, 1);
+    assert.equal(server.urls.length, 2);
+    assert.equal(warmups, 1);
     await server.stop();
   });
 
   await t.test('Stream errors', async t => {
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
 
     const {log} = app;
     app.log = new Logger({destination: new PassThrough(), historySize: 10, level: 'error'});
@@ -128,28 +128,26 @@ t.test('Server', async t => {
     // The connection gets closed early, but the server keeps running
     await ua.get('/stream/error').catch(() => {});
     (await ua.getOk('/')).statusIs(200).bodyIs('Hello World!');
-    t.match(app.log.history[0].msg, /Response stream failed: Error: Stream error/);
+    assert.match(app.log.history[0].msg, /Response stream failed: Error: Stream error/);
     app.log = log;
-
-    await ua.stop();
   });
 
   await t.test('Invalid response headers', async t => {
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
     const {log} = app;
     app.log = new Logger({destination: new PassThrough(), historySize: 10, level: 'error'});
 
     // The connection gets closed right away, instead of the client waiting for a response that will never come
-    await t.rejects(ua.get('/bad/status'));
+    await assert.rejects(ua.get('/bad/status'));
     (await ua.getOk('/')).statusIs(200).bodyIs('Hello World!');
-    t.match(app.log.history[0].msg, /Invalid status code: invalid/);
+    assert.match(app.log.history[0].msg, /Invalid status code: invalid/);
     app.log = log;
-
-    await ua.stop();
   });
 
   await t.test('Aborted stream', async t => {
-    const ua = await app.newTestUserAgent({tap: t});
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
     const {log} = app;
     app.log = new Logger({destination: new PassThrough(), historySize: 10, level: 'error'});
 
@@ -160,14 +158,12 @@ t.test('Server', async t => {
       req.on('error', () => {}).on('close', resolve);
     });
     await new Promise(resolve => (aborted.destroyed === true ? resolve() : aborted.on('close', resolve)));
-    t.equal(aborted.destroyed, true);
-    t.same(app.log.history, []);
+    assert.equal(aborted.destroyed, true);
+    assert.deepEqual(app.log.history, []);
     app.log = log;
-
-    await ua.stop();
   });
 
-  await t.test('Path starting with two slashes', async t => {
+  await t.test('Path starting with two slashes', async () => {
     const app = mojo({mode: 'production'});
     app.get('/*path', ctx => ctx.render({text: `${ctx.req.path} ${ctx.urlFor('current')}`}));
     const server = new Server(app, {listen: ['http://127.0.0.1'], quiet: true});
@@ -180,13 +176,13 @@ t.test('Server', async t => {
       return Buffer.concat(await res.toArray()).toString();
     };
 
-    t.equal(await get('//example.com/foo?bar'), '//example.com/foo /.//example.com/foo');
-    t.equal(await get('/%2Fexample.com/foo'), '//example.com/foo /.//example.com/foo');
+    assert.equal(await get('//example.com/foo?bar'), '//example.com/foo /.//example.com/foo');
+    assert.equal(await get('/%2Fexample.com/foo'), '//example.com/foo /.//example.com/foo');
 
     // Browsers treat backslashes like slashes, and ignore tabs
-    t.equal(await get('/%5Cexample.com/foo'), '/\\example.com/foo /./\\example.com/foo');
-    t.equal(await get('/%09/example.com/foo'), '/\t/example.com/foo /./\t/example.com/foo');
-    t.equal(await get('http://example.com/foo?bar'), '/foo /foo');
+    assert.equal(await get('/%5Cexample.com/foo'), '/\\example.com/foo /./\\example.com/foo');
+    assert.equal(await get('/%09/example.com/foo'), '/\t/example.com/foo /./\t/example.com/foo');
+    assert.equal(await get('http://example.com/foo?bar'), '/foo /foo');
     await server.stop();
   });
 
@@ -198,14 +194,14 @@ t.test('Server', async t => {
         (await ctx.session()).user = 'kraih';
         await ctx.render({text: 'works'});
       });
-      const ua = await app.newTestUserAgent({tap: t});
+      const ua = await app.newTestUserAgent();
+      t.after(() => ua.stop());
       const logs = app.log.capture('warn');
       (await ua.getOk('/')).statusIs(200);
       (await ua.getOk('/')).statusIs(200);
       logs.stop();
-      t.equal(logs.length, secrets === undefined ? 1 : 0);
-      if (secrets === undefined) t.match(logs.toString(), /Your secret passphrase needs to be changed/);
-      await ua.stop();
+      assert.equal(logs.length, secrets === undefined ? 1 : 0);
+      if (secrets === undefined) assert.match(logs.toString(), /Your secret passphrase needs to be changed/);
     }
   });
 });

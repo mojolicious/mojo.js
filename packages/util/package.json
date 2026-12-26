@@ -22,7 +22,7 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf lib",
     "prepublishOnly": "npm run clean && npm run build",
-    "test": "tap build && tap --disable-coverage --allow-empty-coverage test/*.js"
+    "test": "node --test test/*.js"
   },
   "type": "module",
   "exports": {
@@ -36,10 +36,5 @@
   ],
   "engines": {
     "node": ">= 22.19"
-  },
-  "tap": {
-    "plugin": [
-      "!@tapjs/typescript"
-    ]
   }
 }

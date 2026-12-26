@@ -1,11 +1,12 @@
+import assert from 'node:assert/strict';
 import os from 'node:os';
+import test from 'node:test';
 import {app} from './support/test-app/index.js';
 import {Server, util} from '@mojojs/core';
 import Path from '@mojojs/path';
 import {firefox} from 'playwright';
-import t from 'tap';
 
-t.test('UserAgent (firefox)', async t => {
+test('UserAgent (firefox)', async () => {
   const server = new Server(app, {listen: ['http://*'], quiet: true});
   await server.start();
 
@@ -34,9 +35,9 @@ t.test('UserAgent (firefox)', async t => {
   });
 
   await page.goto(`${url}static/browser.html`);
-  t.equal(await page.innerText('#tests'), 'Tests finished!');
+  assert.equal(await page.innerText('#tests'), 'Tests finished!');
 
-  t.same(assertLogs, []);
+  assert.deepEqual(assertLogs, []);
 
   // Increase to 30000 for headful debugging in the browser
   await util.sleep(3);

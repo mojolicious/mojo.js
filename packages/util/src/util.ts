@@ -141,6 +141,9 @@ export async function captureOutput(
 ): Promise<Buffer> {
   if (options.stdout === undefined) options.stdout = true;
 
+  // Output that is still pending does not belong to us, like test results from "node:test"
+  await new Promise(resolve => setTimeout(resolve));
+
   const output: any[] = [];
   const stdout = process.stdout;
   const stderr = process.stderr;

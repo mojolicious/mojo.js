@@ -1,7 +1,6 @@
 node_modules
 coverage
 .nyc_output
-.tap
 /packages/*/lib
 /docs/api
 /docs/.vitepress/cache

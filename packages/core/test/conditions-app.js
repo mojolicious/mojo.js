@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
-import t from 'tap';
 
-t.test('Condition app', async t => {
+test('Condition app', async t => {
   const app = mojo();
 
   if (app.mode === 'development') app.log.level = 'debug';
@@ -13,31 +14,31 @@ t.test('Condition app', async t => {
   });
 
   app.get('/', ctx => ctx.render({text: 'Hello Mojo!'}));
-  t.notSame(app.router.cache, null);
+  assert.notDeepEqual(app.router.cache, null);
 
   app
     .get('/test')
     .requires('headers', {'X-Test': /pass/})
     .to(ctx => ctx.render({text: 'Header condition'}));
-  t.same(app.router.cache, null);
+  assert.deepEqual(app.router.cache, null);
 
   app
     .get('/test2')
     .requires('headers', {'X-Test': /pass/, 'X-Test2': /works/})
     .to(ctx => ctx.render({text: 'Header conditions'}));
-  t.same(app.router.cache, null);
+  assert.deepEqual(app.router.cache, null);
 
   app
     .get('/host')
     .requires('host', /mojojs\.org/)
     .to(ctx => ctx.render({text: 'Host condition'}));
-  t.same(app.router.cache, null);
+  assert.deepEqual(app.router.cache, null);
 
   app
     .get('/host')
     .requires('host', /mojolicious\.org/)
     .to(ctx => ctx.render({text: 'Other host condition'}));
-  t.same(app.router.cache, null);
+  assert.deepEqual(app.router.cache, null);
 
   app
     .any('/mixed')
@@ -45,15 +46,16 @@ t.test('Condition app', async t => {
     .requires('host', /mojojs\.org/)
     .requires('headers', {'X-Test': /bender/i})
     .to(ctx => ctx.render({text: 'Mixed conditions'}));
-  t.same(app.router.cache, null);
+  assert.deepEqual(app.router.cache, null);
 
   app
     .any('/async')
     .requires('asyncParam', 'foo')
     .to(ctx => ctx.render({text: 'Async condition'}));
-  t.same(app.router.cache, null);
+  assert.deepEqual(app.router.cache, null);
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Hello World', async () => {
     (await ua.getOk('/')).statusIs(200).headerIs('Content-Length', '11').bodyIs('Hello Mojo!');
@@ -93,6 +95,4 @@ t.test('Condition app', async t => {
     (await ua.getOk('/async?foo=bar')).statusIs(200).bodyIs('Async condition');
     (await ua.getOk('/async?bar=foo')).statusIs(404);
   });
-
-  await ua.stop();
 });

@@ -19,10 +19,10 @@ AI-assisted contributions are welcome. A human submits every contribution and ta
     npm run lint
 
 These build and test all packages, check the types and package standard, and run ESLint with Prettier. Our CI runs all
-of them. The browser tests need `npx playwright install` once. To run a single test file, use `tap` from the directory
-of the package:
+of them. The browser tests need `npx playwright install` once. To run a single test file, use `node --test` from the
+directory of the package:
 
-    cd packages/dom && npx tap --disable-coverage --allow-empty-coverage test/dom.js
+    cd packages/dom && node --test test/dom.js
 
 Tests import their own package from `src`, but all other packages from `lib`. So after a change to `packages/dom`, the
 tests in `packages/core` will use the old code until you run `npm run build`.

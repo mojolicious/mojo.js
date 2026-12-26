@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import mojo from '../src/core.ts';
-import t from 'tap';
 
-t.test('SSE app', async t => {
+test('SSE app', async t => {
   const app = mojo();
 
   if (app.mode === 'development') app.log.level = 'debug';
@@ -26,7 +27,8 @@ t.test('SSE app', async t => {
     });
   });
 
-  const ua = await app.newTestUserAgent({tap: t});
+  const ua = await app.newTestUserAgent();
+  t.after(() => ua.stop());
 
   await t.test('Events', async () => {
     (await ua.getSSEOk('/events')).statusIs(200).typeIs('text/event-stream');
@@ -44,25 +46,23 @@ t.test('SSE app', async t => {
     await ua.sseFinishedOk();
   });
 
-  await t.test('Close connection', async t => {
+  await t.test('Close connection', async () => {
     (await ua.postSSEOk('/push', {body: 'push'})).statusIs(200).typeIs('text/event-stream');
     (await ua.sseOk()).sseIdIs('1').sseTextIs('push 1');
     (await ua.sseOk()).sseIdIs('2').sseTextIs('push 2');
     await ua.sseFinishOk();
     while (finished === false) await new Promise(resolve => setTimeout(resolve, 10));
-    t.equal(finished, true);
+    assert.equal(finished, true);
   });
 
-  await t.test('User-agent', async t => {
+  await t.test('User-agent', async () => {
     const res = await ua.get('/events');
     const events = [];
     for await (const event of res.sse()) events.push(event);
-    t.same(events, [
+    assert.deepEqual(events, [
       {id: '23', type: 'greeting', text: 'Hello World!'},
       {id: null, type: 'message', text: 'I ♥ Mojolicious!'},
       {id: '24', type: 'farewell', text: 'Goodbye\nWorld!'}
     ]);
   });
-
-  await ua.stop();
 });
