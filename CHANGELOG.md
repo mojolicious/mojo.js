@@ -117,6 +117,10 @@ All packages in this repository are released together with the same version and 
   * Fixed `Logger.jsonFormatter` to end every message with a line break. All messages used to be logged on one line.
   * Fixed `ctx.tags.labelFor()` to no longer add a `type="hidden"` attribute to `<label>` tags.
   * Fixed the type of the async iterator for `ctx.req` and `res`, so they can be used with `for await` in TypeScript.
+  * Fixed security issues where WebSocket peers could use large amounts of memory, or block the event loop for many
+    seconds, by requiring at least version 8.23.4 of `ws`.
+  * Fixed a security issue where cookies with prefixes like `__HOST-` and `__secure-` were not checked by the cookie jar
+    of `ctx.ua`, by requiring at least version 6.1.1 of `tough-cookie`.
 
 ## v5.1.0 (2026-12-25)
 
