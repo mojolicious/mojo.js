@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import mojo, {
+  CookieJar,
   jsonConfigPlugin,
   yamlConfigPlugin,
   util,
@@ -29,6 +30,12 @@ test('Public API', async t => {
   await t.test('util', () => {
     assert.ok(util !== undefined);
     assert.ok(util.tablify instanceof Function);
+  });
+
+  await t.test('CookieJar', () => {
+    assert.ok(CookieJar !== undefined);
+    const jar = new CookieJar();
+    assert.ok(jar.loadCookies instanceof Function);
   });
 
   await t.test('UserAgent', () => {

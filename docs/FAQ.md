@@ -13,6 +13,24 @@ untested or undocumented, you can always count on backwards compatibility, every
 However, to completely avoid any risk of accidental breakage, we do recommend following current best practices for
 version pinning with `package-lock.json` files.
 
+### Why are the dependencies hidden?
+
+All dependencies are wrapped by mojo.js classes, your application only ever sees mojo.js APIs. That way a dependency can
+be replaced at any time without breaking your application. The deliberate exceptions are the APIs of Node.js itself
+(like streams, `http.Agent` and `ctx.backend`), Connect/Express style middleware, and JSON Schema, which are all stable
+standards. Errors from dependencies are hidden too, as `util.HTTPError`, or built-in errors like `Error`, `SyntaxError`
+and `TypeError`, but the wording of their messages is not part of the stable API.
+
+| Dependency | Used for |
+|---|---|
+| ajv | JSON schema validation |
+| busboy | Forms and file uploads |
+| js-yaml | YAML support |
+| mime-types | MIME types |
+| stack-utils | `Path.callerFile()` and `Path.currentFile()` |
+| tough-cookie | Cookies in the user-agent |
+| ws | WebSockets |
+
 ### Which versions of Node.js are supported by mojo.js?
 
 We fully support the latest releases of Node.js that are active/maintenance and have not rached their

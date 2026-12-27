@@ -31,6 +31,13 @@ for (const dir of root.workspaces) {
     check(fs.existsSync(`${dir}/${file}`), `missing ${file}`);
   }
 
+  // Dependencies are hidden behind our own API, so they can be replaced without breaking applications
+  const hidden = Object.keys(pkg.dependencies ?? {}).filter(name => name.startsWith('@mojojs/') === false);
+  for (const file of fs.globSync(`${dir}/lib/**/*.d.ts`)) {
+    const types = fs.readFileSync(file, 'utf8');
+    for (const name of hidden) check(types.includes(`'${name}'`) === false, `${file} exposes types from ${name}`);
+  }
+
   for (const deps of [pkg.dependencies, pkg.devDependencies]) {
     for (const [name, range] of Object.entries(deps ?? {})) {
       if (name.startsWith('@mojojs/')) check(range === `^${version}`, `${name} must be ^${version}`);

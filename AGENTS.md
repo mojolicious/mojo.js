@@ -39,7 +39,9 @@ We are conservative about new features, and most of the work is in keeping what 
   TypeScript.
 - We follow Semantic Versioning, so existing features only change in a major release, or to fix a serious security
   issue. New API can be marked as `EXPERIMENTAL` in its documentation.
-- No new dependencies.
+- No new dependencies. The ones we have need to be replaceable, so keep each one behind the modules that already use it,
+  keep its types out of our declarations, and turn its exceptions into `HTTPError` or built-in errors like
+  `SyntaxError`.
 - `@mojojs/dom`, `@mojojs/util` and `@mojojs/user-agent` also run in browsers, so they and everything they import have
   to work without Node.js modules.
 - There are two user-agents, one per platform, and neither replaces the other. `UserAgent` in `packages/core` is for
@@ -67,7 +69,8 @@ yours the same way.
 It is not a feature without a test, and a bug fix needs a test that fails without it.
 
 - Add tests to the existing file for the module, as `t.test` blocks, nested where a group of cases belongs together.
-- Test our own code through its public API. No access to object internals, and no monkey patching.
+- Test our own code through its public API, and do not import dependencies. No access to object internals, and no monkey
+  patching.
 - No assertions on timing. Test for the result, not for how fast it arrived.
 - Keep tests fast and small, with the least input that shows the problem.
 

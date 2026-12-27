@@ -83,6 +83,9 @@ conservative when it comes to adding new ones. So if your contribution is not a 
 recommended** that you discuss it in advance in the [Forum](https://forum.mojolicious.org), or the official
 [IRC](https://web.libera.chat/#mojo) channel, to avoid unnecessary work and to increase its chances of getting accepted.
 
+New dependencies are only added when Node.js itself cannot do the job just as well, and they always have to be hidden
+behind mojo.js APIs.
+
 The following mission statement and rules are the foundation of all [mojo.js](https://mojolicious.github.io/mojo.js/)
 development. Please make sure that your contribution aligns well with them before sending a pull request.
 

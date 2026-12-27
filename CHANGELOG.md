@@ -22,6 +22,13 @@ All packages in this repository are released together with the same version and 
   * Fixed a security issue where paths with `.` and `..` segments reached the application, so access checks could be
     bypassed. Requests with such paths now get a `400` response.
   * Added `ctx.validation()`, so applications can no longer have their own helper with that name.
+  * All dependencies are now hidden behind mojo.js APIs, so they can be replaced without breaking applications. To
+    upgrade, use `ua.cookieJar.clear()` instead of `ua.cookieJar.storage.removeAllCookies()`, and `new CookieJar()` from
+    `@mojojs/core` for the `cookieJar` option, cookie jars from `tough-cookie` are no longer supported. Invalid YAML now
+    causes a `SyntaxError` instead of a `YAMLException`, and values that cannot be serialized a `TypeError`. Options for
+    `ctx.req.files()` and `ctx.req.form()` other than `limits` are now ignored.
+  * Removed the `@types/ws` dependency from `@mojojs/core`, which also installed `@types/node`. To upgrade TypeScript
+    projects that do not have it yet, run `npm install --save-dev @types/node`.
 
 ### Features
 
@@ -41,6 +48,9 @@ All packages in this repository are released together with the same version and 
   * Added `ua.query()` and `res.type` to `@mojojs/user-agent`, as well as support for the `type` of uploads, and for
     `Uint8Array` and `Blob` request bodies.
   * Added support for `FormData` objects and `Uint8Array` request bodies to `ctx.ua`.
+  * Added `CookieJar` to the exports of `@mojojs/core`, with a `clear()` method, to share cookies between user-agents.
+  * Added documentation and types for the `truncated` property of uploaded files, which is set for files that exceeded
+    the `fileSize` limit.
 
 ### Bug Fixes
 
@@ -58,6 +68,10 @@ All packages in this repository are released together with the same version and 
   * Fixed `ctx.req.pipe()` and `res.pipe()` to reject when writing to the stream failed. Failed uploads could be
     reported as successful.
   * Fixed the `cookieJar` option of the user-agent in `@mojojs/core`, which was ignored.
+  * Fixed names of uploaded files and `multipart/form-data` parameters with non-ASCII characters, which were decoded as
+    Latin-1 instead of UTF-8.
+  * Fixed forms with an unsupported charset, which were parsed as `undefined` values. Such requests now get a `415`
+    response.
   * Fixed a bug where the `agent`, `ca`, `servername`, `signal` and `socketPath` options of `ctx.ua` were ignored after
     `301`, `302` and `303` redirects. Proxies could be bypassed that way.
   * Fixed a bug where `307` and `308` redirects from HTTP to HTTPS failed with a custom `http.Agent`.

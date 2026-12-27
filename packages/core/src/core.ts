@@ -61,6 +61,7 @@ export {Logger} from './logger.ts';
 export {Server} from './server.ts';
 export {Session} from './session.ts';
 export {buildEvent, parseEvent} from './sse.ts';
+export {CookieJar} from './user-agent/cookie-jar.ts';
 export {TestUserAgent} from './user-agent/test.ts';
 export {UserAgent} from './user-agent.ts';
 export * as util from './util.ts';

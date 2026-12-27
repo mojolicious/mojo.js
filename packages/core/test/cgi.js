@@ -308,6 +308,25 @@ test('CGI', async t => {
     });
   });
 
+  await t.test('Unknown upload options', async () => {
+    const body = '--x\r\nContent-Disposition: form-data; name="a"; filename="/b/c.txt"\r\n\r\nd\r\n--x--\r\n';
+    const req = CGI.envToRequest(
+      {CONTENT_TYPE: 'multipart/form-data; boundary=x', HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
+      Stream.Readable.from([body])
+    );
+    const names = [];
+    for await (const {file, filename} of req.files({preservePath: true})) {
+      file.resume();
+      names.push(filename);
+    }
+    assert.deepEqual(names, ['c.txt']);
+  });
+
+  await t.test('Invalid YAML', async () => {
+    const req = CGI.envToRequest({HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'}, Stream.Readable.from(['a: [1']));
+    await assert.rejects(req.yaml(), {name: 'SyntaxError'});
+  });
+
   await t.test('Form parameter limit', async () => {
     const form = count =>
       CGI.envToRequest(
@@ -318,6 +337,27 @@ test('CGI', async t => {
     await assert.rejects(form(1001).form(), {status: 413, message: 'Maximum number of parameters exceeded'});
     assert.equal((await form(1100).form({limits: {fields: 2000}})).get('f1099'), '1099');
     await assert.rejects(form(3).form({limits: {fields: 2}}), {status: 413});
+  });
+
+  await t.test('Form charset', async () => {
+    const request = (type, body) =>
+      CGI.envToRequest(
+        {CONTENT_TYPE: type, HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
+        Stream.Readable.from([Buffer.from(body)])
+      );
+    const form = charset => request(`application/x-www-form-urlencoded; charset=${charset}`, 'a=%FC&b=&c=d');
+    const multipart = charset =>
+      request(
+        'multipart/form-data; boundary=x',
+        '--x\r\nContent-Disposition: form-data; name="a"\r\n' +
+          `Content-Type: text/plain; charset=${charset}\r\n\r\nb\r\n--x--\r\n`
+      );
+
+    assert.deepEqual((await form('iso-8859-1').form()).toObject(), {a: 'ü', b: '', c: 'd'});
+    await assert.rejects(form('unknown').form(), {status: 415, message: 'Unsupported charset'});
+
+    assert.deepEqual((await multipart('utf-8').form()).toObject(), {a: 'b'});
+    await assert.rejects(multipart('unknown').form(), {status: 415, message: 'Unsupported charset'});
   });
 
   await t.test('Path starting with two slashes', () => {

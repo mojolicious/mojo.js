@@ -258,7 +258,7 @@ export class Server {
     app.handleRequest(ctx).catch(error => ctx.exception(error));
   }
 
-  _handleUpgrade(wss: WebSocketServer, req: http.IncomingMessage, socket: Socket, head: Buffer): void {
+  private _handleUpgrade(wss: WebSocketServer, req: http.IncomingMessage, socket: Socket, head: Buffer): void {
     // Clients can close the connection at any time, and without a listener that would be an uncaught exception
     socket.on('error', () => {});
 

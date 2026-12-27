@@ -36,4 +36,11 @@ test('YAMLConfig app', async t => {
     app.plugin(yamlConfigPlugin, {file});
     assert.deepEqual(app.config, {name: 'namedConfig', extra: 'required', deep: {option: ['deep']}});
   });
+
+  await t.test('Invalid config file', async () => {
+    const dir = await Path.tempDir();
+    const file = dir.child('config.yml');
+    await file.writeFile('name: [invalid');
+    assert.throws(() => mojo().plugin(yamlConfigPlugin, {file: file.toString()}), {name: 'SyntaxError'});
+  });
 });

@@ -1,6 +1,7 @@
 import type {App} from './app.ts';
 import type {Context} from './context.ts';
 import type {Route} from './router/route.ts';
+import type {CookieJar} from './user-agent/cookie-jar.ts';
 import type {SafeString} from './util.ts';
 import type {ValidatorResult} from './validator/result.ts';
 import type {Validation} from './validator/validation.ts';
@@ -8,7 +9,6 @@ import type {Agent} from 'node:http';
 import type {Readable, Stream} from 'node:stream';
 import type {URL} from 'node:url';
 import type {InspectOptions} from 'node:util';
-import type {CookieJar} from 'tough-cookie';
 
 export type {JSONValue} from '@mojojs/util';
 
@@ -839,6 +839,33 @@ export interface SSEEvent {
 export type ServerResponseBody = string | Buffer | Stream | undefined;
 
 /**
+ * File uploaded with a `multipart/form-data` request.
+ */
+export interface FileUpload {
+  /**
+   * Transfer encoding of the file, like `7bit`.
+   */
+  encoding: string;
+  /**
+   * Name of the form field.
+   */
+  fieldname: string;
+  /**
+   * File content as a readable stream, `truncated` is `true` if the file was larger than the `fileSize` limit, and
+   * should be checked after the stream has ended.
+   */
+  file: Readable & {truncated: boolean};
+  /**
+   * Name of the file.
+   */
+  filename: string;
+  /**
+   * MIME type of the file.
+   */
+  mimetype: string;
+}
+
+/**
  * Options for form parameters and file uploads.
  */
 export interface UploadOptions {
@@ -886,7 +913,7 @@ export interface UserAgentOptions {
    */
   baseURL?: string | URL;
   /**
-   * Cookie jar from `tough-cookie` to use, or `null` to disable cookies, defaults to a new cookie jar.
+   * Cookie jar to use, or `null` to disable cookies, defaults to a new cookie jar.
    */
   cookieJar?: CookieJar | null;
   /**

@@ -36,6 +36,7 @@
     "@types/mime-types": "^3.0.0",
     "@types/node": "^26.0.1",
     "@types/stack-utils": "^2.0.3",
+    "@types/ws": "^8.5.3",
     "@typescript/native": "npm:typescript@^7.1.2",
     "autocannon": "^8.0.0",
     "bootstrap": "^5.3.9",

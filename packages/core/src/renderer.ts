@@ -1,8 +1,8 @@
 import type {MojoContext, MojoRenderOptions} from './types.ts';
 import {promisify} from 'node:util';
 import {gzip} from 'node:zlib';
+import {stringifyYAML} from './yaml.ts';
 import Path from '@mojojs/path';
-import * as yaml from 'js-yaml';
 
 interface EngineResult {
   format: string;
@@ -138,7 +138,7 @@ export class Renderer {
 
     if (options.yaml !== undefined) {
       log.trace('Rendering YAML response');
-      return {output: Buffer.from(yaml.dump(options.yaml)), format: options.format ?? 'yaml'};
+      return {output: Buffer.from(stringifyYAML(options.yaml)), format: options.format ?? 'yaml'};
     }
 
     if (options.inline !== undefined) {

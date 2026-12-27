@@ -8,8 +8,8 @@ import {CookieJar} from './user-agent/cookie-jar.ts';
 import {HTTPTransport} from './user-agent/transport/http.ts';
 import {HTTPSTransport} from './user-agent/transport/https.ts';
 import {WSTransport} from './user-agent/transport/ws.ts';
+import {stringifyYAML} from './yaml.ts';
 import {AsyncHooks} from '@mojojs/util';
-import * as yaml from 'js-yaml';
 import {lookup} from 'mime-types';
 
 interface Upload {
@@ -76,7 +76,7 @@ class UserAgent {
     const {cookieJar} = options;
 
     this.baseURL = options.baseURL;
-    if (cookieJar !== undefined) this.cookieJar = cookieJar === null ? null : new CookieJar(cookieJar);
+    if (cookieJar !== undefined) this.cookieJar = cookieJar;
     this.maxRedirects = options.maxRedirects ?? 0;
     this.name = options.name;
   }
@@ -273,7 +273,7 @@ class UserAgent {
       filtered.body = JSON.stringify(filtered.json);
     } else if (filtered.yaml !== undefined) {
       if (hasType === false) filtered.headers['Content-Type'] = 'text/yaml';
-      filtered.body = yaml.dump(filtered.yaml);
+      filtered.body = stringifyYAML(filtered.yaml);
     } else if (filtered.form !== undefined) {
       if (hasType === false) filtered.headers['Content-Type'] = 'application/x-www-form-urlencoded';
       filtered.body = new URLSearchParams(filtered.form).toString();

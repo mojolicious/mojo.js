@@ -967,6 +967,17 @@ const inlineForm = `
 Just be aware that if you are also using `ctx.params()` or `ctx.req.form()`, they have to be called after
 `ctx.req.files()`.
 
+The size of files can be limited with the `fileSize` option. Larger files are cut off at the limit, and have the
+`truncated` property set once all their data has been read.
+
+```js
+for await (const {file, filename} of ctx.req.files({limits: {fileSize: 1024 * 1024}})) {
+  const chunks = [];
+  for await (const chunk of file) chunks.push(chunk);
+  if (file.truncated === true) return ctx.render({text: `File ${filename} is too large.`, status: 413});
+}
+```
+
 ### User-Agent
 
 While its primary purpose is testing, there is also a full featured HTTP and WebSocket user-agent available via

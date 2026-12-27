@@ -25,7 +25,6 @@ export {Route} from '../../../packages/core/src/router/route.ts';
 export {ServerRequest} from '../../../packages/core/src/server/request.ts';
 export {ServerResponse} from '../../../packages/core/src/server/response.ts';
 export {Static} from '../../../packages/core/src/static.ts';
-export {CookieJar} from '../../../packages/core/src/user-agent/cookie-jar.ts';
 export {MockUserAgent} from '../../../packages/core/src/user-agent/mock.ts';
 export {UserAgentResponse} from '../../../packages/core/src/user-agent/response.ts';
 export {Validator} from '../../../packages/core/src/validator.ts';

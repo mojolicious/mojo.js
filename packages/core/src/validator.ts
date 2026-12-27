@@ -19,8 +19,8 @@ export class Validator {
    */
   filters: Record<string, ValidatorFilter> = {commaSeparated, notEmpty, trim};
 
-  _ajv = new Ajv({coerceTypes: 'array'});
-  _inline = new Cache<ValidateFunction>();
+  private _ajv = new Ajv({coerceTypes: 'array'});
+  private _inline = new Cache<ValidateFunction>();
 
   /**
    * Add a check for form validation, which returns `true` if the value is valid.
@@ -104,7 +104,7 @@ export class Validator {
   }
 
   // Inline schemas are usually created in actions, so there is a new object for every request
-  _compileInline(schema: JSONSchema): ValidateFunction {
+  private _compileInline(schema: JSONSchema): ValidateFunction {
     const key = JSON.stringify(schema);
     const cached = this._inline.get(key);
     if (cached !== undefined) return cached;

@@ -458,7 +458,7 @@ await t.test('Session', async () => {
   (await ua.getOk('/')).statusIs(200).bodyLike(/You logged in at \d+/);
 
   // Clear the cookies
-  await ua.cookieJar.storage.removeAllCookies();
+  await ua.cookieJar.clear();
 
   // No session cookie again
   (await ua.getOk('/')).statusIs(401).bodyIs('Please log in');

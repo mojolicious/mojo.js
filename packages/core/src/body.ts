@@ -1,4 +1,4 @@
-import type {JSONValue, UploadOptions} from './types.ts';
+import type {FileUpload, JSONValue, UploadOptions} from './types.ts';
 import {on} from 'node:events';
 import {type Readable, Transform, type Writable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -6,19 +6,13 @@ import zlib from 'node:zlib';
 import {Params} from './body/params.ts';
 import {Headers} from './headers.ts';
 import {HTTPError} from './util.ts';
+import {parseYAML} from './yaml.ts';
 import DOM from '@mojojs/dom';
 import busboy from 'busboy';
-import * as yaml from 'js-yaml';
 
-interface FileUpload {
-  fieldname: string;
-  file: Readable;
-  filename: string;
-  encoding: string;
-  mimetype: string;
-}
-
-type FormIterator = AsyncIterableIterator<[string, Readable, {filename: string; encoding: string; mimeType: string}]>;
+type FormIterator = AsyncIterableIterator<
+  [string, FileUpload['file'], {filename: string; encoding: string; mimeType: string}]
+>;
 
 /**
  * HTTP message body base class.
@@ -241,7 +235,7 @@ export class Body {
    * const data = await body.yaml();
    */
   async yaml(): Promise<unknown> {
-    return yaml.load((await this.buffer()).toString());
+    return parseYAML((await this.buffer()).toString());
   }
 
   async _consumeBody(): Promise<Uint8Array[]> {
@@ -264,8 +258,14 @@ export class Body {
     const parts = options?.limits?.parts ?? 1000;
     // busboy already reports the last allowed part
     const limits = {fields: parts, ...options?.limits, parts: parts + 1};
-    const bb = busboy({headers: {'content-type': type, ...this.headers.toObject()}, ...options, limits});
-    bb.on('field', (fieldname, val) => params.append(fieldname, val));
+    const headers = {'content-type': type, ...this.headers.toObject()};
+    // Browsers encode names as UTF-8 (RFC 7578, section 5.1)
+    const bb = busboy({defParamCharset: 'utf8', headers, limits});
+    bb.on('field', (fieldname, val: string | undefined) => {
+      // busboy could not decode the value
+      if (val === undefined) bb.destroy(new HTTPError(415, 'Unsupported charset'));
+      else params.append(fieldname, val);
+    });
     bb.on('fieldsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parameters exceeded')));
     bb.on('partsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parts exceeded')));
     bb.on('end', () => ac.abort()).on('close', () => ac.abort());

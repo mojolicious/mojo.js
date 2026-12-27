@@ -27,7 +27,7 @@ const ua = new UserAgent({
   // Base URL to be used to resolve all relative request URLs with
   baseURL: 'http://127.0.0.1:3000',
 
-  // `tough-cookie` cookie jar to use, or `null` to disable cookies, defaults to a new cookie jar
+  // Cookie jar to use, or `null` to disable cookies, defaults to a new cookie jar
   cookieJar: new CookieJar(),
 
   // Maximum number of redirects to follow, default to none
@@ -191,13 +191,21 @@ extract information from documents with just a CSS selector and almost no code a
 
 ### Cookies
 
-By default a [tough-cookie](https://www.npmjs.com/package/tough-cookie) based cookie jar will be used for state keeping,
-and you can replace it with one configured however you like.
+Every user-agent has its own cookie jar for state keeping, but you can also share one between multiple user-agents.
 
 ```js
-import {CookieJar} from 'tough-cookie';
+import {CookieJar, UserAgent} from '@mojojs/core';
 
-const ua = new UserAgent({cookieJar: new CookieJar(null, {rejectPublicSuffixes: false})});
+const cookieJar = new CookieJar();
+const ua1 = new UserAgent({cookieJar});
+const ua2 = new UserAgent({cookieJar});
+```
+
+Cookies can be added with the value of a `Set-Cookie` header, and removed again at any time.
+
+```js
+await ua.cookieJar.storeCookies(new URL('https://mojolicious.org'), ['theme=dark; Path=/']);
+await ua.cookieJar.clear();
 ```
 
 Of course you can also just disable cookies completely.

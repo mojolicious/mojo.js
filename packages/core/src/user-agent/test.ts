@@ -12,10 +12,10 @@ import type {UserAgentResponse} from './response.ts';
 import type {URL} from 'node:url';
 import assert from 'node:assert/strict';
 import {on} from 'node:events';
+import {parseYAML} from '../yaml.ts';
 import {MockUserAgent} from './mock.ts';
 import DOM from '@mojojs/dom';
 import {jsonPointer} from '@mojojs/util';
-import * as yaml from 'js-yaml';
 
 type SkipFunction = (...args: any[]) => any;
 
@@ -634,7 +634,7 @@ export class TestUserAgent extends MockUserAgent {
    * (await ua.getOk('/user.yaml')).yamlHas('/name');
    */
   yamlHas(pointer: string): this {
-    const has = jsonPointer(yaml.load(this.body.toString()) as JSONValue, pointer) !== undefined;
+    const has = jsonPointer(parseYAML(this.body.toString()) as JSONValue, pointer) !== undefined;
     this.assert('ok', [has], `has value for JSON Pointer "${pointer}" (YAML)`, this.yamlHas);
     return this;
   }
@@ -646,7 +646,7 @@ export class TestUserAgent extends MockUserAgent {
    * (await ua.getOk('/user.yaml')).yamlIs({name: 'Bender'}).yamlIs('Bender', '/name');
    */
   yamlIs(value: JSONValue, pointer = ''): this {
-    const expected = jsonPointer(yaml.load(this.body.toString()) as JSONValue, pointer);
+    const expected = jsonPointer(parseYAML(this.body.toString()) as JSONValue, pointer);
     this.assert('deepStrictEqual', [expected, value], `exact match for JSON Pointer "${pointer}" (YAML)`, this.yamlIs);
     return this;
   }

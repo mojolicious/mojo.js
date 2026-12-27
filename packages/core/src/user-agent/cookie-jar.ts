@@ -2,23 +2,28 @@ import {format, type URL} from 'node:url';
 import {Cookie, CookieJar as ToughCookieJar, defaultPath, domainMatch, pathMatch} from 'tough-cookie';
 
 /**
- * Cookie jar class, based on `tough-cookie`.
+ * Cookie jar class, can be shared by multiple user-agents.
+ * @example
+ * const cookieJar = new CookieJar();
+ * const ua = new UserAgent({cookieJar});
  */
 export class CookieJar {
-  /**
-   * Cookie storage.
-   */
-  storage: ToughCookieJar;
+  private _storage = new ToughCookieJar();
 
-  constructor(storage = new ToughCookieJar()) {
-    this.storage = storage;
+  /**
+   * Remove all cookies.
+   * @example
+   * await ua.cookieJar.clear();
+   */
+  async clear(): Promise<void> {
+    await this._storage.removeAllCookies();
   }
 
   /**
    * Get value for `Cookie` header from storage, or `null` if there are no cookies for this URL.
    */
   async loadCookies(url: URL): Promise<string | null> {
-    const cookies = await this.storage.getCookies(this._cookieURL(url));
+    const cookies = await this._storage.getCookies(this._cookieURL(url));
     if (cookies.length > 0) return cookies.map(cookie => cookie.cookieString()).join('; ');
     return null;
   }
@@ -38,7 +43,7 @@ export class CookieJar {
       if (secure.some(old => old.key === cookie.key && isRelated(old, domain, path))) continue;
 
       // Invalid cookies are ignored
-      await this.storage.setCookie(cookie, cookieURL, {ignoreError: true});
+      await this._storage.setCookie(cookie, cookieURL, {ignoreError: true});
     }
   }
 
@@ -46,8 +51,8 @@ export class CookieJar {
     return format(currentURL, {auth: false, fragment: false, search: false});
   }
 
-  async _secureCookies(): Promise<Cookie[]> {
-    const cookies = await this.storage.store.getAllCookies();
+  private async _secureCookies(): Promise<Cookie[]> {
+    const cookies = await this._storage.store.getAllCookies();
     const now = Date.now();
     return cookies.filter(cookie => cookie.secure === true && (cookie.expiryTime() ?? Infinity) > now);
   }

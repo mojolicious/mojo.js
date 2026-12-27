@@ -1,6 +1,6 @@
 import type {MojoApp, ConfigOptions} from '../types.ts';
+import {parseYAML} from '../yaml.ts';
 import {loadConfig} from './json-config.ts';
-import * as yaml from 'js-yaml';
 
 /**
  * Load YAML configuration file, defaults to `config.yml` in the application home directory. Values from an optional
@@ -15,5 +15,5 @@ import * as yaml from 'js-yaml';
  */
 export default function yamlConfigPlugin(app: MojoApp, options: ConfigOptions): void {
   if (options.ext === undefined) options.ext = 'yml';
-  loadConfig(app, options, yaml.load);
+  loadConfig(app, options, parseYAML);
 }

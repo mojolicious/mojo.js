@@ -479,6 +479,10 @@ test('App', async t => {
     (await ua.putOk('/yaml', {yaml: {hello: 'world'}})).statusIs(200).yamlIs({hello: 'world'});
     (await ua.putOk('/yaml', {yaml: {i: ['♥ mojo']}})).statusIs(200).yamlIs({i: ['♥ mojo']});
     (await ua.putOk('/yaml', {yaml: {i: ['♥ mojo']}})).statusIs(200).yamlIs('♥ mojo', '/i/0');
+
+    await assert.rejects(ua.put('/yaml', {yaml: {test: () => 1}}), {name: 'TypeError'});
+    const ctx = app.newMockContext();
+    await assert.rejects(ctx.render({yaml: {test: () => 1}}), {name: 'TypeError'});
   });
 
   await t.test('Inline view', async () => {
@@ -967,6 +971,14 @@ test('App', async t => {
     const data4 = JSON.parse(ua.body);
     assert.deepEqual(data4.uploads, []);
     assert.deepEqual(data4.params, {it: 'works'});
+
+    (await ua.postOk('/form/upload', {formData: {tést: {content: 'Hello!', filename: '♥.txt'}, ü: 'works'}})).statusIs(
+      200
+    );
+    const data5 = JSON.parse(ua.body);
+    assert.equal(data5.uploads[0].fieldname, 'tést');
+    assert.equal(data5.uploads[0].filename, '♥.txt');
+    assert.deepEqual(data5.params, {ü: 'works'});
   });
 
   await t.test('Form validation', async t => {
