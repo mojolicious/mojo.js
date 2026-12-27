@@ -59,8 +59,9 @@ latest release, and ideally on the `main` branch, before you report it.
 
 ## Scope
 
-This policy covers the code in the `@mojojs/core` package. Issues in Node.js itself, in npm packages that depend on
-mojo.js, or in third-party plugins should be reported to their own maintainers.
+This policy covers the code of all packages in the mojo.js repository, such as `@mojojs/core` and `@mojojs/dom`. Issues
+in Node.js itself, in npm packages that depend on mojo.js, or in third-party plugins should be reported to their own
+maintainers.
 
 Bugs that only matter when an application uses mojo.js in ways it was not designed for are usually regular bugs,
 not vulnerabilities. If you are not sure, report it privately and we will tell you.

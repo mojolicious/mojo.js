@@ -70,6 +70,16 @@ requires three positive reviews from voting members of the core team.
 All code changes should emulate the style of the surrounding code, include tests that fail without them, and update
 relevant documentation.
 
+Before you send a pull request, make sure that all checks pass, our CI runs them too.
+
+```
+$ npm ci
+$ npx playwright install
+$ npm test
+$ npm run check
+$ npm run lint
+```
+
 The JavaScript and CSS of the built-in development pages is located in `packages/core/assets`, and bundled with
 [Vite](https://vite.dev). The generated files in `packages/core/vendor/public/mojo` are part of the repository, so
 please rebuild and include them with your changes.
@@ -80,14 +90,29 @@ $ npm run build:assets -w packages/core
 
 While the [mojo.js](https://mojolicious.github.io/mojo.js/) distribution covers a wide range of features, we are rather
 conservative when it comes to adding new ones. So if your contribution is not a simple bug fix, it is **strongly
-recommended** that you discuss it in advance in the [Forum](https://forum.mojolicious.org), or the official
-[IRC](https://web.libera.chat/#mojo) channel, to avoid unnecessary work and to increase its chances of getting accepted.
+recommended** that you discuss it in advance in the [Forum](https://github.com/mojolicious/mojo.js/discussions), or the
+official [IRC](https://web.libera.chat/#mojo) channel, to avoid unnecessary work and to increase its chances of getting
+accepted.
 
-New dependencies are only added when Node.js itself cannot do the job just as well, and they always have to be hidden
-behind mojo.js APIs.
+We follow [Semantic Versioning](https://semver.org), so existing features only change in a major release, or to fix a
+serious security issue. New dependencies are only added when Node.js itself cannot do the job just as well, and they
+always have to be hidden behind mojo.js APIs.
 
-The following mission statement and rules are the foundation of all [mojo.js](https://mojolicious.github.io/mojo.js/)
-development. Please make sure that your contribution aligns well with them before sending a pull request.
+### AI Assistance
+
+AI is a powerful tool, and you are welcome to use it to its full potential. But every contribution is submitted by a
+human, who is its author and takes full responsibility for it, no matter which tools were used. So please only send us
+work you are happy to put your name on.
+
+Before you send a pull request, you should have read every line of it, run the tests yourself, and fully understand what
+the code does and why. Questions in review are for you personally, and you should be able to answer them in your own
+words, without asking a tool for help. AI tools make mistakes, and finding them is your job. "The AI got that wrong" is
+not an excuse.
+
+Do not list AI tools as author or co-author of a commit. Some of them add a `Co-Authored-By` line on their own, so
+check your commit messages. Removing that line does not replace the review.
+
+Pull requests that do not meet these requirements will be closed.
 
 ### Code of Conduct
 
