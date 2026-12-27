@@ -1092,7 +1092,7 @@ $ node test/basic.js
 $ node --test test/*.js
 ```
 
-For more information take a look at the [User-Agent](User-Agent.md) guide.
+For more information take a look at the [Testing](Testing.md) guide.
 
 ## More
 

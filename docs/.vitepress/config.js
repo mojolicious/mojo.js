@@ -50,6 +50,7 @@ export default defineConfig({
           {text: 'Routing', link: '/Routing'},
           {text: 'Rendering', link: '/Rendering'},
           {text: 'User-Agent', link: '/User-Agent'},
+          {text: 'Testing', link: '/Testing'},
           {text: 'Growing', link: '/Growing'},
           {text: 'Cookbook', link: '/Cookbook'},
           {text: 'FAQ', link: '/FAQ'}

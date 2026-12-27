@@ -50,6 +50,11 @@ convenience for the reader. Almost all features are exactly the same for full we
   How to use the full featured HTTP and WebSocket user-agent that ships with the
   [mojo.js](https://mojolicious.github.io/mojo.js/) framework.
 
+* [Testing](Testing.md)
+
+  Testing web applications with the test user-agent that ships with the
+  [mojo.js](https://mojolicious.github.io/mojo.js/) framework.
+
 * [Cookbook](Cookbook.md)
 
   Cooking with [mojo.js](https://mojolicious.github.io/mojo.js/), recipes for every taste.

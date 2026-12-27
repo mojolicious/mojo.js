@@ -461,6 +461,8 @@ test('Example application', async t => {
 And while the test user-agent is very efficient for testing backend services, for frontend testing we recommend
 combining it with [playwright](https://www.npmjs.com/package/playwright).
 
+For more information take a look at the [Testing](Testing.md) guide.
+
 ### Introspection
 
 You can set the `MOJO_CLIENT_DEBUG` environment variable to get some advanced diagnostics information printed to

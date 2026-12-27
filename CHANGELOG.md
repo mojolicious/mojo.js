@@ -28,6 +28,7 @@ All packages in this repository are released together with the same version and 
     no longer depend on tap.
   * The documentation has moved to <https://mojolicious.github.io/mojo.js/>, and now includes an API reference for all
     packages.
+  * Added a testing guide to the documentation.
   * Added EXPERIMENTAL support for Connect/Express style middleware with `app.middleware()`. (#66)
   * Added EXPERIMENTAL support for mounting Express applications and other Node.js request handlers with `mountPlugin`.
     (#66)
