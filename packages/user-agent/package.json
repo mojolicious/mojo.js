@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/user-agent",
-  "version": "6.0.0",
+  "version": "6.1.0",
   "description": "A powerful user-agent for browsers",
   "keywords": [
     "mojojs",
@@ -39,11 +39,11 @@
     "node": ">= 22.19"
   },
   "dependencies": {
-    "@mojojs/dom": "^6.0.0",
-    "@mojojs/util": "^6.0.0"
+    "@mojojs/dom": "^6.1.0",
+    "@mojojs/util": "^6.1.0"
   },
   "devDependencies": {
-    "@mojojs/core": "^6.0.0",
-    "@mojojs/path": "^6.0.0"
+    "@mojojs/core": "^6.1.0",
+    "@mojojs/path": "^6.1.0"
   }
 }
