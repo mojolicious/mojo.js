@@ -62,6 +62,11 @@ test('WebSocket app', async t => {
     ctx.plain(ws => ws.send(`protocol: ${protocol}`));
   });
 
+  app.websocket('/protocols/plain').to(ctx => {
+    ctx.withProtocols('foo', 'bar', 'baz');
+    ctx.plain(ws => ws.send(`protocol: ${ws.protocol}`));
+  });
+
   app.websocket('/headers').to(ctx => {
     ctx.res.set('X-Test', 'works').setCookie('foo', 'one', {path: '/'}).setCookie('bar', 'two', {path: '/'});
     ctx.plain(ws => ws.send(`greeting: ${ctx.req.get('X-Greeting')}`));
@@ -94,6 +99,24 @@ test('WebSocket app', async t => {
       ws.send(`Welcome back ${session.user}`);
       ws.close();
     });
+  });
+
+  app.websocket('/accept/protocols').to(async ctx => {
+    const ws = await ctx.accept({protocols: ['foo', 'bar', 'baz']});
+    await ws.send(`protocol: ${ws.protocol}`);
+  });
+
+  app.websocket('/accept/rename').to(async ctx => {
+    const session = await ctx.session();
+    session.user = 'leela';
+    ctx.res.set('X-Test', 'works').setCookie('foo', 'three', {path: '/'});
+    const ws = await ctx.accept();
+    await ws.send(`Renamed to ${session.user}`);
+  });
+
+  app.get('/accept/http').to(async ctx => {
+    await assert.rejects(ctx.accept(), /No WebSocket handshake to accept/);
+    await ctx.render({text: 'rejected'});
   });
 
   const ua = await app.newTestUserAgent();
@@ -181,6 +204,39 @@ test('WebSocket app', async t => {
     });
   });
 
+  await t.test('Negotiated protocol', async () => {
+    await ua.websocketOk('/protocols/plain', {protocols: ['bar']});
+    assert.equal(ua.ws.protocol, 'bar');
+    assert.equal(await ua.messageOk(), 'protocol: bar');
+    await ua.closeOk();
+
+    await ua.websocketOk('/protocols/plain');
+    assert.equal(ua.ws.protocol, null);
+    assert.equal(await ua.messageOk(), 'protocol: null');
+    await ua.closeOk();
+  });
+
+  await t.test('Protocol negotiation (accepted by the action)', async t => {
+    await t.test('Preferred by the server', async () => {
+      await ua.websocketOk('/accept/protocols', {protocols: ['yada', 'baz', 'bar']});
+      ua.headerIs('Sec-WebSocket-Protocol', 'bar');
+      assert.equal(ua.ws.protocol, 'bar');
+      assert.equal(await ua.messageOk(), 'protocol: bar');
+      await ua.closeOk();
+    });
+
+    await t.test('Not requested', async () => {
+      await ua.websocketOk('/accept/protocols');
+      assert.equal(ua.ws.protocol, null);
+      assert.equal(await ua.messageOk(), 'protocol: null');
+      await ua.closeOk();
+    });
+
+    await t.test('No match', async () => {
+      await assert.rejects(ua.websocket('/accept/protocols', {protocols: ['yada']}), /Server sent no subprotocol/);
+    });
+  });
+
   await t.test('Bytes', async () => {
     await ua.websocketOk('/echo');
     await ua.sendOk(Buffer.from('bytes!'));
@@ -244,5 +300,18 @@ test('WebSocket app', async t => {
     assert.equal(await ua.messageOk(), 'Renamed to bender');
     await ua.closeOk();
     (await ua.getOk('/user')).statusIs(200).bodyIs('User: bender');
+  });
+
+  await t.test('Session and headers (accepted by the action)', async () => {
+    await ua.websocketOk('/accept/rename');
+    ua.headerIs('X-Test', 'works');
+    assert.equal(await ua.messageOk(), 'Renamed to leela');
+    await ua.closeOk();
+    (await ua.getOk('/user')).statusIs(200).bodyIs('User: leela');
+    (await ua.getOk('/cookies')).statusIs(200).bodyLike(/^three/);
+  });
+
+  await t.test('Not a WebSocket handshake', async () => {
+    (await ua.getOk('/accept/http')).statusIs(200).bodyIs('rejected');
   });
 });

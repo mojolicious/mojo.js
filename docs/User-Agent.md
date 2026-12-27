@@ -260,6 +260,8 @@ const ws = await ua.websocket('wss://mojolicious.org', {
 });
 ```
 
+The subprotocol selected by the server is available as `ws.protocol`, or `null` if there is none.
+
 You can choose between multiple API styles.
 
 ```js

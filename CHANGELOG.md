@@ -3,7 +3,14 @@
 All packages in this repository are released together with the same version and strictly follow
 [Semantic Versioning](https://semver.org). Changelogs for earlier versions can be found in `packages/*/CHANGELOG.md`.
 
-## v6.0.1 (unreleased)
+## v6.1.0 (unreleased)
+
+### Features
+
+  * Added support for accepting WebSocket connections in the middle of an action, like in Perl Mojolicious, with
+    `ctx.accept()`. Messages can be processed in a simple loop without a callback, and none are lost if they arrive before
+    the application is ready for them.
+  * Added `ws.protocol` with the negotiated WebSocket subprotocol.
 
 ## v6.0.0 (2026-12-27)
 

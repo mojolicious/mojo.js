@@ -630,54 +630,85 @@ app.websocket('/echo').to('foo#echo');
 export default class FooController {
 
   // Action
-  echo(ctx) {
-    ctx.plain(async ws => {
-      for await (const message of ws) {
-        await ws.send(`echo: ${message}`);
-      }
-    });
+  async echo(ctx) {
+    const ws = await ctx.accept();
+    for await (const message of ws) {
+      await ws.send(`echo: ${message}`);
+    }
   }
 }
 ```
 
-The context methods `plain` and `json` can be used to accept the incoming WebSocket connection either in plain
-text/binary message mode, or with automatic JSON encoding and decoding.
+The context method `accept` is used to accept the incoming WebSocket connection, either in plain text/binary message
+mode, or with automatic JSON encoding and decoding. The loop ends once the connection has been closed.
 
 ```js
 export default class BarController {
 
-  addFuturamaQuote(ctx) {
+  async addFuturamaQuote(ctx) {
     // Activate JSON mode
-    ctx.json(async ws => {
-      for await (const data of ws) {
+    const ws = await ctx.accept({json: true});
+    for await (const data of ws) {
 
-        // Add a Futurama quote to JSON objects
-        if (typeof data === 'object') {
-          data.quote = 'Shut up and take my money!';
-          await ws.send(data);
-        }
-
-        // Close the connection for everything else
-        else {
-          ws.close();
-        }
+      // Add a Futurama quote to JSON objects
+      if (typeof data === 'object') {
+        data.quote = 'Shut up and take my money!';
+        await ws.send(data);
       }
-    });
+
+      // Close the connection for everything else
+      else {
+        ws.close();
+      }
+    }
   }
 }
 ```
 
-Subprotocols can be negotiated with `withProtocols`, which returns the first one that has also been requested by the
-client, or `null`. Without a negotiated subprotocol, most clients that requested one will close the connection. Response
-headers, cookies and the session are sent with the handshake, so they have to be changed before the action is finished.
+Subprotocols can be negotiated with the `protocols` option, the first one that has also been requested by the client is
+selected and available as `ws.protocol`, or `null` if there is none. Without a negotiated subprotocol, most clients that
+requested one will close the connection. Response headers, cookies and the session are sent with the handshake, so they
+have to be changed before the connection is accepted.
 
 ```js
 app.websocket('/chat', async ctx => {
-  const protocol = ctx.withProtocols('v2.chat', 'v1.chat');
   ctx.res.set('X-Server', 'chat-23');
 
+  const ws = await ctx.accept({protocols: ['v2.chat', 'v1.chat']});
+  await ws.send(`Using ${ws.protocol}`);
+});
+```
+
+Connections stay open when the action is finished, so you can also use events instead of a loop.
+
+```js
+app.websocket('/echo', async ctx => {
+  const ws = await ctx.accept();
+  ws.on('message', message => ws.send(`echo: ${message}`));
+});
+```
+
+To only send messages, clean up with a `close` event and let the action finish. Messages from the client are ignored
+then, while an action that keeps running without receiving them might not notice that the connection has been closed.
+
+```js
+app.websocket('/news', async ctx => {
+  const ws = await ctx.accept();
+  const listener = news => ws.send(news);
+  ctx.models.events.on('news', listener);
+  ws.on('close', () => ctx.models.events.off('news', listener));
+});
+```
+
+Alternatively, the context methods `plain` and `json` accept the connection once the action is finished, and then pass
+it to a callback. Use `withProtocols` to negotiate a subprotocol for them.
+
+```js
+app.websocket('/echo', ctx => {
   ctx.plain(async ws => {
-    await ws.send(`Using ${protocol}`);
+    for await (const message of ws) {
+      await ws.send(`echo: ${message}`);
+    }
   });
 });
 ```

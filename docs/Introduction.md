@@ -1006,9 +1006,9 @@ For more information take a look at the [User-Agent](User-Agent.md) guide.
 
 ### WebSockets
 
-WebSocket applications have never been this simple before. You can accept incoming connections with two methods,
-`ctx.plain()` to receive and send messages unaltered, and `ctx.json()` to have messages automatically JSON encoded and
-decoded.
+WebSocket applications have never been this simple before. Just accept the incoming connection with `ctx.accept()`, and
+then process one message at a time in a loop. Messages are received and sent unaltered by default, with the `json` option
+they will be automatically JSON encoded and decoded.
 
 ```js
 import mojo from '@mojojs/core';
@@ -1018,12 +1018,11 @@ const app = mojo();
 app.get('/', async ctx => ctx.render({inline: inlineTemplate}));
 
 app.websocket('/echo', async ctx => {
-  ctx.json(async ws => {
-    for await (const message of ws) {
-      message.hello = `echo: ${message.hello}`;
-      ws.send(message);
-    }
-  });
+  const ws = await ctx.accept({json: true});
+  for await (const message of ws) {
+    message.hello = `echo: ${message.hello}`;
+    await ws.send(message);
+  }
 });
 
 app.start();

@@ -14,16 +14,17 @@ app.get('/', async ctx => {
 });
 
 app.websocket('/channel', async ctx => {
-  ctx.plain(async ws => {
-    const listener = msg => ws.send(msg);
-    ctx.models.events.on('mojochat', listener);
+  const ws = await ctx.accept();
+  const listener = msg => ws.send(msg);
+  ctx.models.events.on('mojochat', listener);
 
+  try {
     for await (const msg of ws) {
       ctx.models.events.emit('mojochat', msg);
     }
-
+  } finally {
     ctx.models.events.removeListener('mojochat', listener);
-  });
+  }
 });
 
 app.start();

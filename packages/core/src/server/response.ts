@@ -1,9 +1,11 @@
 import type {Context} from '../context.ts';
 import type {CookieOptions} from '../types.ts';
+import type {WebSocket} from '../websocket.ts';
 import type {Stream} from 'node:stream';
 import {Headers} from '../headers.ts';
 import {stringifyCookie} from './cookie.ts';
 
+type AcceptWebSocket = (jsonMode: boolean) => Promise<WebSocket>;
 type SendResponse = (res: ServerResponse, body?: string | Buffer | Stream) => void;
 
 /**
@@ -38,10 +40,12 @@ export class ServerResponse {
    */
   statusMessage: string | null = null;
 
+  _acceptWebSocket: AcceptWebSocket | undefined;
   _ctx: WeakRef<Context> | undefined = undefined;
   _sendResponse: SendResponse;
 
-  constructor(sendResponse: SendResponse) {
+  constructor(sendResponse: SendResponse, acceptWebSocket?: AcceptWebSocket) {
+    this._acceptWebSocket = acceptWebSocket;
     this._sendResponse = sendResponse;
   }
 

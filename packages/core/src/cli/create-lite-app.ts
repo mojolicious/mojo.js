@@ -38,10 +38,9 @@ app.any('/', async ctx => {
   await ctx.render({inline: indexTemplate, inlineLayout: defaultLayout}, {title: 'Welcome'});
 });
 
-app.websocket('/heading', ctx => {
-  ctx.on('connection', ws => {
-    ws.send('Welcome to the mojo.js real-time web framework!');
-  });
+app.websocket('/heading', async ctx => {
+  const ws = await ctx.accept();
+  await ws.send('Welcome to the mojo.js real-time web framework!');
 });
 
 app.start();

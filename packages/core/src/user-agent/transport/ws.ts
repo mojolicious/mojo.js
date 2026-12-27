@@ -42,7 +42,8 @@ export class WSTransport {
         socket.pause();
         Promise.resolve(onHandshake?.(handshake)).then(() => {
           queueMicrotask(() => socket.resume());
-          resolve(new WebSocket(ws, handshake, {jsonMode: config.json ?? false}));
+          const protocol = handshake.get('Sec-WebSocket-Protocol');
+          resolve(new WebSocket(ws, handshake, {jsonMode: config.json ?? false, protocol}));
         }, reject);
       });
     });

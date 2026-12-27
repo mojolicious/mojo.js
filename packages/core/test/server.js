@@ -248,6 +248,49 @@ test('Server', async t => {
     (await ua.getOk('/')).statusIs(200).bodyIs('works');
   });
 
+  await t.test('Failed WebSocket handshake (accepted by the action)', async t => {
+    const app = mojo({mode: 'production'});
+    const started = Promise.withResolvers();
+    const closed = Promise.withResolvers();
+    let failed = 0;
+    const accept = async ctx => {
+      try {
+        await ctx.accept();
+      } finally {
+        failed++;
+      }
+    };
+    app.get('/', ctx => ctx.render({text: 'works'}));
+    app.websocket('/closed', async ctx => {
+      started.resolve();
+      await closed.promise;
+      await accept(ctx);
+    });
+    app.websocket('/invalid', accept);
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
+    const {port} = ua.server.urls[0];
+    const logs = app.log.capture('error');
+
+    const headers = 'Host: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n';
+    const socket = net.connect(port, '127.0.0.1');
+    socket.write(`GET /closed HTTP/1.1\r\n${headers}Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`);
+    await started.promise;
+    socket.resetAndDestroy();
+    (await ua.getOk('/')).statusIs(200).bodyIs('works');
+    closed.resolve();
+    (await ua.getOk('/')).statusIs(200).bodyIs('works');
+    assert.equal(failed, 1);
+
+    const socket2 = net.connect(port, '127.0.0.1');
+    socket2.write(`GET /invalid HTTP/1.1\r\n${headers}\r\n`);
+    assert.match(Buffer.concat(await socket2.toArray()).toString(), /^HTTP\/1\.1 400 .+Sec-WebSocket-Key/s);
+    assert.equal(failed, 2);
+
+    logs.stop();
+    assert.equal(logs.length, 0);
+  });
+
   await t.test('Insecure default secret', async t => {
     for (const secrets of [undefined, ['s3cret']]) {
       const app = mojo({mode: 'production', secrets});

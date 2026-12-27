@@ -226,6 +226,14 @@ test('Mount app', async t => {
       const protocol = ctx.withProtocols('foo');
       ctx.plain(ws => ws.send(`Protocol: ${protocol}`));
     });
+    inner.websocket('/accept', async ctx => {
+      (await ctx.session()).user = 'bender';
+      const ws = await ctx.accept({json: true, protocols: ['foo']});
+      for await (const message of ws) {
+        if (message === null) throw new Error('Mounted WebSocket test exception');
+        await ctx.ws.send([ws.protocol, message]);
+      }
+    });
     outer.plugin(mountPlugin, {app: inner, path: '/inner'});
 
     const ua = await outer.newTestUserAgent();
@@ -237,6 +245,13 @@ test('Mount app', async t => {
     await ua.websocketOk('/inner/protocol', {protocols: ['foo']});
     assert.equal(await ua.messageOk(), 'Protocol: foo');
     await ua.closeOk();
+
+    await ua.websocketOk('/inner/accept', {json: true, protocols: ['foo']});
+    await ua.sendOk({hello: 'world'});
+    assert.deepEqual(await ua.messageOk(), ['foo', {hello: 'world'}]);
+    await ua.sendOk(null);
+    await ua.closedOk(1011);
+    (await ua.getOk('/user')).statusIs(200).bodyIs('User: bender');
   });
 
   await ua.stop();

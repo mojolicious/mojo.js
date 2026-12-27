@@ -191,7 +191,11 @@ v.optional('age').num(0, 150);
 const failed = v.hasError();
 const name = v.get('name');
 
-// withProtocols: negotiate WebSocket subprotocol
+// accept: accept WebSocket connection, optionally with JSON mode and subprotocol negotiation
+const ws = await ctx.accept({json: true, protocols: ['v2.proto', 'v1.proto']});
+for await (const message of ws) await ws.send(message);
+
+// withProtocols: negotiate WebSocket subprotocol before the connection is accepted
 const protocol = ctx.withProtocols('v2.proto', 'v1.proto');
 
 // redirectTo: send `302` redirect response

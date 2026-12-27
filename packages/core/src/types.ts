@@ -1085,9 +1085,17 @@ export interface WebSocketBackend {
    */
   on: <T extends keyof WebSocketBackendEvents>(event: T, listener: WebSocketBackendEvents[T]) => this;
   /**
+   * Stop reading from the connection.
+   */
+  pause: () => void;
+  /**
    * Send ping frame.
    */
   ping: (data?: any, mask?: boolean, cb?: (err: Error) => void) => void;
+  /**
+   * Continue reading from the connection.
+   */
+  resume: () => void;
   /**
    * Send message.
    */

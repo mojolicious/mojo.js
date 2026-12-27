@@ -90,7 +90,7 @@ class Context extends EventEmitter implements ContextEventEmitter {
    */
   exceptionFormat: string;
   /**
-   * WebSocket JSON mode, activated by `ctx.json()`.
+   * WebSocket JSON mode, activated by `ctx.accept()` and `ctx.json()`.
    */
   jsonMode = false;
   /**
@@ -171,6 +171,39 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
   [EventEmitter.captureRejectionSymbol](error: Error): void {
     (this as unknown as MojoContext).exception(error);
+  }
+
+  /**
+   * Accept WebSocket connection, optionally with JSON mode and subprotocol negotiation. Response headers, cookies and the
+   * session are sent with the handshake, so they have to be changed first.
+   * @example
+   * // Echo incoming WebSocket messages
+   * const ws = await ctx.accept();
+   * for await (const message of ws) {
+   *   await ws.send(`echo: ${message}`);
+   * }
+   *
+   * // Activate JSON mode
+   * const ws = await ctx.accept({json: true});
+   *
+   * // Use the first subprotocol that has also been requested by the client
+   * const ws = await ctx.accept({protocols: ['v2.proto', 'v1.proto']});
+   * const protocol = ws.protocol;
+   */
+  async accept(options: {json?: boolean; protocols?: string[]} = {}): Promise<WebSocket> {
+    if (this.ws !== null) return this.ws;
+
+    const {res} = this;
+    if (res._acceptWebSocket === undefined) throw new Error('No WebSocket handshake to accept');
+
+    this.jsonMode = options.json ?? false;
+    if (options.protocols !== undefined) this.withProtocols(...options.protocols);
+    const ws = await res._acceptWebSocket(this.jsonMode);
+
+    // Mounted applications have their own context
+    if (this.isEstablished === false) this.handleUpgrade(ws);
+
+    return ws;
   }
 
   /**
@@ -277,13 +310,13 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Check if WebSocket connection has been accepted with `ctx.json()` or `ctx.plain()`.
+   * Check if WebSocket connection has been accepted with `ctx.accept()`, `ctx.json()` or `ctx.plain()`.
    * @example
    * // Log rejected WebSocket handshakes
    * if (ctx.isWebSocket && ctx.isAccepted === false) ctx.log.debug('WebSocket has been rejected');
    */
   get isAccepted(): boolean {
-    return this.listenerCount('connection') > 0;
+    return this.isEstablished || this.listenerCount('connection') > 0;
   }
 
   /**
@@ -631,13 +664,15 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Negotiate subprotocol for WebSocket connection, has to be called before the action is finished. Returns the first
-   * one that has also been requested by the client, or `null` if there is none.
+   * Negotiate subprotocol for WebSocket connection, has to be called before the connection is accepted with
+   * `ctx.accept()`, or the action is finished. Returns the first one that has also been requested by the client, or
+   * `null` if there is none.
    * @example
    * // Reject clients that do not support any of our subprotocols
    * const protocol = ctx.withProtocols('v2.proto', 'v1.proto');
    * if (protocol === null) return;
-   * ctx.plain(ws => ws.send(`Using ${protocol}`));
+   * const ws = await ctx.accept();
+   * await ws.send(`Using ${protocol}`);
    */
   withProtocols(...protocols: string[]): string | null {
     const header = this.req.get('Sec-WebSocket-Protocol') ?? '';

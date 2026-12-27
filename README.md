@@ -90,15 +90,14 @@ app.get('/', async ctx => {
   await ctx.render({inline: inlineTemplate});
 });
 
-app.websocket('/title', ctx => {
-  ctx.plain(async ws => {
-    for await (const url of ws) {
-      const res   = await ctx.ua.get(url);
-      const html  = await res.html();
-      const title = html.at('title').text();
-      await ws.send(title);
-    }
-  });
+app.websocket('/title', async ctx => {
+  const ws = await ctx.accept();
+  for await (const url of ws) {
+    const res   = await ctx.ua.get(url);
+    const html  = await res.html();
+    const title = html.at('title').text();
+    await ws.send(title);
+  }
 });
 
 app.start();

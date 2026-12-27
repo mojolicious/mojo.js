@@ -399,6 +399,20 @@ test('Exception app', async t => {
       });
     });
 
+    app.websocket('/ws/exception/accept').to(async ctx => {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      for await (const message of await ctx.accept()) {
+        throw new Error('WebSocket accept test exception');
+      }
+    });
+
+    app.websocket('/ws/exception/accept/event').to(async ctx => {
+      const ws = await ctx.accept();
+      ws.on('message', () => {
+        throw new Error('WebSocket accept event test exception');
+      });
+    });
+
     app.websocket('/ws/exception/event').to(ctx => {
       ctx.on('connection', ws => {
         ws.on('message', () => {
@@ -511,6 +525,23 @@ test('Exception app', async t => {
 
       assert.equal(code, 1011);
       assert.ok(await waitForLog(file, /Error: WebSocket iterator test exception/));
+    });
+
+    await t.test('WebSocket exception (accepted by the action)', async () => {
+      for (const [path, message] of [
+        ['/ws/exception/accept', 'WebSocket accept test exception'],
+        ['/ws/exception/accept/event', 'WebSocket accept event test exception']
+      ]) {
+        const logs = app.log.capture('error');
+        const ws = await ua.websocket(path);
+        await ws.send('test');
+        const code = await new Promise(resolve => ws.on('close', resolve));
+        logs.stop();
+
+        assert.equal(code, 1011);
+        assert.equal(logs.length, 1);
+        assert.ok(logs.toString().includes(`Error: ${message}`));
+      }
     });
 
     await t.test('WebSocket exception (events)', async () => {

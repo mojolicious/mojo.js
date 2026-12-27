@@ -1,4 +1,4 @@
-import type {MojoApp, ServerOptions, ServerResponseBody} from './types.ts';
+import type {MojoApp, MojoContext, ServerOptions, ServerResponseBody} from './types.ts';
 import type {Socket} from 'node:net';
 import cluster from 'node:cluster';
 import http from 'node:http';
@@ -23,6 +23,8 @@ openssl req -x509 -newkey rsa:4096 -nodes -sha256 -out development.crt -keyout d
 const certs = Path.currentFile().dirname().sibling('vendor', 'certs');
 const devCert = certs.child('development.crt').toString();
 const devKey = certs.child('development.key').toString();
+
+class HandshakeError extends Error {}
 
 /**
  * HTTP and WebSocket server class.
@@ -173,6 +175,33 @@ export class Server {
     await app.hooks.serverStop(app);
   }
 
+  async _acceptWebSocket(
+    ctx: MojoContext,
+    req: http.IncomingMessage,
+    socket: Socket,
+    head: Buffer,
+    options: {isBuffered?: boolean; jsonMode: boolean}
+  ): Promise<WebSocket> {
+    const {res} = ctx;
+    await res.upgrade();
+
+    // Subprotocols are negotiated by the application, and sent with all the other headers
+    const wss = new WebSocketServer({
+      handleProtocols: () => false,
+      maxPayload: this.maxWebSocketSize,
+      noServer: true
+    });
+    wss.on('headers', lines => lines.push(...headerLines(res)));
+    wss.handleUpgrade(req, socket, head, ws => {
+      const protocol = res.headers.get('Sec-WebSocket-Protocol');
+      ctx.handleUpgrade(new WebSocket(ws, null, {...options, protocol}));
+    });
+
+    const {ws} = ctx;
+    if (ws === null) throw new HandshakeError('WebSocket handshake failed');
+    return ws;
+  }
+
   async _createServer(location: string): Promise<void> {
     const url = new URL(location);
 
@@ -264,33 +293,32 @@ export class Server {
     const {app} = this;
     const ctx = app.newContext(
       this._prepareRequest(req, socket, true),
-      new ServerResponse((res: ServerResponse, body: ServerResponseBody) => {
-        sendResponse(res, body, new http.ServerResponse(req));
-      }),
+      new ServerResponse(
+        (res: ServerResponse, body: ServerResponseBody) => {
+          sendResponse(res, body, new http.ServerResponse(req));
+        },
+        jsonMode => this._acceptWebSocket(ctx, req, socket, head, {isBuffered: true, jsonMode})
+      ),
       {name: 'server'}
     );
 
     app
       .handleRequest(ctx)
       .then(async () => {
-        if (ctx.isAccepted === true) {
-          await ctx.res.upgrade();
-
-          // Subprotocols are negotiated by the application, and sent with all the other headers
-          const wss = new WebSocketServer({
-            handleProtocols: () => false,
-            maxPayload: this.maxWebSocketSize,
-            noServer: true
-          });
-          wss.on('headers', lines => lines.push(...headerLines(ctx.res)));
-          wss.handleUpgrade(req, socket, head, ws => {
-            ctx.handleUpgrade(new WebSocket(ws, null, {jsonMode: ctx.jsonMode}));
-          });
+        if (ctx.isEstablished === true) {
+          ctx.ws?._stopBuffering();
+        } else if (ctx.isAccepted === true) {
+          await this._acceptWebSocket(ctx, req, socket, head, {jsonMode: ctx.jsonMode});
         } else {
           socket.destroy();
         }
       })
       .catch(error => {
+        // The client is gone, or there has already been an error response
+        if (error instanceof HandshakeError) {
+          ctx.log.debug(error.message);
+          return true;
+        }
         if (ctx.isEstablished === false) socket.destroy();
         return ctx.exception(error);
       });
