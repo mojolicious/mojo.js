@@ -3,7 +3,7 @@
 All packages in this repository are released together with the same version and strictly follow
 [Semantic Versioning](https://semver.org). Changelogs for earlier versions can be found in `packages/*/CHANGELOG.md`.
 
-## v6.0.0 (unreleased)
+## v6.0.0 (2026-12-27)
 
 ### Breaking Changes
 
