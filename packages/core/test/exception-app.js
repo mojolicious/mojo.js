@@ -5,9 +5,10 @@ import {sleep} from '../src/util.ts';
 import DOM from '@mojojs/dom';
 import Path from '@mojojs/path';
 
-// The server may log an exception after the client has already seen the connection close
+// The server may log an exception after the client has already seen the connection close, and the log file is created
+// asynchronously
 async function waitForLog(file, regex) {
-  while (regex.test(await file.readFile('utf8')) === false) await sleep(10);
+  while ((await file.exists()) === false || regex.test(await file.readFile('utf8')) === false) await sleep(10);
   return true;
 }
 
@@ -94,7 +95,7 @@ test('Exception app', async t => {
       assert.equal(app.log.history[2].level, 'error');
       assert.match(app.log.history[2].msg, /Error: Test exception/);
       assert.deepEqual(app.log.history[3], undefined);
-      assert.match(await file.readFile('utf8'), /Error: Test exception/);
+      assert.ok(await waitForLog(file, /Error: Test exception/));
     });
   });
 
@@ -249,7 +250,7 @@ test('Exception app', async t => {
       assert.equal(app.log.history[1].level, 'error');
       assert.match(app.log.history[1].msg, /Error: Another test exception/);
       assert.deepEqual(app.log.history[2], undefined);
-      assert.match(await file.readFile('utf8'), /Error: Another test exception/);
+      assert.ok(await waitForLog(file, /Error: Another test exception/));
     });
   });
 
@@ -313,7 +314,7 @@ test('Exception app', async t => {
       app.exceptionFormat = 'txt';
 
       assert.deepEqual(app.log.history, []);
-      assert.match(await file.readFile('utf8'), /Error: Test exception/);
+      assert.ok(await waitForLog(file, /Error: Test exception/));
     });
   });
 
@@ -355,7 +356,7 @@ test('Exception app', async t => {
       (await ua.getOk('/exception')).statusIs(500).typeIs('text/plain; charset=utf-8').bodyIs('Internal Server Error');
 
       assert.deepEqual(app.log.history, []);
-      assert.match(await file.readFile('utf8'), /Error: Another test exception/);
+      assert.ok(await waitForLog(file, /Error: Another test exception/));
     });
   });
 
