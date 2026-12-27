@@ -28,24 +28,22 @@ export class Static {
   assetPath(path: string): string {
     if (path.startsWith('/') === false) path = '/' + path;
     const assets = this._assets;
-    if (assets !== undefined && assets[path] !== undefined) return this.prefix + '/' + this.assetDir + assets[path];
-    return this.prefix + '/' + this.assetDir + path;
+    if (assets !== undefined && assets[path] !== undefined) return this._prefix + '/' + this.assetDir + assets[path];
+    return this._prefix + '/' + this.assetDir + path;
   }
 
   /**
    * Serve static files.
    */
   async dispatch(ctx: MojoContext): Promise<boolean> {
-    const {req} = ctx;
-    const unsafePath = req.path;
-    if (unsafePath.startsWith(this.prefix) === false) return false;
-
-    const {method} = req;
+    const {method, path} = ctx.req;
+    const prefix = `${this._prefix}/`;
+    if (path.startsWith(prefix) === false) return false;
     if (method !== 'GET' && method !== 'HEAD') return false;
 
-    const relative = new Path(...unsafePath.replace(this.prefix, '').split('/'));
-    const relativePath = relative.toString();
-    if (relativePath !== relative.normalize().toString() || relativePath.startsWith('..')) return false;
+    // Only canonical paths are served, so access checks can rely on the path they have seen
+    const relativePath = path.slice(prefix.length);
+    if (/(?:^|\/)\.{0,3}(?:\/|$)|\\/.test(relativePath) === true) return false;
 
     for (const dir of this.publicPaths) {
       const file = new Path(dir, relativePath);
@@ -68,7 +66,7 @@ export class Static {
    */
   filePath(path: string): string {
     if (path.startsWith('/') === false) path = '/' + path;
-    return this.prefix + path;
+    return this._prefix + path;
   }
 
   /**
@@ -183,6 +181,11 @@ export class Static {
         if (assets[short] === undefined || match[2] === 'development') assets[short] = long;
       }
     }
+  }
+
+  // The prefix can end with a slash
+  get _prefix(): string {
+    return this.prefix.replace(/\/$/, '');
   }
 
   async _rangeNotSatisfiable(ctx: MojoContext, size?: number): Promise<void> {

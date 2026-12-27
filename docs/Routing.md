@@ -409,6 +409,9 @@ const url = ctx.urlFor('baz');
 
 // Generate URL "/foo/jan" for route "baz"
 const url = ctx.urlFor('baz', {values: {user: 'jan'}});
+
+// Generate URL "/foo/jan%2Fmarcus" for route "baz" (values are escaped automatically)
+const url = ctx.urlFor('baz', {values: {user: 'jan/marcus'}});
 ```
 
 You can manually assign a name or let the router generate one automatically, which would be equal to the route itself

@@ -15,8 +15,8 @@ interface URLParts {
   scheme: string;
 }
 
-// RFC 3986
-const URL_RE = /^(([^:/?#]+):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;
+// RFC 3986 (but the authority also ends at a backslash, like in browsers)
+const URL_RE = /^(([^:/?#]+):)?(\/\/([^/\\?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;
 
 const XML_ESCAPE: Record<string, string> = {
   '&': '&amp;',

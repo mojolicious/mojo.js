@@ -32,6 +32,7 @@ import {Static} from './static.ts';
 import {MockUserAgent} from './user-agent/mock.ts';
 import {TestUserAgent} from './user-agent/test.ts';
 import {UserAgent} from './user-agent.ts';
+import {HTTPError} from './util.ts';
 import {Validator} from './validator.ts';
 import Path from '@mojojs/path';
 
@@ -358,6 +359,9 @@ export class App {
    * Handle a new incoming request, used by servers.
    */
   async handleRequest(ctx: MojoContext): Promise<void> {
+    // Dot segments could be used to bypass access checks
+    if (/(?:^|\/)\.\.?(?:\/|$)/.test(ctx.req.path) === true) throw new HTTPError(400);
+
     if ((await this.hooks.runHook('dispatch:before', ctx)) === true) return;
     if (ctx.isWebSocket !== true && (await this.static.dispatch(ctx)) === true) return;
 

@@ -227,6 +227,9 @@ export class Server {
   }
 
   _handleUpgrade(wss: WebSocketServer, req: http.IncomingMessage, socket: Socket, head: Buffer): void {
+    // Clients can close the connection at any time, and without a listener that would be an uncaught exception
+    socket.on('error', () => {});
+
     const {app} = this;
     const ctx = app.newContext(
       this._prepareRequest(req, socket, true),

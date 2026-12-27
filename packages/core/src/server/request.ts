@@ -64,7 +64,7 @@ export class ServerRequest extends Body {
 
     // Targets like "//example.com/foo" are paths too, and not URLs without protocol
     const path = url?.startsWith('/') === true ? url.split(/[?#]/, 1)[0] : (url ?? '').match(URL_RE)?.[5];
-    this.path = decodeURIComponentSafe(path ?? '') ?? '';
+    this.path = decodeURIComponentSafe(path ?? '') ?? path ?? '';
 
     this.isWebSocket = options.isWebSocket;
     this.isSecure = options.isSecure;

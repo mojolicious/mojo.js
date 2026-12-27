@@ -45,10 +45,36 @@ test('Static app', async t => {
 
   await t.test('Directory traversal', async () => {
     (await ua.getOk('/static/../../lib/mojo.js')).statusIs(404);
-    (await ua.getOk('/static/..%2F..%2Flib/mojo.js')).statusIs(404);
-    (await ua.getOk('/static/missing/..%2F..%2F..%2Flib/mojo.js')).statusIs(404);
+    (await ua.getOk('/static/..%2F..%2Flib/mojo.js')).statusIs(400);
+    (await ua.getOk('/static/missing/..%2F..%2F..%2Flib/mojo.js')).statusIs(400);
     (await ua.getOk('/static/..%5C..%5Clib/mojo.js')).statusIs(404);
     (await ua.getOk('/static/missing/..%5C..%5C..%5Clib/mojo.js')).statusIs(404);
+  });
+
+  await t.test('Paths that are not canonical', async () => {
+    (await ua.getOk('/static/hello.txt')).statusIs(200);
+    (await ua.getOk('/static//hello.txt')).statusIs(404);
+    (await ua.getOk('/static/%2Fhello.txt')).statusIs(404);
+    (await ua.getOk('/static/test//one.txt')).statusIs(404);
+    (await ua.getOk('/static/.../hello.txt')).statusIs(404);
+    (await ua.getOk('/static/test/..%2Fhello.txt')).statusIs(400);
+    (await ua.getOk('/statichello.txt')).statusIs(404);
+  });
+
+  await t.test('Prefix with trailing slash', async t => {
+    for (const [prefix, path] of [
+      ['/', '/mojo/mojo.css'],
+      ['/static/', '/static/mojo/mojo.css']
+    ]) {
+      const app = mojo();
+      app.log.level = 'fatal';
+      app.static.prefix = prefix;
+      const ua = await app.newTestUserAgent();
+      t.after(() => ua.stop());
+      (await ua.getOk(path)).statusIs(200).typeIs('text/css');
+      assert.equal(app.static.filePath('mojo/mojo.css'), path);
+      assert.equal(app.static.assetPath('foo.css'), `${prefix}assets/foo.css`);
+    }
   });
 
   await t.test('Range', async () => {

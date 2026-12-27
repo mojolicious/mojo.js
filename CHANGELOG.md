@@ -16,6 +16,11 @@ All packages in this repository are released together with the same version and 
     for the old behavior. The `insecure` option is set per request, `keepAlive` is replaced by the `agent` request
     option, `ua.httpTransport.cookieJar` by the `cookieJar` option, and `res.data()` by `res.buffer()`. Code for
     browsers only has to change if it uses the `maxRedirects` option, which never had an effect there.
+  * Fixed a security issue where placeholder values were not escaped, so user input like `../admin` could make
+    `ctx.urlFor()` generate links to a different resource. To upgrade, pass all values unescaped, and use wildcard
+    placeholders for values with slashes.
+  * Fixed a security issue where paths with `.` and `..` segments reached the application, so access checks could be
+    bypassed. Requests with such paths now get a `400` response.
 
 ### Features
 
@@ -56,6 +61,24 @@ All packages in this repository are released together with the same version and 
     over the `auth` option, like `ctx.ua`.
   * Fixed a bug in `@mojojs/user-agent` where `formData` requests with a `Content-Type` header were sent without a
     boundary.
+  * Fixed a security issue where clients could crash the server by closing the connection during a WebSocket handshake.
+  * Fixed a security issue in the static file server where paths that are not canonical, like `/static//admin/secret.txt`
+    and `/staticadmin/secret.txt`, were served, so access checks could be bypassed.
+  * Fixed a security issue where long paths could block the server for many seconds, if multiple placeholders in a route
+    were followed by a last one with a type, or a relaxed or wildcard placeholder, like `/<a>-<b>-<c>-<d:num>`.
+  * Fixed a security issue where the path was decoded twice, and the `SCRIPT_NAME` prefix could be removed twice, with
+    CGI. Requests like `/%2561dmin` and `/app//app/admin` could be used to bypass access checks of the web server.
+  * Fixed a security issue in `@mojojs/dom` where `strip`, `append`, `prepend` and `replace` could be extremely slow for
+    elements with many children, or fragments with many nodes.
+  * Fixed a security issue in `urlSplit` from `@mojojs/util` where a backslash did not end the host, so URLs like
+    `http://example.com\@mojolicious.org` could pass host checks and still take browsers to a different site.
+  * Fixed `ctx.urlFor()` to escape the base path of mounted applications.
+  * Fixed requests with invalid percent-encoding in the path, like `/foo%ff`, being routed as `/`.
+  * Fixed CGI responses without a body, like redirects, which were never sent.
+  * Fixed `ctx.ua` to ignore invalid cookies, like those for another domain. They used to make the whole request fail.
+  * Fixed a bug where unencrypted responses could replace secure cookies in the cookie jar of `ctx.ua`.
+  * Fixed a bug in `@mojojs/dom` where the content of `<iframe>`, `<noembed>`, `<noframes>` and `<xmp>` elements was not
+    parsed as text.
 
 ## v5.1.0 (2026-12-25)
 

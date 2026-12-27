@@ -203,6 +203,19 @@ export async function devDependencies(regex: RegExp): Promise<Record<string, str
 }
 
 /**
+ * Escape value for use in a URL path, slashes are only preserved with the `slash` option. Note that this function is
+ * EXPERIMENTAL and might change without warning!
+ */
+export function escapePath(value: string, options: {slash?: boolean} = {}): string {
+  // These are also allowed in path segments (RFC 3986, section 3.3)
+  const escaped = encodeURIComponent(String(value).toWellFormed()).replace(
+    /%(?:24|26|2B|2C|3A|3B|3D|40)/g,
+    decodeURIComponent
+  );
+  return options.slash === true ? escaped.replaceAll('%2F', '/') : escaped;
+}
+
+/**
  * Generate exception context.
  */
 export async function exceptionContext(

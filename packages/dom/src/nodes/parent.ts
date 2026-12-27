@@ -30,14 +30,14 @@ export class ParentNode extends ChildNode {
    * Insert a child node to this parent node after the given reference node.
    */
   insertAfter(node: Child, referenceNode: Child): void {
-    this._insertNode(node, referenceNode, 1);
+    this._insertNodes([node], referenceNode, 1);
   }
 
   /**
    * Insert a child node to this parent node before the given reference node.
    */
   insertBefore(node: Child, referenceNode: Child): void {
-    this._insertNode(node, referenceNode, 0);
+    this._insertNodes([node], referenceNode, 0);
   }
 
   /**
@@ -87,9 +87,14 @@ export class ParentNode extends ChildNode {
     return this.childNodes.map(node => node.toString(options)).join('');
   }
 
-  _insertNode(node: Child, referenceNode: Child, offset: number): void {
-    const idx = this.childNodes.indexOf(referenceNode);
-    this.childNodes.splice(idx + offset, 0, node);
-    node.parentNode = this as Parent;
+  _insertNodes(nodes: Child[], referenceNode: Child, offset: number): void {
+    const {childNodes} = this;
+    const idx = childNodes.indexOf(referenceNode) + offset;
+
+    // Moving the following siblings again for every new node would be quadratic
+    if (nodes.length === 1) childNodes.splice(idx, 0, nodes[0]);
+    else this.childNodes = childNodes.slice(0, idx).concat(nodes, childNodes.slice(idx));
+
+    for (const node of nodes) node.parentNode = this as Parent;
   }
 }

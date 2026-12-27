@@ -26,6 +26,8 @@ test('CGI', async t => {
 
   app.get('/', ctx => ctx.render({text: 'Hello World!'}));
 
+  app.get('/redirect', ctx => ctx.redirectTo('/'));
+
   app.get('/stream', async ctx => {
     await ctx.res.length(13).send(Stream.Readable.from(['Hello', ' Stream!']));
   });
@@ -104,6 +106,52 @@ test('CGI', async t => {
     assert.match(output.toString(), /Status: 404 Not Found.+Page Not Found/s);
   });
 
+  await t.test('Response without body', async () => {
+    const env = process.env;
+    process.env = {HTTP_HOST: 'example.com', PATH_INFO: '/redirect'};
+
+    const output = await captureOutput(
+      async () => {
+        await new CGI(app).run();
+      },
+      {stderr: true, stdout: true}
+    );
+
+    process.env = env;
+
+    assert.match(output.toString(), /Status: 302 Found/);
+    assert.match(output.toString(), /Location: http:\/\/example.com\//);
+    assert.match(output.toString(), /\r\n\r\n$/);
+  });
+
+  await t.test('Dot segments', async () => {
+    const env = process.env;
+    process.env = {PATH_INFO: '/foo/../stream'};
+
+    const output = await captureOutput(
+      async () => {
+        await new CGI(app).run();
+      },
+      {stderr: true, stdout: true}
+    );
+
+    process.env = env;
+
+    assert.match(output.toString(), /Status: 400 Bad Request/);
+  });
+
+  await t.test('Parse CGI environment variables (decoded PATH_INFO)', () => {
+    for (const SCRIPT_NAME of ['', '/app']) {
+      const req = CGI.envToRequest(
+        {PATH_INFO: '/bär/%61dmin/foo%2Fbar?a=b', QUERY_STRING: 'c=d', SCRIPT_NAME},
+        Stream.Readable.from([])
+      );
+      assert.equal(req.path, '/bär/%61dmin/foo%2Fbar?a=b');
+      assert.equal(req.url, '/b%C3%A4r/%2561dmin/foo%252Fbar%3Fa=b?c=d');
+      assert.deepEqual(req.query.toObject(), {c: 'd'});
+    }
+  });
+
   await t.test('Parse Lighttpd CGI environment variables', async () => {
     const res = CGI.envToRequest(
       {
@@ -155,6 +203,18 @@ test('CGI', async t => {
       Stream.Readable.from([])
     );
     assert.equal(res2.url, '/appadmin');
+
+    const res3 = CGI.envToRequest(
+      {PATH_INFO: '/app/admin', REQUEST_URI: '/app//app/admin', SCRIPT_NAME: '/app', HTTP_HOST: 'localhost:8080'},
+      Stream.Readable.from([])
+    );
+    assert.equal(res3.url, '/app/admin');
+
+    const res4 = CGI.envToRequest(
+      {PATH_INFO: '/app/admin', REQUEST_URI: '/app/admin?a=b', SCRIPT_NAME: '/app', HTTP_HOST: 'localhost:8080'},
+      Stream.Readable.from([])
+    );
+    assert.equal(res4.url, '/admin');
   });
 
   await t.test('Parse CGI environment variables (SCRIPT_NAME prefix without segment boundary)', async () => {

@@ -1468,6 +1468,20 @@ test('DOM', async t => {
     assert.equal(dom.toString(), `<script charset="utf-8">alert('lalala');</script>`);
   });
 
+  await t.test('Raw text elements', () => {
+    for (const tag of ['iframe', 'noembed', 'noframes', 'xmp']) {
+      const html = `<div>a<${tag}><p>&lt;b</p></${tag}>c</div>`;
+      const dom = new DOM(html);
+      assert.equal(dom.find('p').length, 0);
+      assert.equal(dom.at(tag).text(), '<p>&lt;b</p>');
+      assert.equal(dom.at('div').text({recursive: true}), 'a<p>&lt;b</p>c');
+      assert.equal(dom.toString(), html);
+      dom.at(tag).strip();
+      assert.equal(dom.toString(), '<div>a&lt;p&gt;&amp;lt;b&lt;/p&gt;c</div>');
+      assert.equal(new DOM(html, {xml: true}).at('p').text(), '<b');
+    }
+  });
+
   await t.test('Script tag with HTML comment containing nested script tags', () => {
     const dom = new DOM(`<script> console.log("<!--"); </script>`);
     assert.equal(dom.at('script').text(), ` console.log("<!--"); `);
@@ -2808,6 +2822,15 @@ test('DOM', async t => {
     const dom = new DOM(`<div>${html}</div>`);
     dom.at('p').strip();
     assert.equal(dom.toString(), '<div>a<b>b</b>c<i>d</i></div>');
+
+    const dom4 = new DOM('<i>1</i><i>2</i><i>3</i>');
+    dom4.find('i')[1].prepend('<b>4</b>5').append('6<b>7</b>');
+    assert.equal(dom4.toString(), '<i>1</i><b>4</b>5<i>2</i>6<b>7</b><i>3</i>');
+    assert.equal(dom4.find('b')[1].parent().toString(), dom4.toString());
+    const el = dom4.at('i');
+    el.strip();
+    assert.deepEqual(el.parent(), null);
+    assert.equal(el.toString(), '<i></i>');
 
     const dom2 = new DOM(html);
     dom2.at('p').replaceContent('<u>e</u>f');

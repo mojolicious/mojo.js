@@ -4,7 +4,7 @@
  * MIT Licensed
  */
 import type {Child, DOMParser, Parent} from './types.ts';
-import {RAW} from './constants.ts';
+import {CODE} from './constants.ts';
 import {Selector} from './css.ts';
 import {CDATANode} from './nodes/cdata.ts';
 import {CommentNode} from './nodes/comment.ts';
@@ -284,10 +284,9 @@ export default class DOM {
     const parent = current.parentNode;
     if (parent === null) return;
 
-    for (const child of [...current.childNodes]) {
-      child.detach();
-      parent.insertBefore(unraw(child, parent), current as Child);
-    }
+    const nodes = current.childNodes.map(node => unraw(node, parent));
+    current.childNodes = [];
+    parent._insertNodes(nodes, current as Child, 0);
     current.detach();
   }
 
@@ -331,7 +330,7 @@ export default class DOM {
 
       // Element
       else if (recursive === true && type === '#element') {
-        if (this._xml === false && RAW.has(node.tagName) === true) continue;
+        if (this._xml === false && CODE.has(node.tagName) === true) continue;
         const children = node.childNodes;
         for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
       }
@@ -410,12 +409,7 @@ export default class DOM {
 
     const nodes: Child[] = this._extractNodes(contentNode);
 
-    if (before === true) {
-      nodes.forEach(node => parent.insertBefore(node, current as Child));
-    } else {
-      nodes.reverse().forEach(node => parent.insertAfter(node, current as Child));
-    }
-
+    parent._insertNodes(nodes, current as Child, before === true ? 0 : 1);
     return this;
   }
 
@@ -483,7 +477,7 @@ export default class DOM {
 // Raw text is only allowed in "script" and "style" elements
 function unraw(node: Child, parent: Parent): Child {
   if (node.nodeType !== '#text' || node.value instanceof SafeString === false) return node;
-  if (parent.nodeType === '#element' && RAW.has(parent.tagName) === true) return node;
+  if (parent.nodeType === '#element' && CODE.has(parent.tagName) === true) return node;
   node.value = node.value.toString();
   return node;
 }

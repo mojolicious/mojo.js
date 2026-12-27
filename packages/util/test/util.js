@@ -238,6 +238,13 @@ test('Util', async t => {
       query: '',
       scheme: 'http'
     });
+    assert.deepEqual(urlSplit('http://example.com\\@mojolicious.org/foo'), {
+      authority: 'example.com',
+      fragment: '',
+      path: '\\@mojolicious.org/foo',
+      query: '',
+      scheme: 'http'
+    });
     assert.deepEqual(urlSplit('data:image/png;base64,helloworld123'), {
       authority: '',
       fragment: '',

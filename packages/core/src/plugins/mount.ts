@@ -1,6 +1,6 @@
 import type {MojoApp, MojoContext, MojoMiddleware, MojoRoute, ConfigOptions} from '../types.ts';
 import {runMiddleware} from '../middleware.ts';
-import {decodeURIComponentSafe} from '@mojojs/util';
+import {decodeURIComponentSafe, escapePath} from '../util.ts';
 
 interface MountOptions extends ConfigOptions {
   app: MojoApp | MojoMiddleware;
@@ -28,18 +28,20 @@ function mountMiddleware(fn: MojoMiddleware) {
   return async (ctx: MojoContext) => {
     if (ctx.isWebSocket === true) return;
 
-    // The raw URL is still encoded, so the prefix can only be found by counting path segments
+    // The raw URL is still encoded, so the prefix can only be found by counting slashes (the router decodes "%2F" too)
     const {req} = ctx.backend;
     const originalURL = ctx.req.url ?? '';
-    const [rawPath] = originalURL.split('?', 1);
-    const segments = rawPath.split('/');
-    const prefix = removeMountPath(decodeURIComponentSafe(rawPath) ?? '', ctx.stash.mountPath);
-    const depth = prefix.split('/').length;
+    const [rawPath] = originalURL.split(/[?#]/, 1);
+    const prefix = removeMountPath(decodeURIComponentSafe(rawPath) ?? rawPath, ctx.stash.mountPath);
+    const slashes = [...rawPath.matchAll(/\/|%2F/gi)];
+    const slash = slashes[prefix.split('/').length - 1];
+    const end = slash?.index ?? rawPath.length;
+    const start = end + (slash?.[0].length ?? 0);
 
     // Same properties as in Express
     req.originalUrl = originalURL;
-    req.baseUrl = segments.slice(0, depth).join('/');
-    req.url = `/${segments.slice(depth).join('/')}${originalURL.slice(rawPath.length)}`;
+    req.baseUrl = rawPath.slice(0, end);
+    req.url = `/${originalURL.slice(start)}`;
 
     if ((await runMiddleware(ctx, fn)) === false) await ctx.notFound();
   };
@@ -63,7 +65,7 @@ function mountMojo(app: MojoApp, mountApp: MojoApp) {
     const originalBasePath = req.basePath;
     const originalPath = req.path;
     req.path = '/' + stash.mountPath;
-    req.basePath = originalBasePath + removeMountPath(originalPath, stash.mountPath);
+    req.basePath = originalBasePath + escapePath(removeMountPath(originalPath, stash.mountPath), {slash: true});
 
     const mountContext = mountApp.newContext(req, res, backend);
     mountContext.exceptionFormat = ctx.exceptionFormat;

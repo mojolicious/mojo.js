@@ -1,5 +1,5 @@
 import type {PlaceholderType} from '../types.ts';
-import {escapeRegExp} from '@mojojs/util';
+import {escapePath, escapeRegExp} from '../util.ts';
 
 interface MatchOptions {
   isEndpoint: boolean;
@@ -16,8 +16,8 @@ const OP = {
   wildcard: Symbol('wildcard')
 };
 
-// Two or more successive placeholders in the same path segment
-const SUCCESSIVE_RE = /((?:\(\[\^\/\.\]\+\)\??(?:[^\\/()[?]|\\[^.])*){2,})(?=\/|\\\.|\)|$)/g;
+// Two or more successive standard placeholders in the same path segment
+const SUCCESSIVE_RE = /(?:\(\[\^\/\.\]\+\)\??(?:[^\\/()[?]|\\[^.])*){2,}/;
 
 /**
  * Route pattern class.
@@ -118,12 +118,12 @@ export class Pattern {
         const part = values[token[1]] !== undefined ? values[token[1]] : value;
 
         if (hasDefault === false || value !== part) optional = false;
-        if (optional === false) parts.unshift(part);
+        if (optional === false && part != null) parts.unshift(escapePath(part, {slash: token[0] === OP.wildcard}));
       }
     }
 
     const path = parts.join('');
-    return options.isEndpoint && values.ext != null ? `${path}.${values.ext}` : path;
+    return options.isEndpoint && values.ext != null ? `${path}.${escapePath(values.ext)}` : path;
   }
 
   _compile(withExtension: boolean): RegExp {
@@ -160,7 +160,17 @@ export class Pattern {
       block = part + block;
     }
 
-    const regex = parts.join('').replace(SUCCESSIVE_RE, match => this._compileSuccessive(match));
+    // Successive placeholders can also be followed by one of another kind
+    const others = [...Object.values(this.types), ...Object.values(this.constraints)]
+      .filter(type => type != null)
+      .map(type => this._compileType(type))
+      .concat('([^/]+)', '(.*)')
+      .map(regex => escapeRegExp(regex));
+    const successive = new RegExp(`(${SUCCESSIVE_RE.source})(?=((?:${others.join('|')})?)(?:(/|\\\\\\.)|\\)|$))`, 'g');
+    const regex = parts.join('').replace(successive, (match, run, other, separator = '', id) => {
+      const next = other === '' ? '(?![^/.])' : `(?=(?:${other.slice(1)}${separator})`;
+      return this._compileSuccessive(run, next, id);
+    });
     const extension = withExtension
       ? this._compileExtension(this.constraints.ext, this.defaults.ext !== undefined)
       : '';
@@ -173,23 +183,26 @@ export class Pattern {
     return withDefault ? `/?(?:${regex})?$` : `/?${regex}$`;
   }
 
-  _compileSuccessive(successive: string): string {
+  _compileSuccessive(successive: string, next: string, id: number): string {
     // Only try to find the end of a placeholder if everything after it can still match, otherwise backtracking could take
     // cubic time (or worse)
     let regex = '';
     let rest = '';
+    let matched = '';
     for (const [i, part] of successive
       .split(/(?=\(\[)/)
       .reverse()
       .entries()) {
-      regex = part + (i > 1 ? `(?=${rest})` : '') + regex;
       const [, optional, text] = part.match(/^\(\[\^\/\.\]\+\)(\??)(.*)$/s) as RegExpMatchArray;
-      const end = i === 0 ? `[^/.]*${text}(?![^/.])` : `(?:(?!${text})[^/.])*${text}`;
+      const name = `_${id}_${i}`;
+      regex = `(?<${name}>[^/.]+)${optional}${text}` + (i > 1 ? `(?=${rest})` : '') + regex;
+      const end = i === 0 ? `[^/.]*${text}${next}` : `(?:(?!${text})[^/.])*${text}`;
       rest = (optional === '?' ? '' : '[^/.]') + end + rest;
+      matched = `\\k<${name}>${text}${matched}`;
     }
 
     // Lookaheads are never tried again once they matched
-    return `(?=${rest})(?=${regex}(?![^/.]))[^/.]*`;
+    return `(?=${rest})(?=${regex}${next})${matched}`;
   }
 
   _compileType(type: PlaceholderType): string {

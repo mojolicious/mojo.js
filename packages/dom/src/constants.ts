@@ -5,7 +5,10 @@ export const NAME_START_CHAR =
 export const NAME_CHAR = NAME_START_CHAR + '\\-0-9\\u00B7\\u0300-\\u036F\\u203F\\u2040';
 
 // HTML elements that only contain raw text
-export const RAW = new Set(['script', 'style']);
+export const RAW = new Set(['iframe', 'noembed', 'noframes', 'script', 'style', 'xmp']);
+
+// HTML elements with raw text that is not human-readable
+export const CODE = new Set(['script', 'style']);
 
 // HTML elements that only contain raw text and entities
 export const RCDATA = new Set(['title', 'textarea']);

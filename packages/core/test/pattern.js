@@ -145,19 +145,28 @@ test('Unusual values', () => {
   const pattern = new Pattern('/:test');
   let value = decodeURIComponent('abc%3Ccba');
   assert.deepEqual(pattern.match(`/${value}`, {isEndpoint: false}), {test: value});
-  assert.equal(pattern.render({test: value}, {isEndpoint: false}), `/${value}`);
+  assert.equal(pattern.render({test: value}, {isEndpoint: false}), '/abc%3Ccba');
   value = decodeURIComponent('abc%3Ecba');
   assert.deepEqual(pattern.match(`/${value}`, {isEndpoint: false}), {test: value});
-  assert.equal(pattern.render({test: value}, {isEndpoint: false}), `/${value}`);
+  assert.equal(pattern.render({test: value}, {isEndpoint: false}), '/abc%3Ecba');
   value = decodeURIComponent('abc%25cba');
   assert.deepEqual(pattern.match(`/${value}`, {isEndpoint: false}), {test: value});
-  assert.equal(pattern.render({test: value}, {isEndpoint: false}), `/${value}`);
+  assert.equal(pattern.render({test: value}, {isEndpoint: false}), '/abc%25cba');
   value = decodeURIComponent('abc%20cba');
   assert.deepEqual(pattern.match(`/${value}`, {isEndpoint: false}), {test: value});
-  assert.equal(pattern.render({test: value}, {isEndpoint: false}), `/${value}`);
+  assert.equal(pattern.render({test: value}, {isEndpoint: false}), '/abc%20cba');
   value = 'abc%20cba';
   assert.deepEqual(pattern.match(`/${value}`, {isEndpoint: false}), {test: value});
-  assert.equal(pattern.render({test: value}, {isEndpoint: false}), `/${value}`);
+  assert.equal(pattern.render({test: value}, {isEndpoint: false}), '/abc%2520cba');
+});
+
+test('Escaped characters', () => {
+  const pattern = new Pattern('/:foo/#bar/*baz');
+  assert.equal(
+    pattern.render({foo: '../a', bar: 'b/%2F', baz: 'c/d%2Fe?f#g'}, {isEndpoint: false}),
+    '/..%2Fa/b%2F%252F/c/d%252Fe%3Ff%23g'
+  );
+  assert.equal(pattern.render({foo: 'a', bar: 'b', baz: 'c', ext: 'd/e'}, {isEndpoint: true}), '/a/b/c.d%2Fe');
 });
 
 test('Extension detection', () => {
@@ -344,6 +353,23 @@ test('Successive placeholders', async t => {
   await t.test('Other placeholder types', () => {
     assert.deepEqual(match(['/<a>-<b><#c>'], '/1-2-34'), {a: '1-2', b: '3', c: '4'});
     assert.deepEqual(match(['/<a>-<b><c>', {constraints: {c: /\d+/}}], '/1-2-34'), {a: '1-2', b: '3', c: '4'});
+
+    const pattern = ['/<a>-<b>-<c>-<d:num>', {types: {num: /[0-9]+/}}];
+    assert.deepEqual(match(pattern, '/1-2-3-4-5'), {a: '1-2', b: '3', c: '4', d: '5'});
+    assert.deepEqual(match(pattern, '/1-2-3--5'), {a: '1', b: '2', c: '3-', d: '5'});
+    assert.deepEqual(match(pattern, '/1-2-3-4-x'), null);
+    assert.deepEqual(match(pattern, '/' + '-'.repeat(2000)), null);
+    const pattern2 = ['/<a>-<b>-<c>-<d>/<e>', {constraints: {d: ['foo', 'bar']}}];
+    assert.deepEqual(match(pattern2, '/1-2-3-4-bar/5'), {a: '1-2', b: '3', c: '4', d: 'bar', e: '5'});
+    assert.deepEqual(match(pattern2, '/' + '-bar'.repeat(500) + '/'), null);
+    for (const d of ['<#d>', '<*d>']) {
+      const pattern3 = [`/<a>-<b>-<c>-${d}/x`];
+      assert.deepEqual(match(pattern3, '/1-2-3-4-5.6/x'), {a: '1-2', b: '3', c: '4', d: '5.6'});
+      assert.deepEqual(match(pattern3, '/' + '-'.repeat(2000)), null);
+      const pattern4 = [`/<a>-<b>-<c>-${d}`, {constraints: {ext: ['html']}}];
+      assert.deepEqual(match(pattern4, '/1-2-3-4-5.6.html', true), {a: '1-2', b: '3', c: '4', d: '5.6', ext: 'html'});
+      assert.deepEqual(match(pattern4, '/' + '-'.repeat(2000), true), null);
+    }
   });
 
   await t.test('Optional placeholder', () => {

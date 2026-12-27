@@ -3,6 +3,7 @@ import http from 'node:http';
 import {Writable} from 'node:stream';
 import test from 'node:test';
 import mojo, {Server, UserAgent} from '../src/core.ts';
+import {CookieJar as UserAgentCookieJar} from '../src/user-agent/cookie-jar.ts';
 import {sleep} from '../src/util.ts';
 import Path from '@mojojs/path';
 import {captureOutput} from '@mojojs/util';
@@ -95,6 +96,11 @@ test('UserAgent', async t => {
   app.any('/redirect/introspect/:code', ctx => ctx.redirectTo('introspect', {status: ctx.stash.code}));
 
   app.get('/gzip', ctx => ctx.render({text: 'a'.repeat(2048)}));
+
+  app.get('/cookie/invalid', ctx => {
+    ctx.res.append('Set-Cookie', 'foo=invalid; Domain=com').append('Set-Cookie', 'bar=valid; Path=/');
+    return ctx.render({text: 'Invalid cookie'});
+  });
 
   app.get('/cookie', ctx => {
     const foo = ctx.req.getCookie('foo') ?? 'not present';
@@ -592,6 +598,37 @@ test('UserAgent', async t => {
     await cookieJar.setCookie('foo=custom', baseURL.toString());
     const ua4 = new UserAgent({baseURL, cookieJar});
     assert.equal(await (await ua4.get('/cookie')).text(), 'Cookie: custom');
+
+    const cookieJar2 = new CookieJar();
+    const ua5 = new UserAgent({baseURL, cookieJar: cookieJar2});
+    assert.equal(await (await ua5.get('/cookie/invalid')).text(), 'Invalid cookie');
+    assert.equal(await cookieJar2.getCookieString(baseURL.toString()), 'bar=valid');
+
+    // Secure cookies can only be replaced with HTTPS
+    const secureURL = baseURL.toString().replace('http:', 'https:');
+    const cookieJar3 = new CookieJar();
+    await cookieJar3.setCookie('foo=secure; Path=/; Secure', secureURL);
+    const ua6 = new UserAgent({baseURL, cookieJar: cookieJar3});
+    await (await ua6.get('/cookie')).text();
+    assert.equal(await cookieJar3.getCookieString(secureURL), 'foo=secure');
+
+    const url = new URL('http://example.com/login/form');
+    const wwwURL = new URL('https://www.example.com/login/form');
+    for (const [secure, cookie, result] of [
+      ['a=1; Path=/login', 'a=2; Path=/login', 'a=1'],
+      ['a=1; Path=/login', 'a=2; Path=/login/form', 'a=1'],
+      ['a=1; Path=/login', 'a=2; Domain=example.com', 'a=1'],
+      ['a=1; Path=/login; Domain=example.com', 'a=2; Path=/login; Domain=example.com', 'a=1'],
+      ['a=1; Path=/login', 'a=2; Path=/; Domain=example.com', 'a=1; a=2'],
+      ['a=1; Path=/login', 'b=2; Path=/login; Domain=example.com', 'a=1; b=2'],
+      ['a=1; Path=/login; Max-Age=0', 'a=2; Path=/login; Domain=example.com', 'a=2']
+    ]) {
+      const secureURL = cookie.includes('Domain') ? wwwURL : new URL('https://example.com/login/form');
+      const jar = new UserAgentCookieJar();
+      await jar.storeCookies(secureURL, [`${secure}; Secure`]);
+      await jar.storeCookies(url, [cookie]);
+      assert.equal(await jar.loadCookies(secureURL), result);
+    }
   });
 
   await t.test('HTML/XML', async () => {

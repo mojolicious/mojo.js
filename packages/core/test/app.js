@@ -1080,6 +1080,7 @@ test('App', async t => {
       ctx.urlFor('exception', {query: {_method: 'QUERY'}, values: {msg: 'test'}}),
       '/exception/test?_method=QUERY'
     );
+    assert.equal(ctx.urlFor('exception', {values: {msg: '../a?b#c%2F'}}), '/exception/..%2Fa%3Fb%23c%252F');
 
     assert.equal(ctx.urlWith('/what/ever', {query: {baz: 'works'}}), '/what/ever?foo=bar&baz=works');
     assert.equal(ctx.urlWith('/what/ever', {query: {foo: 'works', baz: 'too'}}), '/what/ever?foo=works&baz=too');

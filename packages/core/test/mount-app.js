@@ -163,6 +163,13 @@ test('Mount app', async t => {
     (await ua.getOk('/mount/inner/')).statusIs(200).bodyIs('/mount/inner/foo');
     (await ua.getOk('/middle/inner')).statusIs(200).bodyIs('/middle/inner/foo');
     (await ua.getOk('/mount/inner?proxy=1')).statusIs(200).bodyIs('/proxy/mount/inner/foo');
+
+    const outer2 = mojo();
+    outer2.plugin(mountPlugin, {app: inner, path: '/:name'});
+    outer2.log.level = 'fatal';
+    const ua2 = await outer2.newTestUserAgent();
+    t.after(() => ua2.stop());
+    (await ua2.getOk('/a%3Fb%2523/')).statusIs(200).bodyIs('/a%3Fb%2523/foo');
   });
 
   await t.test('Middleware', async t => {
@@ -193,6 +200,8 @@ test('Mount app', async t => {
     (await ua.getOk('/two/levels/a%2Fb/%E2%99%A5/?c=/d'))
       .statusIs(200)
       .jsonIs(['/two/levels', '/a%2Fb/%E2%99%A5/?c=/d', '/two/levels/a%2Fb/%E2%99%A5/?c=/d']);
+    (await ua.getOk('/two%2Flevels%2Fa/b')).statusIs(200).jsonIs(['/two%2Flevels', '/a/b', '/two%2Flevels%2Fa/b']);
+    (await ua.getOk('/two/levels/a%ff')).statusIs(200).jsonIs(['/two/levels', '/a%ff', '/two/levels/a%ff']);
     (await ua.getOk('/two/levels/next')).statusIs(404);
     (await ua.getOk('/two/other')).statusIs(404);
     (await ua.getOk('/inner/deep/foo')).statusIs(200).jsonIs(['/inner/deep', '/foo', '/inner/deep/foo']);

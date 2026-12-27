@@ -149,6 +149,14 @@ test('Util', async t => {
     assert.equal((await exceptionContext(stack(large.toFileURL()))).line, 1);
   });
 
+  await t.test('escapePath', () => {
+    assert.equal(util.escapePath('../a b/♥%2F?#[]\\'), '..%2Fa%20b%2F%E2%99%A5%252F%3F%23%5B%5D%5C');
+    assert.equal(util.escapePath('../a/%2F', {slash: true}), '../a/%252F');
+    assert.equal(util.escapePath('\ud800'), '%EF%BF%BD');
+    assert.equal(util.escapePath(23), '23');
+    assert.equal(util.escapePath("-._~!$&'()*+,;=:@"), "-._~!$&'()*+,;=:@");
+  });
+
   await t.test('httpStatusMessages', () => {
     const messages = util.httpStatusMessages;
     assert.deepEqual(messages[200], 'OK');

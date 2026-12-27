@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import {PassThrough, Readable} from 'node:stream';
 import test from 'node:test';
 import mojo, {Logger, Server} from '../src/core.ts';
@@ -180,10 +181,71 @@ test('Server', async t => {
     assert.equal(await get('/%2Fexample.com/foo'), '//example.com/foo /.//example.com/foo');
 
     // Browsers treat backslashes like slashes, and ignore tabs
-    assert.equal(await get('/%5Cexample.com/foo'), '/\\example.com/foo /./\\example.com/foo');
-    assert.equal(await get('/%09/example.com/foo'), '/\t/example.com/foo /./\t/example.com/foo');
+    assert.equal(await get('/%5Cexample.com/foo'), '/\\example.com/foo /%5Cexample.com/foo');
+    assert.equal(await get('/%09/example.com/foo'), '/\t/example.com/foo /%09/example.com/foo');
     assert.equal(await get('http://example.com/foo?bar'), '/foo /foo');
     await server.stop();
+  });
+
+  await t.test('Unusual paths', async t => {
+    const app = mojo({mode: 'production'});
+    app.log.level = 'fatal';
+    let hooks = 0;
+    app.addContextHook('dispatch:before', async () => {
+      hooks++;
+    });
+    app.get('/', ctx => ctx.render({text: 'index'}));
+    app.get('/*path', ctx => ctx.render({text: ctx.req.path}));
+    const server = new Server(app, {listen: ['http://127.0.0.1'], quiet: true});
+    await server.start();
+    t.after(() => server.stop());
+    const {port} = server.urls[0];
+    const get = async path => {
+      const res = await new Promise((resolve, reject) => {
+        http.get({agent: false, host: '127.0.0.1', path, port}, resolve).on('error', reject);
+      });
+      return [res.statusCode, Buffer.concat(await res.toArray()).toString()];
+    };
+
+    for (const path of [
+      '/foo/../bar',
+      '/foo/.',
+      '/foo%2F..%2Fbar',
+      '/foo/%2e%2E/bar',
+      'http://example.com/foo/../bar'
+    ]) {
+      assert.equal((await get(path))[0], 400);
+    }
+    assert.equal(hooks, 0);
+    assert.deepEqual(await get('/.../..foo?a=/../'), [200, '/.../..foo']);
+
+    // Invalid encoding
+    assert.deepEqual(await get('/foo%ff'), [200, '/foo%ff']);
+  });
+
+  await t.test('WebSocket handshake with closed connection', async t => {
+    const app = mojo({mode: 'production'});
+    const started = Promise.withResolvers();
+    const closed = Promise.withResolvers();
+    app.get('/', ctx => ctx.render({text: 'works'}));
+    app.websocket('/ws', async ctx => {
+      started.resolve();
+      await closed.promise;
+      ctx.plain(() => {});
+    });
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
+
+    const socket = net.connect(ua.server.urls[0].port, '127.0.0.1');
+    socket.write(
+      'GET /ws HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n' +
+        'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n'
+    );
+    await started.promise;
+    socket.resetAndDestroy();
+    (await ua.getOk('/')).statusIs(200).bodyIs('works');
+    closed.resolve();
+    (await ua.getOk('/')).statusIs(200).bodyIs('works');
   });
 
   await t.test('Insecure default secret', async t => {

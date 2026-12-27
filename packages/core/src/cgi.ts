@@ -2,8 +2,7 @@ import type {MojoApp, ServerResponseBody} from './types.ts';
 import {Stream, type Readable} from 'node:stream';
 import {ServerRequest} from './server/request.ts';
 import {ServerResponse} from './server/response.ts';
-import {httpStatusMessages} from './util.ts';
-import {decodeURIComponentSafe} from '@mojojs/util';
+import {decodeURIComponentSafe, escapePath, httpStatusMessages} from './util.ts';
 
 /**
  * CGI class. Is this a joke? Yes. Could you use it in production anyway? Probably.
@@ -23,15 +22,18 @@ export class CGI {
     const method = env.REQUEST_METHOD ?? 'GET';
 
     // URL
-    let url = env.PATH_INFO ?? '/';
+    let path = env.PATH_INFO ?? '/';
     const name = (env.SCRIPT_NAME ?? '').replace(/^\/|\/$/g, '');
 
-    // Remove SCRIPT_NAME prefix if necessary (unless the server already did it)
-    const uri = decodeURIComponentSafe((env.REQUEST_URI ?? '').replace(/\?.*$/, '')) ?? '';
-    if (name !== '' && uri.startsWith(`/${name}${url}`) === false) {
-      if (url === `/${name}`) url = '/';
-      else if (url.startsWith(`/${name}/`) === true) url = url.slice(name.length + 1);
+    // Remove SCRIPT_NAME prefix if necessary (only if the whole request path is in PATH_INFO)
+    const uri = env.REQUEST_URI?.replace(/\?.*$/, '');
+    if (name !== '' && (uri === undefined || decodeURIComponentSafe(uri) === path)) {
+      if (path === `/${name}`) path = '/';
+      else if (path.startsWith(`/${name}/`) === true) path = path.slice(name.length + 1);
     }
+
+    // The path has already been decoded by the server
+    let url = escapePath(path, {slash: true});
     const query = env.QUERY_STRING;
     if (query !== undefined && query !== '') url += `?${query}`;
 
@@ -94,6 +96,8 @@ export class CGI {
       stdout.write(res.headers.toString());
       // Not pipeline, because stdout must stay open, and the response is just cut short on errors
       body.on('error', () => {}).pipe(stdout);
+    } else {
+      stdout.write(res.headers.toString());
     }
   }
 }
