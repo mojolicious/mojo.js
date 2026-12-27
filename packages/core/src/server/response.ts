@@ -7,23 +7,34 @@ import {stringifyCookie} from './cookie.ts';
 type SendResponse = (res: ServerResponse, body?: string | Buffer | Stream) => void;
 
 /**
- * Server response class.
+ * Server response class, available as `ctx.res`.
  */
 export class ServerResponse {
   /**
    * Response headers.
+   * @example
+   * // Remove a header
+   * ctx.res.headers.remove('X-Test');
    */
   headers = new Headers();
   /**
-   * Response has already been sent.
+   * Check if response has already been sent.
+   * @example
+   * // Make sure there is a response
+   * if (ctx.res.isSent === false) await ctx.render({text: 'Hello Mojo!'});
    */
   isSent = false;
   /**
-   * Response status code.
+   * Response status code, defaults to `200`.
+   * @example
+   * // Log failed requests
+   * app.addContextHook('send:before', async ctx => {
+   *   if (ctx.res.statusCode >= 500) ctx.log.error(`Request failed: ${ctx.req.url}`);
+   * });
    */
   statusCode = 200;
   /**
-   * Response status message.
+   * Response status message, defaults to the standard message for the status code.
    */
   statusMessage: string | null = null;
 
@@ -36,6 +47,8 @@ export class ServerResponse {
 
   /**
    * Append header value.
+   * @example
+   * ctx.res.append('Vary', 'Accept-Encoding');
    */
   append(name: string, value: string) {
     this.headers.append(name, value);
@@ -43,21 +56,32 @@ export class ServerResponse {
   }
 
   /**
-   * Bind context to response.
+   * Bind context to response, used by servers.
    */
   bindContext(ctx: Context): void {
     this._ctx = new WeakRef(ctx);
   }
 
   /**
-   * Set response content length.
+   * Set `Content-Length` header, not required for responses with a string or `Buffer` object as body.
+   * @example
+   * ctx.res.length(12);
    */
   length(len: number): this {
     return this.set('Content-Length', len.toString());
   }
 
   /**
-   * Send response.
+   * Send response, with a string, `Buffer` object, stream or nothing at all as body.
+   * @example
+   * // Send response with a string as body
+   * await ctx.res.status(200).type('text/plain').send('Hello World!');
+   *
+   * // Send response with a stream as body
+   * await ctx.res.type('text/csv').send(ctx.home.child('data.csv').createReadStream());
+   *
+   * // Send response without a body
+   * await ctx.res.status(204).send();
    */
   async send(body?: string | Buffer | Stream): Promise<void> {
     this.isSent = true;
@@ -78,6 +102,8 @@ export class ServerResponse {
 
   /**
    * Set HTTP header for response.
+   * @example
+   * ctx.res.set('Cache-Control', 'public, max-age=300');
    */
   set(name: string, value: string): this {
     this.headers.set(name, value);
@@ -86,13 +112,23 @@ export class ServerResponse {
 
   /**
    * Set cookie value.
+   * @example
+   * ctx.res.setCookie('theme', 'dark', {path: '/'});
+   *
+   * // Remove cookie by setting an expiration date in the past
+   * ctx.res.setCookie('theme', '', {path: '/', expires: new Date(1)});
    */
   setCookie(name: string, value: string, options: CookieOptions): this {
     return this.append('Set-Cookie', stringifyCookie(name, value, options));
   }
 
   /**
-   * Set response status.
+   * Set response status code, and optionally a custom status message.
+   * @example
+   * ctx.res.status(404);
+   *
+   * // Custom status message
+   * ctx.res.status(289, 'Custom Status');
    */
   status(code: number, message?: string): this {
     this.statusCode = code;
@@ -101,7 +137,9 @@ export class ServerResponse {
   }
 
   /**
-   * Set response content type.
+   * Set `Content-Type` header.
+   * @example
+   * ctx.res.type('application/pdf');
    */
   type(type: string): this {
     return this.set('Content-Type', type);

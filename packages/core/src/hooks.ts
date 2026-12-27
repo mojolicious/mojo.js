@@ -2,7 +2,7 @@ import type {MojoApp} from './types.ts';
 import {AsyncHooks} from '@mojojs/util';
 
 /**
- * Hook class.
+ * Application hook class.
  */
 export class Hooks extends AsyncHooks {
   _lifecycleHookScore = 0;

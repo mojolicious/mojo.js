@@ -44,7 +44,7 @@ type Decoration = ((...args: any[]) => any) | {get?: () => any; set?: (value: an
 const ContextWrapper = class extends Context {};
 
 /**
- * Application class.
+ * Application class, usually created with the default export of `@mojojs/core`.
  */
 export class App {
   /**
@@ -75,7 +75,10 @@ export class App {
    */
   defaults: Record<string, any> = {};
   /**
-   * Detect if the application has been imported and disable the command line interface if it has.
+   * Detect if the application has been imported and disable the command line interface if it has, defaults to `true`.
+   * @example
+   * // Allow the command line interface to be started from another module
+   * app.detectImport = false;
    */
   detectImport: boolean;
   /**
@@ -123,6 +126,9 @@ export class App {
   mime: Mime = new Mime();
   /**
    * Operating mode for application. Defaults to the value of the `NODE_ENV` environment variable or `development`.
+   * @example
+   * // Use a different database for development
+   * const db = app.mode === 'development' ? 'myapp_dev' : 'myapp';
    */
   mode: string;
   // Apps augment MojoModels with required keys they fill in later
@@ -156,7 +162,8 @@ export class App {
    */
   router: Router = new Router();
   /**
-   * Rotating secret passphrases used for signed cookies and the like.
+   * Rotating secret passphrases used for encrypted cookies and the like. The first one is used to encrypt new values,
+   * and all of them to decrypt existing ones. Should always be changed from the insecure default value.
    * @example
    * // Rotate passphrases
    * app.secrets = ['new_passw0rd', 'old_passw0rd', 'very_old_passw0rd'];
@@ -166,10 +173,10 @@ export class App {
    * Encrypted cookie based session manager.
    * @example
    * // Change name of cookie used for all sessions
-   * app.sessions.cookieName = 'mysession';
+   * app.session.cookieName = 'mysession';
    *
    * // Disable SameSite feature
-   * app.sessions.sameSite = 'none';
+   * app.session.sameSite = 'none';
    */
   session: Session = new Session(this);
   /**
@@ -185,7 +192,7 @@ export class App {
   /**
    * HTTP/WebSocket user-agent.
    * @example
-   * # Perform HTTP request
+   * // Perform HTTP request
    * const res = await app.ua.get('http://example.com');
    */
   ua: UserAgent = new UserAgent();
@@ -305,7 +312,7 @@ export class App {
    * app.any('/:foo').name('foo_route').to('Foo#bar');
    *
    * // Route with pattern, condition and destination
-   * app.any('/').requires({agent: /Firefox/}).to('Foo#bar');
+   * app.any('/').requires('headers', {'User-Agent': /Firefox/}).to('Foo#bar');
    *
    * // Route with pattern and a closure as destination
    * app.any('/:foo', async ctx => ctx.render({text: 'Hello World!'}));
@@ -392,7 +399,7 @@ export class App {
   }
 
   /**
-   * Create a context for application.
+   * Create a context for application, used by servers.
    */
   newContext(req: ServerRequest, res: ServerResponse, backend: BackendInfo): MojoContext {
     const ctx = new this._contextClass(this, req, res, backend);
@@ -401,7 +408,7 @@ export class App {
   }
 
   /**
-   * Create a mock context for application. Very useful for testing helpers.
+   * Create a mock context for application, without an actual request. Very useful for testing helpers.
    * @example
    * // Use a mock context to call a helper
    * const ctx = app.newMockContext();
@@ -428,14 +435,22 @@ export class App {
   }
 
   /**
-   * Create a new mock user-agent for application.
+   * Create a new mock user-agent for application, it starts a web server listening on a random port and resolves all
+   * relative URLs with it.
+   * @example
+   * // Perform request
+   * const ua = await app.newMockUserAgent();
+   * const res = await ua.get('/');
+   * const text = await res.text();
+   * await ua.stop();
    */
   async newMockUserAgent(options?: UserAgentOptions, serverOptions?: ServerOptions): Promise<MockUserAgent> {
     return await MockUserAgent.newMockUserAgent(this, options, serverOptions);
   }
 
   /**
-   * Create a new test user-agent for application.
+   * Create a new test user-agent for application, it starts a web server listening on a random port and resolves all
+   * relative URLs with it.
    * @example
    * // Test plain text endpoint
    * const ua = await app.newTestUserAgent();
@@ -564,7 +579,7 @@ export class App {
   }
 
   /**
-   * Warmup the cache, usually called automatically.
+   * Prepare controllers, views and static assets for faster access, usually called automatically by servers.
    */
   async warmup(): Promise<void> {
     await Promise.all([this.static, this.renderer, this.router].map(component => component.warmup()));

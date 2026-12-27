@@ -31,6 +31,15 @@ interface ReadStreamOptions extends StreamOptions {
 
 type NodeError = Error & {code: string};
 
+/**
+ * Container class for file system paths, with shortcuts for most `node:fs` and `node:path` functions.
+ * @example
+ * // Portably deal with file system paths
+ * const path = new Path('/home/kraih/.vimrc');
+ * console.log(path.basename());
+ * console.log(path.dirname().toString());
+ * console.log((await path.readFile('utf8')).toString());
+ */
 export default class Path {
   _path: string;
 
@@ -48,8 +57,10 @@ export default class Path {
   }
 
   /**
-   * Asynchronously tests a user's permissions for the file or directory.
+   * Asynchronously check a user's permissions for the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_access_path_mode
+   * @example
+   * const isExecutable = await file.access(Path.constants.X_OK);
    */
   async access(mode: number): Promise<boolean> {
     return await fsPromises.access(this._path, mode).then(
@@ -59,8 +70,10 @@ export default class Path {
   }
 
   /**
-   * Synchronously tests a user's permissions for the file or directory.
+   * Synchronously check a user's permissions for the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fs_accesssync_path_mode
+   * @example
+   * const isExecutable = file.accessSync(Path.constants.X_OK);
    */
   accessSync(mode: number): boolean {
     try {
@@ -74,6 +87,8 @@ export default class Path {
   /**
    * Asynchronously append data to a file, creating the file if it does not yet exist.
    * @see https://nodejs.org/api/fs.html#filehandleappendfiledata-options
+   * @example
+   * await file.appendFile('Hello World!\n');
    */
   async appendFile(
     data: string | Uint8Array,
@@ -86,6 +101,8 @@ export default class Path {
   /**
    * Synchronously append data to a file, creating the file if it does not yet exist.
    * @see https://nodejs.org/api/fs.html#fsappendfilesyncpath-data-options
+   * @example
+   * file.appendFileSync('Hello World!\n');
    */
   appendFileSync(data: string | Uint8Array, options?: fs.WriteFileOptions): this {
     fs.appendFileSync(this._path, data, options);
@@ -95,13 +112,24 @@ export default class Path {
   /**
    * Returns the last portion of a path, similar to the Unix `basename` command.
    * @see https://nodejs.org/api/path.html#path_path_basename_path_ext
+   * @example
+   * // "notes.txt"
+   * new Path('/home/kraih/notes.txt').basename();
+   *
+   * // "notes"
+   * new Path('/home/kraih/notes.txt').basename('.txt');
    */
   basename(ext?: string): string {
     return path.basename(this._path, ext);
   }
 
   /**
-   * Create a new `Path` object for the caller source file.
+   * Create a new `Path` object for the source file that called the current function.
+   * @example
+   * // Show where a function has been called from
+   * function whereAmI() {
+   *   console.log(Path.callerFile().toString());
+   * }
    */
   static callerFile(): Path {
     const fileName = new StackUtils().capture(3)[2].getFileName() ?? '';
@@ -122,6 +150,8 @@ export default class Path {
   /**
    * Asynchronously changes the permissions of a file.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_chmod_path_mode
+   * @example
+   * await file.chmod(0o644);
    */
   async chmod(mode: string | number): Promise<this> {
     await fsPromises.chmod(this._path, mode);
@@ -131,6 +161,8 @@ export default class Path {
   /**
    * Synchronously changes the permissions of a file.
    * @see https://nodejs.org/api/fs.html#fs_fs_chmodsync_path_mode
+   * @example
+   * file.chmodSync(0o644);
    */
   chmodSync(mode: string | number): this {
     fs.chmodSync(this._path, mode);
@@ -140,6 +172,8 @@ export default class Path {
   /**
    * Asynchronously change the ownership of a file.
    * @see https://nodejs.org/api/fs.html#fspromiseschownpath-uid-gid
+   * @example
+   * await file.chown(1000, 1000);
    */
   async chown(uid: number, gid: number): Promise<this> {
     await fsPromises.chown(this._path, uid, gid);
@@ -149,6 +183,8 @@ export default class Path {
   /**
    * Synchronously change the ownership of a file.
    * @see https://nodejs.org/api/fs.html#fschownsyncpath-uid-gid
+   * @example
+   * file.chownSync(1000, 1000);
    */
   chownSync(uid: number, gid: number): this {
     fs.chownSync(this._path, uid, gid);
@@ -158,14 +194,19 @@ export default class Path {
   /**
    * Returns an object containing commonly used constants for file system operations.
    * @see https://nodejs.org/api/fs.html#fs_fs_constants
+   * @example
+   * // Do not overwrite existing files
+   * await file.copyFile('/tmp/backup.txt', Path.constants.COPYFILE_EXCL);
    */
   static get constants(): typeof fs.constants {
     return fs.constants;
   }
 
   /**
-   * Asynchronously copies file to destination.
+   * Asynchronously copy file to destination.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_copyfile_src_dest_mode
+   * @example
+   * await file.copyFile('/tmp/backup.txt');
    */
   async copyFile(destination: Path | string, flags?: number): Promise<this> {
     await fsPromises.copyFile(this._path, destination.toString(), flags);
@@ -173,8 +214,10 @@ export default class Path {
   }
 
   /**
-   * Synchronously copies file to destination.
+   * Synchronously copy file to destination.
    * @see https://nodejs.org/api/fs.html#fs_fs_copyfilesync_src_dest_mode
+   * @example
+   * file.copyFileSync('/tmp/backup.txt');
    */
   copyFileSync(destination: Path | string, flags?: number): this {
     fs.copyFileSync(this._path, destination.toString(), flags);
@@ -184,6 +227,8 @@ export default class Path {
   /**
    * Create a readable stream for file.
    * @see https://nodejs.org/api/fs.html#fs_fs_createreadstream_path_options
+   * @example
+   * file.createReadStream({encoding: 'utf8'}).on('data', chunk => console.log(chunk));
    */
   createReadStream(options?: BufferEncoding | ReadStreamOptions | undefined): fs.ReadStream {
     return fs.createReadStream(this._path, options);
@@ -192,6 +237,9 @@ export default class Path {
   /**
    * Create a writable stream for file.
    * @see https://nodejs.org/api/fs.html#fs_fs_createwritestream_path_options
+   * @example
+   * const stream = file.createWriteStream();
+   * stream.end('Hello World!');
    */
   createWriteStream(options?: BufferEncoding | StreamOptions | undefined): fs.WriteStream {
     return fs.createWriteStream(this._path, options);
@@ -199,6 +247,9 @@ export default class Path {
 
   /**
    * Create a new `Path` object for the current source file.
+   * @example
+   * // Portably generate path relative to the current source file
+   * const templates = Path.currentFile().sibling('templates');
    */
   static currentFile(): Path {
     const fileName = new StackUtils().capture(2)[1].getFileName() ?? '';
@@ -208,6 +259,9 @@ export default class Path {
   /**
    * Returns the directory name of a path, similar to the Unix `dirname` command.
    * @see https://nodejs.org/api/path.html#path_path_dirname_path
+   * @example
+   * // "/home/kraih"
+   * new Path('/home/kraih/notes.txt').dirname().toString();
    */
   dirname(): Path {
     return new Path(path.dirname(this._path));
@@ -215,6 +269,8 @@ export default class Path {
 
   /**
    * Asynchronously check if file or directory exists.
+   * @example
+   * if (await file.exists()) console.log('File exists');
    */
   async exists(): Promise<boolean> {
     return await this.access(fs.constants.F_OK);
@@ -222,6 +278,8 @@ export default class Path {
 
   /**
    * Synchronously check if file or directory exists.
+   * @example
+   * if (file.existsSync()) console.log('File exists');
    */
   existsSync(): boolean {
     return this.accessSync(fs.constants.F_OK);
@@ -231,6 +289,9 @@ export default class Path {
    * Returns the extension of the path, from the last occurrence of the `.` (period) character to end of string in the
    * last portion of the path.
    * @see https://nodejs.org/api/path.html#path_path_extname_path
+   * @example
+   * // ".txt"
+   * new Path('/home/kraih/notes.txt').extname();
    */
   extname(): string {
     return path.extname(this._path);
@@ -238,14 +299,23 @@ export default class Path {
 
   /**
    * Create a new `Path` object from a `file://` URL.
+   * @example
+   * // "/home/kraih/notes.txt"
+   * Path.fromFileURL('file:///home/kraih/notes.txt').toString();
    */
   static fromFileURL(file: string): Path {
     return new Path(url.fileURLToPath(file));
   }
 
   /**
-   * Determine if path is an absolute path.
+   * Check if path is an absolute path.
    * @see https://nodejs.org/api/path.html#path_path_isabsolute_path
+   * @example
+   * // true
+   * new Path('/home/kraih/notes.txt').isAbsolute();
+   *
+   * // false
+   * new Path('notes.txt').isAbsolute();
    */
   isAbsolute(): boolean {
     return path.isAbsolute(this._path);
@@ -253,6 +323,8 @@ export default class Path {
 
   /**
    * Asynchronously check if file is readable.
+   * @example
+   * if (await file.isReadable()) console.log('File is readable');
    */
   async isReadable(): Promise<boolean> {
     return await this.access(fs.constants.R_OK);
@@ -260,6 +332,8 @@ export default class Path {
 
   /**
    * Synchronously check if file is readable.
+   * @example
+   * if (file.isReadableSync()) console.log('File is readable');
    */
   isReadableSync(): boolean {
     return this.accessSync(fs.constants.R_OK);
@@ -267,6 +341,8 @@ export default class Path {
 
   /**
    * Asynchronously check if file is writable.
+   * @example
+   * if (await file.isWritable()) console.log('File is writable');
    */
   async isWritable(): Promise<boolean> {
     return await this.access(fs.constants.W_OK);
@@ -274,13 +350,17 @@ export default class Path {
 
   /**
    * Synchronously check if file is writable.
+   * @example
+   * if (file.isWritableSync()) console.log('File is writable');
    */
   isWritableSync(): boolean {
     return this.accessSync(fs.constants.W_OK);
   }
 
   /**
-   * List files in directory.
+   * List files in directory, hidden files and directories are ignored by default. Available options are `dir` to
+   * include directories, `hidden` to include hidden files and directories, `recursive` to include files from all
+   * subdirectories, and `maxDepth` to limit how deep the search will go.
    * @example
    * // List files recursively
    * const dir = new Path('/tmp');
@@ -326,6 +406,8 @@ export default class Path {
    * Equivalent to `stat` unless path refers to a symbolic link, in which case the link itself is stat-ed, not the file
    * that it refers to.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_lstat_path_options
+   * @example
+   * const isLink = (await file.lstat()).isSymbolicLink();
    */
   async lstat(options?: fs.StatOptions): Promise<fs.Stats | fs.BigIntStats> {
     return await fsPromises.lstat(this._path, options);
@@ -335,14 +417,18 @@ export default class Path {
    * Equivalent to `statSync` unless path refers to a symbolic link, in which case the link itself is stat-ed, not the
    * file that it refers to.
    * @see https://nodejs.org/api/fs.html#fs_fs_lstatsync_path_options
+   * @example
+   * const isLink = file.lstatSync().isSymbolicLink();
    */
   lstatSync(options?: fs.StatOptions): fs.Stats | fs.BigIntStats | undefined {
     return fs.lstatSync(this._path, options);
   }
 
   /**
-   * Asynchronously creates a directory.
+   * Asynchronously create a directory, and all missing parent directories with the `recursive` option.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_mkdir_path_options
+   * @example
+   * await dir.mkdir({recursive: true});
    */
   async mkdir(options?: fs.MakeDirectoryOptions & {recursive: true}): Promise<this> {
     await fsPromises.mkdir(this._path, options);
@@ -350,8 +436,10 @@ export default class Path {
   }
 
   /**
-   * Synchronously creates a directory.
+   * Synchronously create a directory, and all missing parent directories with the `recursive` option.
    * @see https://nodejs.org/api/fs.html#fs_fs_mkdirsync_path_options
+   * @example
+   * dir.mkdirSync({recursive: true});
    */
   mkdirSync(options?: fs.MakeDirectoryOptions & {recursive: true}): this {
     fs.mkdirSync(this._path, options);
@@ -359,8 +447,11 @@ export default class Path {
   }
 
   /**
-   * Normalizes the given path, resolving `..` and `.` segments.
+   * Normalize the path, resolving `..` and `.` segments.
    * @see https://nodejs.org/api/path.html#path_path_normalize_path
+   * @example
+   * // "/home/notes.txt"
+   * new Path('/home/kraih/../notes.txt').normalize().toString();
    */
   normalize(): Path {
     return new Path(path.normalize(this._path));
@@ -369,14 +460,22 @@ export default class Path {
   /**
    * Asynchronously open file.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_open_path_flags_mode
+   * @example
+   * const handle = await file.open('r');
+   * const {buffer} = await handle.read();
+   * await handle.close();
    */
   async open(flags: string | number, mode?: string | number): Promise<fsPromises.FileHandle> {
     return await fsPromises.open(this._path, flags, mode);
   }
 
   /**
-   * Asynchronously reads the entire contents of a file.
+   * Asynchronously read the entire contents of a file, as a string if there is an encoding and otherwise as a `Buffer`
+   * object.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_readfile_path_options
+   * @example
+   * const text = await file.readFile('utf8');
+   * const buffer = await file.readFile();
    */
   async readFile(
     options?: BufferEncoding | (fs.ObjectEncodingOptions & EventEmitter.Abortable & {flag?: fs.OpenMode})
@@ -385,64 +484,89 @@ export default class Path {
   }
 
   /**
-   * Synchronously reads the entire contents of a file.
+   * Synchronously read the entire contents of a file, as a string if there is an encoding and otherwise as a `Buffer`
+   * object.
    * @see https://nodejs.org/api/fs.html#fs_fs_readfilesync_path_options
+   * @example
+   * const text = file.readFileSync('utf8');
+   * const buffer = file.readFileSync();
    */
   readFileSync(options?: BufferEncoding | (fs.ObjectEncodingOptions & {flag?: string})): string | Buffer {
     return fs.readFileSync(this._path, typeof options === 'string' ? {encoding: options} : (options ?? {}));
   }
 
   /**
-   * Returns the relative path from path to `to` based on the current working directory.
+   * Returns the relative path from this path to another one, based on the current working directory.
    * @see https://nodejs.org/api/path.html#path_path_relative_from_to
+   * @example
+   * // "docs/notes.txt"
+   * new Path('/home/kraih').relative('/home/kraih/docs/notes.txt').toString();
    */
   relative(to: Path | string): Path {
     return new Path(path.relative(this._path, to.toString()));
   }
 
   /**
-   * Asynchronously renames path to `newPath`.
+   * Asynchronously rename or move the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_rename_oldpath_newpath
+   * @example
+   * await file.rename('/tmp/notes.txt');
    */
   async rename(newPath: Path | string): Promise<void> {
     return await fsPromises.rename(this._path, newPath.toString());
   }
 
   /**
-   * Synchronously renames path to `newPath`.
+   * Synchronously rename or move the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fs_renamesync_oldpath_newpath
+   * @example
+   * file.renameSync('/tmp/notes.txt');
    */
   renameSync(newPath: Path | string): void {
     fs.renameSync(this._path, newPath.toString());
   }
 
   /**
-   * Asynchronously computes the canonical pathname.
+   * Asynchronously resolve all symbolic links and `..` and `.` segments.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_realpath_path_options
+   * @example
+   * const real = await file.realpath();
    */
   async realpath(options?: fs.ObjectEncodingOptions): Promise<Path> {
     return await fsPromises.realpath(this._path, options).then(path => new Path(path));
   }
 
   /**
-   * Synchronously computes the canonical pathname.
+   * Synchronously resolve all symbolic links and `..` and `.` segments.
    * @see https://nodejs.org/api/fs.html#fs_fs_realpathsync_path_options
+   * @example
+   * const real = file.realpathSync();
    */
   realpathSync(options?: fs.ObjectEncodingOptions): Path {
     return new Path(fs.realpathSync(this._path, options));
   }
 
   /**
-   * Asynchronously removes files and directories (modeled on the standard POSIX `rm` utility).
+   * Asynchronously remove files and directories (modeled on the standard POSIX `rm` utility).
    * @see https://nodejs.org/api/fs.html#fs_fspromises_rm_path_options
+   * @example
+   * await file.rm();
+   *
+   * // Remove directory with all its content
+   * await dir.rm({recursive: true});
    */
   async rm(options?: fs.RmOptions): Promise<void> {
     return await fsPromises.rm(this._path, options);
   }
 
   /**
-   * Synchronously removes files and directories (modeled on the standard POSIX `rm` utility).
+   * Synchronously remove files and directories (modeled on the standard POSIX `rm` utility).
    * @see https://nodejs.org/api/fs.html#fs_fs_rmsync_path_options
+   * @example
+   * file.rmSync();
+   *
+   * // Remove directory with all its content
+   * dir.rmSync({recursive: true});
    */
   rmSync(options?: fs.RmOptions): void {
     fs.rmSync(this._path, options);
@@ -460,8 +584,10 @@ export default class Path {
   }
 
   /**
-   * Asynchronously retrieves stat information for the path.
+   * Asynchronously retrieve information about the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_stat_path_options
+   * @example
+   * const {size, mtime} = await file.stat();
    */
   async stat(options?: fs.StatOptions): Promise<fs.Stats | fs.BigIntStats> {
     // Only undefined with "throwIfNoEntry: false", which has never been supported here
@@ -469,16 +595,21 @@ export default class Path {
   }
 
   /**
-   * Synchronously retrieves stat information for the path.
+   * Synchronously retrieve information about the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fs_statsync_path_options
+   * @example
+   * const {size, mtime} = file.statSync();
    */
   statSync(options?: fs.StatOptions): fs.Stats | fs.BigIntStats | undefined {
     return fs.statSync(this._path, options);
   }
 
   /**
-   * Asynchronously creates a symbolic link.
+   * Asynchronously create a symbolic link that points to this path.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_symlink_target_path_type
+   * @example
+   * // Create "/tmp/link.txt"
+   * await new Path('/home/kraih/notes.txt').symlink('/tmp/link.txt');
    */
   async symlink(link: Path | string, type?: fs.symlink.Type): Promise<this> {
     await fsPromises.symlink(this._path, link.toString(), type);
@@ -486,8 +617,11 @@ export default class Path {
   }
 
   /**
-   * Synchronously creates a symbolic link.
+   * Synchronously create a symbolic link that points to this path.
    * @see https://nodejs.org/api/fs.html#fs_fs_symlinksync_target_path_type
+   * @example
+   * // Create "/tmp/link.txt"
+   * new Path('/home/kraih/notes.txt').symlinkSync('/tmp/link.txt');
    */
   symlinkSync(link: Path | string, type?: fs.symlink.Type): this {
     fs.symlinkSync(this._path, link.toString(), type);
@@ -495,8 +629,10 @@ export default class Path {
   }
 
   /**
-   * Asynchronously truncates (shortens or extends the length) of the file.
+   * Asynchronously shorten or extend the length of the file, defaults to `0` bytes.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_truncate_path_len
+   * @example
+   * await file.truncate(1024);
    */
   async truncate(len?: number): Promise<this> {
     await fsPromises.truncate(this._path, len);
@@ -504,8 +640,10 @@ export default class Path {
   }
 
   /**
-   * Synchronously truncates (shortens or extends the length) of the file.
+   * Synchronously shorten or extend the length of the file, defaults to `0` bytes.
    * @see https://nodejs.org/api/fs.html#fs_fs_truncatesync_path_len
+   * @example
+   * file.truncateSync(1024);
    */
   truncateSync(len?: number): this {
     fs.truncateSync(this._path, len);
@@ -513,7 +651,16 @@ export default class Path {
   }
 
   /**
-   * Create a new `TempDir` object (`Path` subclass with `destroy` and `destroySync` methods) for a temporary directory.
+   * Asynchronously create a temporary directory, and return a `TempDir` object (`Path` subclass with `destroy` and
+   * `destroySync` methods). The directory is removed automatically when the process ends.
+   * @example
+   * // Remove directory once it is not needed anymore
+   * const dir = await Path.tempDir();
+   * await dir.child('test.txt').writeFile('Hello World!');
+   * await dir.destroy();
+   *
+   * // Remove directory automatically at the end of the scope
+   * await using dir = await Path.tempDir();
    */
   static async tempDir(options?: fs.ObjectEncodingOptions & {dir?: Path; name?: string}): Promise<TempDir> {
     return await fsPromises.mkdtemp(tempDirPrefix(options?.dir, options?.name), options).then(path => {
@@ -523,7 +670,12 @@ export default class Path {
   }
 
   /**
-   * Create a new `TempDir` object (`Path` subclass with `destroy` and `destroySync` methods) for a temporary directory.
+   * Synchronously create a temporary directory, and return a `TempDir` object (`Path` subclass with `destroy` and
+   * `destroySync` methods). The directory is removed automatically when the process ends.
+   * @example
+   * const dir = Path.tempDirSync();
+   * dir.child('test.txt').writeFileSync('Hello World!');
+   * dir.destroySync();
    */
   static tempDirSync(options?: fs.ObjectEncodingOptions & {dir?: Path; name?: string}): TempDir {
     const dir = fs.mkdtempSync(tempDirPrefix(options?.dir, options?.name), options);
@@ -532,7 +684,9 @@ export default class Path {
   }
 
   /**
-   * Create file if it does not exist or change the modification and access time to the current time.
+   * Asynchronously create file if it does not exist, or change the modification and access time to the current time.
+   * @example
+   * await file.touch();
    */
   async touch(): Promise<this> {
     const now = new Date();
@@ -546,7 +700,9 @@ export default class Path {
   }
 
   /**
-   * Create file if it does not exist or change the modification and access time to the current time.
+   * Synchronously create file if it does not exist, or change the modification and access time to the current time.
+   * @example
+   * file.touchSync();
    */
   touchSync(): this {
     const now = new Date();
@@ -560,7 +716,10 @@ export default class Path {
   }
 
   /**
-   * Split the path.
+   * Split the path into its segments.
+   * @example
+   * // ["home","kraih","notes.txt"]
+   * new Path('home/kraih/notes.txt').toArray();
    */
   toArray(): string[] {
     return this._path.split(path.sep);
@@ -568,13 +727,19 @@ export default class Path {
 
   /**
    * Convert path into a `file://` `URL` object.
+   * @example
+   * // "file:///home/kraih/notes.txt"
+   * new Path('/home/kraih/notes.txt').toFileURL().toString();
    */
   toFileURL(): URL {
     return url.pathToFileURL(this._path);
   }
 
   /**
-   * Returns an object whose properties represent significant elements of the path.
+   * Returns an object with the `root`, `dir`, `base`, `ext` and `name` of the path.
+   * @example
+   * // "notes"
+   * new Path('/home/kraih/notes.txt').toObject().name;
    */
   toObject(): path.ParsedPath {
     return path.parse(this._path);
@@ -582,14 +747,19 @@ export default class Path {
 
   /**
    * Convert path into a string.
+   * @example
+   * // "/home/kraih/notes.txt"
+   * new Path('/home/kraih', 'notes.txt').toString();
    */
   toString(): string {
     return `${this._path}`;
   }
 
   /**
-   * Change the file system timestamps of the object referenced by path.
+   * Asynchronously change the access and modification time of the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_utimes_path_atime_mtime
+   * @example
+   * await file.utimes(new Date(), new Date('2012-12-21'));
    */
   async utimes(atime: string | number | Date, mtime: string | number | Date): Promise<this> {
     await fsPromises.utimes(this._path, atime, mtime);
@@ -597,8 +767,10 @@ export default class Path {
   }
 
   /**
-   * Change the file system timestamps of the object referenced by path.
+   * Synchronously change the access and modification time of the file or directory.
    * @see https://nodejs.org/api/fs.html#fs_fs_utimessync_path_atime_mtime
+   * @example
+   * file.utimesSync(new Date(), new Date('2012-12-21'));
    */
   utimesSync(atime: string | number | Date, mtime: string | number | Date): this {
     fs.utimesSync(this._path, atime, mtime);
@@ -606,8 +778,10 @@ export default class Path {
   }
 
   /**
-   * Asynchronously writes data to a file, replacing the file if it already exists.
+   * Asynchronously write data to a file, replacing the file if it already exists.
    * @see https://nodejs.org/api/fs.html#fs_fspromises_writefile_file_data_options
+   * @example
+   * await file.writeFile('Hello World!');
    */
   async writeFile(
     data: string | Uint8Array,
@@ -618,8 +792,10 @@ export default class Path {
   }
 
   /**
-   * Synchronously writes data to a file, replacing the file if it already exists.
+   * Synchronously write data to a file, replacing the file if it already exists.
    * @see https://nodejs.org/api/fs.html#fs_fs_writefilesync_file_data_options
+   * @example
+   * file.writeFileSync('Hello World!');
    */
   writeFileSync(data: string | Uint8Array, options?: fs.WriteFileOptions): this {
     fs.writeFileSync(this._path, data, options);

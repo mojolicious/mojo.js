@@ -12,7 +12,7 @@ interface UserAgentResponseOptions {
 }
 
 /**
- * User-agent response class.
+ * User-agent response class for Node.js.
  */
 export class UserAgentResponse extends Body {
   /**
@@ -21,10 +21,14 @@ export class UserAgentResponse extends Body {
   httpVersion: string;
   /**
    * Response status code.
+   * @example
+   * if (res.statusCode === 404) console.log('Not found');
    */
   statusCode: number;
   /**
    * Response status message.
+   * @example
+   * console.log(`${res.statusCode} ${res.statusMessage}`);
    */
   statusMessage: string;
 
@@ -37,6 +41,8 @@ export class UserAgentResponse extends Body {
 
   /**
    * Check if response has a `4xx` response status code.
+   * @example
+   * if (res.isClientError) console.log('Something is wrong with the request');
    */
   get isClientError(): boolean {
     const {statusCode} = this;
@@ -45,6 +51,8 @@ export class UserAgentResponse extends Body {
 
   /**
    * Check if response has a `4xx` or `5xx` response status code.
+   * @example
+   * if (res.isError) throw new Error(`Request failed: ${res.statusCode}`);
    */
   get isError(): boolean {
     return this.isClientError || this.isServerError;
@@ -52,6 +60,9 @@ export class UserAgentResponse extends Body {
 
   /**
    * Check if response has a `3xx` response status code.
+   * @example
+   * // Redirects are not followed by default
+   * if (res.isRedirect) console.log(res.get('Location'));
    */
   get isRedirect(): boolean {
     const {statusCode} = this;
@@ -60,6 +71,8 @@ export class UserAgentResponse extends Body {
 
   /**
    * Check if response has a `5xx` response status code.
+   * @example
+   * if (res.isServerError) console.log('Try again later');
    */
   get isServerError(): boolean {
     const {statusCode} = this;
@@ -68,6 +81,8 @@ export class UserAgentResponse extends Body {
 
   /**
    * Check if response has a `2xx` response status code.
+   * @example
+   * const data = res.isSuccess ? await res.json() : null;
    */
   get isSuccess(): boolean {
     const {statusCode} = this;
@@ -100,7 +115,10 @@ export class UserAgentResponse extends Body {
   }
 
   /**
-   * Get `Content-Type` header value.
+   * Get `Content-Type` header value, or `null` if there is none.
+   * @example
+   * // "text/html;charset=UTF-8"
+   * const type = res.type;
    */
   get type(): string | null {
     return this.get('Content-Type');

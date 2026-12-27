@@ -24,10 +24,15 @@ export class Route {
   underRoute = false;
   /**
    * Restrict HTTP methods this route is allowed to handle, defaults to no restrictions.
+   * @example
+   * route.methods = ['GET', 'POST'];
    */
   methods: string[] = [];
   /**
    * Pattern for this route.
+   * @example
+   * // Change default values
+   * Object.assign(route.pattern.defaults, {title: 'Hello Mojo!'});
    */
   pattern: Pattern = new Pattern();
   /**
@@ -43,7 +48,12 @@ export class Route {
   _root: WeakRef<Router> | undefined = undefined;
 
   /**
-   * Add a child to this route.
+   * Add a child to this route, it will be automatically removed from its current parent if necessary. Returns the
+   * child.
+   * @example
+   * // Move an existing route below another one
+   * const admin = app.any('/admin');
+   * admin.addChild(app.router.find('users'));
    */
   addChild(child: Route): Route {
     this.children.push(child);
@@ -65,7 +75,7 @@ export class Route {
    * route.any('/:foo').name('foo_route').to('Foo#bar');
    *
    * // Route with pattern, condition and destination
-   * route.any('/').requires({agent: /Firefox/}).to('Foo#bar');
+   * route.any('/').requires('headers', {'User-Agent': /Firefox/}).to('Foo#bar');
    *
    * // Route with pattern and a closure as destination
    * route.any('/:foo', async ctx => ctx.render({text: 'Hello World!'}));
@@ -112,7 +122,10 @@ export class Route {
   }
 
   /**
-   * Check if this route has a WebSocket ancestor and cache the result for future checks.
+   * Check if this route or one of its ancestors has `websocket` semantics.
+   * @example
+   * // true
+   * app.websocket('/echo').hasWebSocket();
    */
   hasWebSocket(): boolean {
     return this._branch()
@@ -121,15 +134,26 @@ export class Route {
   }
 
   /**
-   * Check if this route qualifies as an endpoint.
+   * Check if this route qualifies as an endpoint, which is the case if it has no children.
+   * @example
+   * // false
+   * const users = app.any('/users');
+   * users.get('/:id');
+   * users.isEndpoint();
    */
   isEndpoint(): boolean {
     return this.children.length === 0;
   }
 
   /**
-   * The name of this route, defaults to an automatically generated name based on the route pattern. Note that the name
-   * `current` is reserved for referring to the current route.
+   * Set the name of this route, defaults to an automatically generated name based on the route pattern. Note that the
+   * name `current` is reserved for referring to the current route.
+   * @example
+   * // Route with destination and custom name
+   * route.get('/user').to('User#show').name('show_user');
+   *
+   * // Generate URL with route name
+   * const url = ctx.urlFor('show_user');
    */
   name(name: string): this {
     this.customName = name;
@@ -147,7 +171,7 @@ export class Route {
   }
 
   /**
-   * The parent of this route.
+   * The parent of this route, or `undefined` if it has none.
    */
   get parent(): Route | undefined {
     return this._parent?.deref();
@@ -199,6 +223,9 @@ export class Route {
 
   /**
    * Remove route from parent.
+   * @example
+   * // Remove route completely
+   * app.router.find('foo').remove();
    */
   remove(): this {
     const {parent} = this;
@@ -209,7 +236,10 @@ export class Route {
   }
 
   /**
-   * Render route with parameters into a path.
+   * Render route with values for placeholders into a path.
+   * @example
+   * // "/users/23"
+   * app.get('/users/:id').render({id: 23});
    */
   render(values = {}): string {
     const parts: string[] = [];
@@ -223,7 +253,13 @@ export class Route {
 
   /**
    * Activate conditions for this route. Note that this automatically disables the routing cache, since conditions are
-   * too complex for caching.
+   * too complex for caching. The conditions `headers` and `host` are available by default.
+   * @example
+   * // Route with condition for headers
+   * route.get('/foo').requires('headers', {'User-Agent': /Firefox/}).to('foo#bar');
+   *
+   * // Route with condition for host
+   * route.get('/foo').requires('host', /mojolicious\.org/).to('foo#baz');
    */
   requires(condition: string, requirement: Record<string, any>): this {
     const {root} = this;
@@ -236,7 +272,7 @@ export class Route {
   }
 
   /**
-   * Return the `Router` object this route is a descendant of.
+   * The `Router` object this route is a descendant of.
    */
   get root(): Router | undefined {
     return this._root?.deref();
@@ -248,6 +284,9 @@ export class Route {
 
   /**
    * Suggested HTTP method for reaching this route, `GET` and `POST` are preferred.
+   * @example
+   * // "POST"
+   * app.any(['PUT', 'POST'], '/users').suggestedMethod();
    */
   suggestedMethod(): string {
     const suggestions: string[] = [];
@@ -263,7 +302,21 @@ export class Route {
   }
 
   /**
-   * Set default parameters for this route.
+   * Set default parameters for this route, like the controller and action to use, or additional stash values.
+   * @example
+   * // Route with controller and action
+   * route.get('/user').to('User#show');
+   *
+   * // Route with controller, action and stash values
+   * route.get('/user').to('User#show', {title: 'User'});
+   *
+   * // Route with function
+   * route.get('/hello').to(ctx => ctx.render({text: 'Hello Mojo!'}));
+   *
+   * // Controller for all nested routes
+   * const users = route.any('/users').to('User#');
+   * users.get('/').to('#list');
+   * users.get('/:id').to('#show');
    */
   to(...targets: (string | MojoAction | Record<string, any>)[]): this {
     const {defaults} = this.pattern;
@@ -287,7 +340,7 @@ export class Route {
    * Generate route for a nested route with its own intermediate destination.
    * @example
    * // Intermediate destination and prefix shared between two routes
-   * const auth = app.under('/user').to('User#auth');
+   * const auth = route.under('/user').to('User#auth');
    * auth.get('/show').to('User#show');
    * auth.post('/create').to('User#create');
    */
@@ -301,7 +354,7 @@ export class Route {
    * Generate route matching only WebSocket handshake requests.
    * @example
    * // Route with destination
-   * app.websocket('/echo').to('Example#echo');
+   * route.websocket('/echo').to('Example#echo');
    */
   websocket(...args: RouteArguments): Route {
     const child = this.any(...args);

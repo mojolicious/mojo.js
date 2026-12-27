@@ -14,7 +14,7 @@ const HOP_BY_HOP = [
 ];
 
 /**
- * HTTP header class.
+ * HTTP header class, header names are case-insensitive.
  */
 export class Headers {
   _headers?: HeaderBuffer;
@@ -25,7 +25,12 @@ export class Headers {
   }
 
   /**
-   * Append header value.
+   * Append value to header, or set it if it does not exist yet.
+   * @example
+   * // "Accept, Accept-Encoding"
+   * headers.set('Vary', 'Accept');
+   * headers.append('Vary', 'Accept-Encoding');
+   * headers.get('Vary');
    */
   append(name: string, value: string): this {
     const lowerCase = name.toLowerCase();
@@ -44,13 +49,19 @@ export class Headers {
 
   /**
    * Clone headers.
+   * @example
+   * // Change a copy
+   * const copy = headers.clone().set('X-Test', 'works');
    */
   clone(): Headers {
     return new Headers(this.toArray());
   }
 
   /**
-   * Remove hop-by-hop headers that should not be retransmitted.
+   * Remove hop-by-hop headers that should not be retransmitted, like `Connection` and `Transfer-Encoding`.
+   * @example
+   * // Prepare headers for a forwarded request
+   * const forward = headers.clone().dehop().toObject();
    */
   dehop(): this {
     const headers = this._getHeaders();
@@ -59,7 +70,11 @@ export class Headers {
   }
 
   /**
-   * Get header value.
+   * Get header value, multiple values are joined with `, `. Returns `null` if the header does not exist.
+   * @example
+   * // "text/html"
+   * headers.set('Content-Type', 'text/html');
+   * headers.get('content-type');
    */
   get(name: string): string | null {
     const header = this._getHeaders()[name.toLowerCase()];
@@ -68,7 +83,12 @@ export class Headers {
   }
 
   /**
-   * Get all headers values individually.
+   * Get all header values individually.
+   * @example
+   * // ["a=1","b=2"]
+   * headers.append('Set-Cookie', 'a=1');
+   * headers.append('Set-Cookie', 'b=2');
+   * headers.getAll('Set-Cookie');
    */
   getAll(name: string): string[] {
     const values = this._getHeaders()[name.toLowerCase()]?.values ?? [];
@@ -100,6 +120,8 @@ export class Headers {
 
   /**
    * Remove header.
+   * @example
+   * headers.remove('Server');
    */
   remove(name: string): this {
     delete this._getHeaders()[name.toLowerCase()];
@@ -107,7 +129,9 @@ export class Headers {
   }
 
   /**
-   * Set header value.
+   * Set header value, and replace existing ones.
+   * @example
+   * headers.set('Cache-Control', 'public, max-age=300');
    */
   set(name: string, value: string): this {
     checkValue(name, value);
@@ -131,7 +155,11 @@ export class Headers {
   }
 
   /**
-   * Convert headers into a plain array of name/value pairs.
+   * Convert headers into a plain array of alternating names and values.
+   * @example
+   * // ["Accept","text/html","X-Test","works"]
+   * headers.set('Accept', 'text/html').set('X-Test', 'works');
+   * headers.toArray();
    */
   toArray(): string[] {
     const array = [];
@@ -147,6 +175,10 @@ export class Headers {
 
   /**
    * Convert headers into a plain object.
+   * @example
+   * // {"Accept":"text/html"}
+   * headers.set('Accept', 'text/html');
+   * headers.toObject();
    */
   toObject(): Record<string, string> {
     const object: Record<string, string> = {};
@@ -157,7 +189,11 @@ export class Headers {
   }
 
   /**
-   * Convert headers to string.
+   * Convert headers to string, in the format used by HTTP/1.1 messages.
+   * @example
+   * // "Accept: text/html\r\n\r\n"
+   * headers.set('Accept', 'text/html');
+   * headers.toString();
    */
   toString(): string {
     const lines: string[] = [];

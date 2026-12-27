@@ -35,32 +35,50 @@ export class Server {
   /**
    * Limit the amount of time the parser will wait to receive the complete HTTP headers, defaults to `60000`
    * (60 seconds).
+   * @example
+   * server.headersTimeout = 10000;
    */
   headersTimeout: number | undefined;
   /**
    * Limit the amount of time of inactivity a server needs to wait for additional incoming data, after it has finished
    * writing the last response, before a socket will be destroyed, defaults to `5000` (5 seconds).
+   * @example
+   * server.keepAliveTimeout = 30000;
    */
   keepAliveTimeout: number | undefined;
   /**
-   * Maximum number of requests socket can handle before closing keep alive connection, defaults to `0`.
+   * Maximum number of requests a socket can handle before closing the keep-alive connection, defaults to `0`
+   * (unlimited).
+   * @example
+   * server.maxRequestsPerSocket = 100;
    */
   maxRequestsPerSocket: number | undefined;
   /**
    * Maximum WebSocket message size in bytes, defaults to `262144` (256 KiB). Connections exceeding the limit are closed
    * with status `1009`.
+   * @example
+   * server.maxWebSocketSize = 1024 * 1024;
    */
   maxWebSocketSize: number;
   /**
    * Limit the amount of time for receiving the entire request from the client, defaults to `300000` (300 seconds).
+   * @example
+   * server.requestTimeout = 60000;
    */
   requestTimeout: number | undefined;
   /**
-   * Reverse proxy mode.
+   * Trust the `X-Forwarded-For` and `X-Forwarded-Proto` headers of a reverse proxy, defaults to `false`.
+   * @example
+   * server.reverseProxy = true;
    */
   reverseProxy: boolean;
   /**
-   * Server URLs.
+   * URLs the server is listening on, available once it has been started.
+   * @example
+   * // Get random port
+   * const server = new Server(app, {listen: ['http://127.0.0.1'], quiet: true});
+   * await server.start();
+   * const port = server.urls[0].port;
    */
   urls: URL[] = [];
 
@@ -70,6 +88,13 @@ export class Server {
   _quiet: boolean;
   _workers: number;
 
+  /**
+   * Create a new server for application.
+   * @example
+   * // Start a server on port 8080
+   * const server = new Server(app, {listen: ['http://*:8080']});
+   * await server.start();
+   */
   constructor(app: MojoApp, options: ServerOptions = {}) {
     this.app = app;
     this.headersTimeout = options.headersTimeout;
@@ -87,7 +112,7 @@ export class Server {
   }
 
   /**
-   * Turn URL into listen arguments.
+   * Turn URL into arguments for the `listen` method of Node.js servers.
    */
   static listenArgsForURL(location: URL | string): ListenArgs {
     const listen = [];
@@ -112,6 +137,11 @@ export class Server {
 
   /**
    * Start server.
+   * @example
+   * // Listen on multiple locations
+   * const listen = ['http://*:3000', 'https://*:4000?cert=/tmp/domain.crt&key=/tmp/domain.key'];
+   * const server = new Server(app, {listen});
+   * await server.start();
    */
   async start(): Promise<void> {
     const {app} = this;
@@ -127,7 +157,9 @@ export class Server {
   }
 
   /**
-   * Stop server.
+   * Stop server, resolves once all connections have been closed.
+   * @example
+   * await server.stop();
    */
   async stop(): Promise<void> {
     await Promise.all(this._servers.map(async server => await new Promise(resolve => server.close(resolve))));

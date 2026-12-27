@@ -785,6 +785,23 @@ test('App', async t => {
       .jsonIs({accepts: null});
   });
 
+  await t.test('Content negotiation (only one response)', async () => {
+    const spec = {json: {json: {some: 'JSON'}}, html: ctx => ctx.render({text: 'Some HTML', format: 'html'})};
+
+    for (const [accept, status] of [
+      ['application/json', 200],
+      ['text/html', 200],
+      ['text/plain', 204]
+    ]) {
+      const ctx = app.newMockContext({headers: ['Accept', accept]});
+      const logs = app.log.capture('trace');
+      await ctx.respondTo(spec);
+      logs.stop();
+      assert.equal(ctx.res.statusCode, status);
+      assert.equal(logs.toString().match(/Mock response has been sent/g).length, 1);
+    }
+  });
+
   await t.test('Reverse proxy (X-Forwarded-For)', async () => {
     (await ua.getOk('/ip')).statusIs(200).bodyUnlike(/104\.24\.31\.8/);
     (await ua.getOk('/ip', {headers: {'X-Forwarded-For': '104.24.31.8'}})).statusIs(200).bodyUnlike(/104\.24\.31\.8/);

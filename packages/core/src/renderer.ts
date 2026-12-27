@@ -22,40 +22,66 @@ interface ViewEngine {
 const gzipPromise = promisify(gzip);
 
 /**
- * Renderer class.
+ * Renderer class, available as `app.renderer`.
  */
 export class Renderer {
   /**
-   * Try to negotiate compression for dynamically generated response content and gzip compress it automatically.
+   * Try to negotiate compression for dynamically generated response content and gzip compress it automatically,
+   * defaults to `true`.
+   * @example
+   * // Disable compression
+   * app.renderer.autoCompress = false;
    */
   autoCompress = true;
   /**
    * The default template engine to use for rendering in cases where auto-detection doesn't work, like for inline
    * templates, defaults to `tmpl`.
+   * @example
+   * // Use a different template engine for inline templates
+   * app.renderer.defaultEngine = 'mustache';
    */
   defaultEngine = 'tmpl';
   /**
    * The default format to render if format is not set, defaults to `html`. Note that changing the default away from
    * `html` is not recommended, as it has the potential to break, for example, plugins with bundled templates.
+   * @example
+   * app.renderer.defaultFormat = 'txt';
    */
   defaultFormat = 'html';
   /**
-   * Template engines.
+   * Registered template engines.
    */
   engines: Record<string, ViewEngine> = {};
   /**
    * Minimum output size in bytes required for compression to be used if enabled, defaults to `860`.
+   * @example
+   * // Only compress larger responses
+   * app.renderer.minCompressSize = 4096;
    */
   minCompressSize = 860;
   /**
    * Directories to look for templates in, first one has the highest precedence.
+   * @example
+   * // Add another "views" directory
+   * app.renderer.viewPaths.push(app.home.child('more-views').toString());
+   *
+   * // Add another "views" directory with higher precedence
+   * app.renderer.viewPaths.unshift(app.home.child('themes', 'blue', 'views').toString());
    */
   viewPaths: string[] = [Path.currentFile().sibling('..', 'vendor', 'views').toString()];
 
   _viewIndex: ViewIndex | undefined = undefined;
 
   /**
-   * Register a template engine.
+   * Register a template engine, the name is also used as file extension for views.
+   * @example
+   * // Render views like "hello.html.upper" in upper case
+   * app.renderer.addEngine('upper', {
+   *   async render(ctx, options) {
+   *     const template = options.inline ?? (await new Path(options.viewPath).readFile('utf8'));
+   *     return Buffer.from(template.toString().toUpperCase());
+   *   }
+   * });
    */
   addEngine(name: string, engine: ViewEngine): this {
     this.engines[name] = engine;
@@ -92,7 +118,8 @@ export class Renderer {
   }
 
   /**
-   * Render output through one of the template engines.
+   * Render output through one of the template engines, usually called with `ctx.render()`. Returns `null` if nothing
+   * could be rendered.
    */
   async render(ctx: MojoContext, options: MojoRenderOptions): Promise<EngineResult | null> {
     const {log} = ctx;
@@ -161,7 +188,7 @@ export class Renderer {
   }
 
   /**
-   * Finalize dynamically generated response content and compress it if possible.
+   * Finalize dynamically generated response content and compress it if possible, usually called with `ctx.render()`.
    */
   async respond(ctx: MojoContext, result: EngineResult, options: {status?: number}): Promise<boolean> {
     const {res} = ctx;
@@ -190,7 +217,7 @@ export class Renderer {
   }
 
   /**
-   * Prepare views for rendering.
+   * Prepare views for rendering, usually called automatically.
    */
   async warmup(): Promise<void> {
     const viewIndex: ViewIndex = (this._viewIndex = {});

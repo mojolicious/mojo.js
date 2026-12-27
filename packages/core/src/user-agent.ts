@@ -21,15 +21,21 @@ interface Upload {
 type UserAgentHook = (ua: UserAgent, ...args: any[]) => any;
 
 /**
- * HTTP and WebSocket user-agent.
+ * HTTP and WebSocket user-agent for Node.js, available as `app.ua` and `ctx.ua`.
  */
 class UserAgent {
   /**
    * Base URL to be used to resolve all relative request URLs with.
+   * @example
+   * ua.baseURL = 'https://mojolicious.org';
+   * const res = await ua.get('/perldoc');
    */
   baseURL: string | URL | undefined;
   /**
-   * Cookie jar to use.
+   * Cookie jar to use, or `null` if cookies are disabled.
+   * @example
+   * // Disable cookies
+   * ua.cookieJar = null;
    */
   cookieJar: CookieJar | null = new CookieJar();
   /**
@@ -45,11 +51,15 @@ class UserAgent {
    */
   httpsTransport = new HTTPSTransport();
   /**
-   * Maximum number of redirects to follow, default to `0`.
+   * Maximum number of redirects to follow, defaults to `0`.
+   * @example
+   * ua.maxRedirects = 5;
    */
   maxRedirects: number;
   /**
    * Name of user-agent to send with `User-Agent` header.
+   * @example
+   * ua.name = 'MyBot/1.0';
    */
   name: string | undefined;
   /**
@@ -57,6 +67,11 @@ class UserAgent {
    */
   wsTransport = new WSTransport();
 
+  /**
+   * Create a new user-agent.
+   * @example
+   * const ua = new UserAgent({baseURL: 'https://mojolicious.org', maxRedirects: 5});
+   */
   constructor(options: UserAgentOptions = {}) {
     const {cookieJar} = options;
 
@@ -66,12 +81,28 @@ class UserAgent {
     this.name = options.name;
   }
 
+  /**
+   * Close all connections automatically.
+   * @example
+   * await using ua = new UserAgent();
+   */
   async [Symbol.asyncDispose]() {
     await this.destroy();
   }
 
   /**
-   * Add a hook to extend the user-agent.
+   * Add a hook to extend the user-agent, `request` runs for every HTTP request and `websocket` for every WebSocket
+   * handshake.
+   * @example
+   * // Add a header to every HTTP request
+   * ua.addHook('request', async (ua, config) => {
+   *   config.headers['X-Bender'] = 'Bite my shiny metal ass!';
+   * });
+   *
+   * // Add a query parameter to every WebSocket handshake
+   * ua.addHook('websocket', async (ua, config) => {
+   *   config.url.searchParams.append('hello', 'mojo');
+   * });
    */
   addHook(name: string, fn: UserAgentHook): this {
     this.hooks.addHook(name, fn);
@@ -79,7 +110,9 @@ class UserAgent {
   }
 
   /**
-   * Destroy all active keep-alive connections.
+   * Close all active keep-alive connections.
+   * @example
+   * await ua.destroy();
    */
   async destroy(): Promise<void> {
     await this.httpTransport.destroy();
@@ -88,6 +121,8 @@ class UserAgent {
 
   /**
    * Perform `DELETE` request.
+   * @example
+   * const res = await ua.delete('https://example.com/users/23');
    */
   async delete(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('DELETE', url, options);
@@ -95,6 +130,17 @@ class UserAgent {
 
   /**
    * Perform `GET` request.
+   * @example
+   * // Request with headers
+   * const res = await ua.get('https://mojolicious.org', {headers: {Accept: 'text/html'}});
+   * const text = await res.text();
+   *
+   * // Request with query parameters
+   * const res = await ua.get('https://example.com/search', {query: {q: 'mojo'}});
+   *
+   * // Extract the title of a website
+   * const dom = await (await ua.get('https://mojolicious.org')).html();
+   * console.log(dom.at('title').text());
    */
   async get(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('GET', url, options);
@@ -102,6 +148,10 @@ class UserAgent {
 
   /**
    * Perform `HEAD` request.
+   * @example
+   * // Check size of a file without downloading it
+   * const res = await ua.head('https://example.com/file.zip');
+   * const size = res.get('Content-Length');
    */
   async head(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('HEAD', url, options);
@@ -109,6 +159,9 @@ class UserAgent {
 
   /**
    * Perform `OPTIONS` request.
+   * @example
+   * const res = await ua.options('https://example.com/users');
+   * const allowed = res.get('Allow');
    */
   async options(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('OPTIONS', url, options);
@@ -116,6 +169,8 @@ class UserAgent {
 
   /**
    * Perform `PATCH` request.
+   * @example
+   * const res = await ua.patch('https://example.com/users/23', {json: {name: 'Leela'}});
    */
   async patch(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('PATCH', url, options);
@@ -123,6 +178,17 @@ class UserAgent {
 
   /**
    * Perform `POST` request.
+   * @example
+   * // Submit a form
+   * const res = await ua.post('https://example.com/login', {form: {user: 'kraih', pass: 's3cret'}});
+   *
+   * // Send JSON
+   * const res = await ua.post('https://example.com/users', {json: {name: 'Bender'}});
+   *
+   * // Upload a file
+   * const res = await ua.post('https://example.com/upload', {
+   *   formData: {title: 'Test', file: {content: 'Hello Mojo!', filename: 'test.txt'}}
+   * });
    */
   async post(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('POST', url, options);
@@ -130,6 +196,8 @@ class UserAgent {
 
   /**
    * Perform `PUT` request.
+   * @example
+   * const res = await ua.put('https://example.com/users/23', {json: {name: 'Bender', role: 'robot'}});
    */
   async put(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('PUT', url, options);
@@ -137,6 +205,8 @@ class UserAgent {
 
   /**
    * Perform `QUERY` request.
+   * @example
+   * const res = await ua.query('https://example.com/search', {form: {q: 'mojo'}});
    */
   async query(url: string | URL, options?: UserAgentRequestOptions): Promise<UserAgentResponse> {
     return await this._requestConfig('QUERY', url, options);
@@ -144,6 +214,12 @@ class UserAgent {
 
   /**
    * Perform HTTP request.
+   * @example
+   * // Request with custom method
+   * const res = await ua.request({method: 'PROPFIND', url: 'https://example.com/files'});
+   *
+   * // Abort request if it takes longer than three seconds
+   * const res = await ua.request({method: 'GET', url: 'https://example.com', signal: AbortSignal.timeout(3000)});
    */
   async request(config: UserAgentRequestOptions): Promise<UserAgentResponse> {
     const filtered = await this._filterConfig(config);
@@ -165,6 +241,18 @@ class UserAgent {
 
   /**
    * Open WebSocket connection.
+   * @example
+   * // Send and receive messages
+   * const ws = await ua.websocket('wss://example.com/echo');
+   * await ws.send('Hello Mojo!');
+   * for await (const message of ws) {
+   *   console.log(message);
+   *   ws.close();
+   * }
+   *
+   * // Exchange JSON messages
+   * const ws = await ua.websocket('wss://example.com/echo', {json: true});
+   * await ws.send({hello: 'world'});
    */
   async websocket(url: string | URL, options: UserAgentWebSocketOptions = {}): Promise<WebSocket> {
     const filtered = await this._filterSharedConfig({...options, url});

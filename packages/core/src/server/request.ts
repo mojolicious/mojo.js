@@ -10,11 +10,11 @@ const URL_RE = /^(([^:/?#]+):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;
 let requestId = 0;
 
 /**
- * Server request class.
+ * Server request class, available as `ctx.req`.
  */
 export class ServerRequest extends Body {
   /**
-   * Request base path.
+   * Request base path, the prefix of a mounted application.
    */
   basePath = '';
   /**
@@ -22,31 +22,46 @@ export class ServerRequest extends Body {
    */
   isSecure: boolean;
   /**
-   * Request is a WebSocket handshake.
+   * Check if request is a WebSocket handshake.
    */
   isWebSocket: boolean;
   /**
-   * Request method.
+   * HTTP request method.
+   * @example
+   * // Only allow safe methods
+   * if (ctx.req.method !== 'GET' && ctx.req.method !== 'HEAD') return ctx.render({text: 'Read-only', status: 405});
    */
   method: string | null;
   /**
-   * Request path.
+   * Request path, percent-encoded characters have already been decoded.
+   * @example
+   * // Protect a whole section of the application
+   * app.addContextHook('dispatch:before', async ctx => {
+   *   if (ctx.req.path.startsWith('/admin/') && ctx.req.ip !== '127.0.0.1') return ctx.notFound();
+   * });
    */
   path = '/';
   /**
-   * Peer address.
+   * Peer address, can be the address of a reverse proxy. See `ip` for the address of the client.
    */
   remoteAddress: string | null;
   /**
-   * Request ID.
+   * Reasonably unique request id, also used for log messages.
+   * @example
+   * // Let the client know about the request id
+   * ctx.res.set('X-Request-Id', ctx.req.requestId);
    */
   requestId: string;
   /**
-   * Reverse proxy support is activated.
+   * Check if reverse proxy support is activated.
    */
   reverseProxy: boolean;
   /**
-   * Request URL.
+   * Request target exactly as it has been received, usually the path with query string.
+   * @example
+   * // Remember current page
+   * const session = await ctx.session();
+   * session.lastPage = ctx.req.url;
    */
   url: string | null;
 
@@ -77,14 +92,19 @@ export class ServerRequest extends Body {
   }
 
   /**
-   * Server base URL.
+   * Server base URL, from the request protocol and `Host` header.
+   * @example
+   * // Build an absolute URL
+   * const url = `${ctx.req.baseURL}/index.html`;
    */
   get baseURL(): string {
     return `${this.protocol}://${this.get('Host') ?? ''}`;
   }
 
   /**
-   * Get cookie value.
+   * Get cookie value, or `null` if the cookie does not exist.
+   * @example
+   * const theme = ctx.req.getCookie('theme') ?? 'light';
    */
   getCookie(name: string): string | null {
     if (this._cookies === undefined) {
@@ -95,7 +115,9 @@ export class ServerRequest extends Body {
   }
 
   /**
-   * Remote IP address. Uses he `X-Forwarded-For` header value if reverse proxy support is activated.
+   * Remote IP address. Uses the last value of the `X-Forwarded-For` header if reverse proxy support is activated.
+   * @example
+   * ctx.log.debug(`Request from ${ctx.req.ip}`);
    */
   get ip(): string | null {
     if (this._ip === undefined) {
@@ -114,6 +136,11 @@ export class ServerRequest extends Body {
 
   /**
    * Request protocol. Uses the `X-Forwarded-Proto` header value if reverse proxy support is activated.
+   * @example
+   * // Redirect to HTTPS
+   * if (ctx.req.protocol !== 'https') {
+   *   return ctx.redirectTo(`https://${ctx.req.get('Host')}${ctx.req.url}`, {status: 308});
+   * }
    */
   get protocol(): string {
     if (this._protocol === undefined) {
@@ -129,6 +156,9 @@ export class ServerRequest extends Body {
 
   /**
    * Query parameters.
+   * @example
+   * // Get a specific parameter
+   * const page = ctx.req.query.get('page') ?? '1';
    */
   get query(): Params {
     if (this._query === undefined) {
@@ -144,7 +174,13 @@ export class ServerRequest extends Body {
   }
 
   /**
-   * User info.
+   * Basic authentication credentials from the `Authorization` header, or `null` if there are none.
+   * @example
+   * // Check credentials
+   * if (ctx.req.userinfo !== 'Bender:rocks') {
+   *   ctx.res.set('WWW-Authenticate', 'Basic');
+   *   return ctx.render({text: 'Authentication required!', status: 401});
+   * }
    */
   get userinfo(): string | null {
     if (this._userinfo === undefined) {

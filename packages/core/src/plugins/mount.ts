@@ -9,7 +9,15 @@ interface MountOptions extends ConfigOptions {
 }
 
 /**
- * Mount plugin.
+ * Mount another mojo.js application, or an Express application and other Node.js request handlers. Returns the route
+ * for the application. Note that support for anything but mojo.js applications is EXPERIMENTAL and might change without
+ * warning!
+ * @example
+ * // Mount application under "/prefix"
+ * app.plugin(mountPlugin, {app: myOtherApp, path: '/prefix'});
+ *
+ * // Mount application for a specific host
+ * app.plugin(mountPlugin, {app: myOtherApp, host: /mojolicious\.org$/});
  */
 export default function mountPlugin(app: MojoApp, options: MountOptions): MojoRoute {
   const mountApp = options.app;

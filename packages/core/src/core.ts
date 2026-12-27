@@ -7,12 +7,28 @@ import type {AppOptions} from './types.ts';
 import {App} from './app.ts';
 import Path from '@mojojs/path';
 
+/**
+ * Version of mojo.js.
+ * @example
+ * console.log(`mojo.js ${version}`);
+ */
 export const version = JSON.parse(
   Path.currentFile().dirname().sibling('package.json').readFileSync().toString()
 ).version;
 
 /**
- * Create a new mojo.js application.
+ * Create a new mojo.js application, with the directory of the calling module as home directory. For modules in a
+ * `dist`, `lib` or `src` directory without a `package.json` file, its parent directory will be used instead.
+ * @example
+ * import mojo from '@mojojs/core';
+ *
+ * const app = mojo();
+ *
+ * app.get('/', async ctx => {
+ *   await ctx.render({text: 'I ♥ Mojo!'});
+ * });
+ *
+ * app.start();
  */
 export default function mojo(options?: AppOptions): App {
   const app = new App(options);

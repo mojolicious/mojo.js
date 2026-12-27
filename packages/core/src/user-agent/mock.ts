@@ -4,7 +4,7 @@ import {Server} from '../server.ts';
 import {UserAgent} from '../user-agent.ts';
 
 /**
- * Mock user-agent class.
+ * Mock user-agent class, for sending requests to an application without having to start a server first.
  */
 export class MockUserAgent extends UserAgent {
   /**
@@ -18,12 +18,19 @@ export class MockUserAgent extends UserAgent {
     this.server = undefined;
   }
 
+  /**
+   * Stop mock server automatically.
+   * @example
+   * await using ua = await app.newMockUserAgent();
+   */
   async [Symbol.asyncDispose]() {
     await this.stop();
   }
 
   /**
-   * Create a new mock user-agent.
+   * Create a new mock user-agent, usually called with `app.newMockUserAgent()`.
+   * @example
+   * const ua = await MockUserAgent.newMockUserAgent(app, {maxRedirects: 5});
    */
   static async newMockUserAgent(
     app: App,
@@ -34,7 +41,7 @@ export class MockUserAgent extends UserAgent {
   }
 
   /**
-   * Start mock server.
+   * Start mock server on a random port.
    */
   async start(app: App, options: ServerOptions & {https?: boolean} = {}): Promise<this> {
     const listen = [options.https === true ? 'https://*' : 'http://*'];
@@ -45,7 +52,10 @@ export class MockUserAgent extends UserAgent {
   }
 
   /**
-   * Stop mock server.
+   * Stop mock server and close all connections.
+   * @example
+   * // Stop server at the end of a test
+   * t.after(() => ua.stop());
    */
   async stop(): Promise<void> {
     await this.destroy();

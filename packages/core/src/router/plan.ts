@@ -1,24 +1,24 @@
 import type {Route} from './route.ts';
 
 /**
- * Router plan class.
+ * Router plan class, contains everything needed to dispatch a request.
  */
 export class Plan {
   /**
-   * Route endpoint.
+   * Route the request ends at.
    */
   endpoint: Route | undefined = undefined;
   /**
-   * Steps in route.
+   * Captured and default values for every route on the way to the endpoint.
    */
   steps: Record<string, any>[] = [];
   /**
-   * Dispatch stops in route.
+   * Steps that have an action to run.
    */
   stops: boolean[] = [];
 
   /**
-   * Render route.
+   * Render path for the endpoint, with values that override the captured ones.
    */
   render(values: Record<string, any> = {}): {path: string; websocket: boolean} {
     const merged = [...this.steps, values].reduce((result, current) => Object.assign(result, current), {});

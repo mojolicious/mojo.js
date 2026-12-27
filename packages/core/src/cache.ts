@@ -11,7 +11,7 @@ export class Cache<T> {
   _cache = new Map<string, [T, boolean]>();
 
   /**
-   * Get cached value.
+   * Get cached value, or `undefined` if there is none.
    */
   get(key: string): T | undefined {
     const entry = this._cache.get(key);
@@ -21,7 +21,7 @@ export class Cache<T> {
   }
 
   /**
-   * Add value to the cache.
+   * Add value to the cache, and remove old ones if there is not enough space.
    */
   set(key: string, value: T): void {
     const {max} = this;
@@ -48,7 +48,7 @@ export class Cache<T> {
   }
 
   /**
-   * Current size of the cache.
+   * Current number of values in the cache.
    */
   get size(): number {
     return this._cache.size;

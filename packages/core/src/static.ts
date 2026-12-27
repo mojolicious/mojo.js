@@ -4,26 +4,40 @@ import Path from '@mojojs/path';
 type AssetIndex = Record<string, string>;
 
 /**
- * Static file server class.
+ * Static file server class, available as `app.static`.
  */
 export class Static {
   /**
-   * Subdirectory used for all static assets.
+   * Subdirectory used for all static assets, defaults to `assets`.
+   * @example
+   * app.static.assetDir = 'dist';
    */
   assetDir = 'assets';
   /**
-   * Prefix to use for all static files.
+   * Prefix to use for all static files, defaults to `/static`.
+   * @example
+   * // Serve static files without a prefix
+   * app.static.prefix = '/';
    */
   prefix = '/static';
   /**
    * Directories to serve static files from, first one has the highest precedence.
+   * @example
+   * // Add another "public" directory
+   * app.static.publicPaths.push(app.home.child('more-files').toString());
+   *
+   * // Add another "public" directory with higher precedence
+   * app.static.publicPaths.unshift(app.home.child('themes', 'blue').toString());
    */
   publicPaths = [Path.currentFile().sibling('..', 'vendor', 'public').toString()];
 
   _assets: AssetIndex | undefined;
 
   /**
-   * Get static asset path.
+   * Get static asset path with prefix, file names with checksum are found automatically.
+   * @example
+   * // "/static/assets/app.js"
+   * app.static.assetPath('app.js');
    */
   assetPath(path: string): string {
     if (path.startsWith('/') === false) path = '/' + path;
@@ -33,7 +47,7 @@ export class Static {
   }
 
   /**
-   * Serve static files.
+   * Serve static files, returns `false` if there is no matching file. Used by `app.handleRequest()`.
    */
   async dispatch(ctx: MojoContext): Promise<boolean> {
     const {method, path} = ctx.req;
@@ -63,6 +77,9 @@ export class Static {
 
   /**
    * Get static file path with prefix.
+   * @example
+   * // "/static/images/logo.png"
+   * app.static.filePath('images/logo.png');
    */
   filePath(path: string): string {
     if (path.startsWith('/') === false) path = '/' + path;
@@ -71,7 +88,14 @@ export class Static {
 
   /**
    * Check freshness of request by comparing the `If-None-Match` and `If-Modified-Since` request headers to the `ETag`
-   * and `Last-Modified` response headers.
+   * and `Last-Modified` response headers, which are set automatically.
+   * @example
+   * // Only render the response if the client does not have it already
+   * if (app.static.isFresh(ctx, {etag: 'abc', lastModified: new Date(1356048000000)})) {
+   *   await ctx.res.status(304).send();
+   * } else {
+   *   await ctx.render({text: 'Hello Mojo!'});
+   * }
    */
   isFresh(ctx: MojoContext, options: {etag?: string; lastModified?: Date} = {}): boolean {
     const {etag, lastModified} = options;
@@ -103,7 +127,8 @@ export class Static {
   }
 
   /**
-   * Serve a specific file.
+   * Serve a specific file with support for `ETag`, `If-Modified-Since` and `Range`, usually called with
+   * `ctx.sendFile()`.
    */
   async serveFile(ctx: MojoContext, file: Path): Promise<void> {
     const {app} = ctx;
@@ -156,7 +181,7 @@ export class Static {
   }
 
   /**
-   * Prepare static assets.
+   * Prepare static assets, usually called automatically.
    */
   async warmup(): Promise<void> {
     const assets: AssetIndex = (this._assets = {});

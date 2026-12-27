@@ -16,11 +16,17 @@ interface Command {
  */
 export class CLI {
   /**
-   * Paths to search for commands.
+   * Directories to load commands from.
+   * @example
+   * // Add another directory
+   * app.cli.commandPaths.push(app.home.child('more-commands').toString());
    */
   commandPaths: string[] = [Path.currentFile().sibling('cli').toString()];
   /**
    * Registered commands.
+   * @example
+   * // Remove command
+   * delete app.cli.commands['create-plugin'];
    */
   commands: Record<string, Command> = {};
 
@@ -33,13 +39,28 @@ export class CLI {
 
   /**
    * Add a command.
+   * @example
+   * // Add command that can be used with "node index.js test"
+   * const testCommand = async (app, args) => {
+   *   process.stdout.write('This is a test\n');
+   * };
+   * testCommand.description = 'Test description';
+   * testCommand.usage = `Usage: APPLICATION test [OPTIONS]
+   *
+   *   node index.js test
+   *
+   * Options:
+   *   -h, --help   Show this summary of available options
+   * `;
+   * app.cli.addCommand('test', testCommand);
    */
   addCommand(name: string, command: Command): void {
     this.commands[name] = command;
   }
 
   /**
-   * Detect command from environment.
+   * Detect command from environment, currently only `cgi`. Can be disabled with the `MOJO_NO_DETECT` environment
+   * variable.
    */
   detectCommand(): string | null {
     const env = process.env;
@@ -52,7 +73,10 @@ export class CLI {
   }
 
   /**
-   * Start command line interface.
+   * Start command line interface, usually called with `app.start()`. Arguments default to `process.argv`.
+   * @example
+   * // Show all routes
+   * await app.cli.start('routes');
    */
   async start(command?: string, ...args: string[]): Promise<void> {
     const detected = this.detectCommand();

@@ -265,7 +265,7 @@ const accept = ctx.req.get('Accept');
 const cookie = ctx.req.getCookie('foo');
 
 // query: query parameters
-const params = ctx.req.query();
+const params = ctx.req.query;
 
 // maxMessageSize: maximum body size for this request, defaults to `app.maxRequestSize`
 ctx.req.maxMessageSize = 1024 * 1024 * 1024;
@@ -631,7 +631,7 @@ Generate `<input>` tag. Previous input values will automatically get picked up a
 #### labelFor
 
 ```
-%= await tags.labelFor('first_name', {class: 'foo'}, 'First name')
+%= await tags.labelFor('first_name', 'First name', {class: 'foo'})
 ```
 
 Generate `<label>` tag.
@@ -752,8 +752,8 @@ Generate `<input>` tag of type `tel`. Previous input values will automatically g
 
 ```
 %= await tags.textArea('story')
-%= await tags.textArea('story', {cold: '40'})
-%= await tags.textArea('story', {cold: '40'}, 'Default value')
+%= await tags.textArea('story', {cols: '40'})
+%= await tags.textArea('story', {cols: '40'}, 'Default value')
 ```
 
 Generate `<textarea>` tag. Previous input values will automatically get picked up and shown as default.
@@ -779,7 +779,7 @@ Generate `<input>` tag of type `time`. Previous input values will automatically 
 #### urlField
 
 ```
-%= await tags.urkField('address')
+%= await tags.urlField('address')
 %= await tags.urlField('address', {class: 'foo'})
 ```
 

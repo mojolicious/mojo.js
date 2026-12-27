@@ -5,6 +5,9 @@ const END_RE = /(?:\n[\r\n]|\r(?:\r|\n[\r\n]))[\r\n]*/g;
 
 /**
  * Build Server-Sent Event. Note that this function is EXPERIMENTAL and might change without warning!
+ * @example
+ * // "event: greeting\r\ndata: Hello\r\nid: 23\r\n\r\n"
+ * buildEvent({id: 23, type: 'greeting', text: 'Hello'}).toString();
  */
 export function buildEvent(event: SSEEvent): Buffer {
   if (/[\r\n]/.test(`${event.type ?? ''}${event.id ?? ''}`) === true) {
@@ -30,6 +33,10 @@ export function buildEvent(event: SSEEvent): Buffer {
  * Parse Server-Sent Event, returns the event (or `null` if no complete event was found) and the remaining buffer.
  * Everything before the optional offset has already been searched. Note that this function is EXPERIMENTAL and might
  * change without warning!
+ * @example
+ * // {"id":"23","type":"greeting","text":"Hello"}
+ * const [event, rest] = parseEvent('event: greeting\ndata: Hello\nid: 23\n\ndata: incomplete');
+ * event;
  */
 export function parseEvent(buffer: string, offset = 0): [SSEEvent | null, string] {
   let start = 0;

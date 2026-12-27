@@ -2,7 +2,15 @@ import type {ConfigOptions, MojoApp} from '../types.ts';
 import Path from '@mojojs/path';
 
 /**
- * JSON config plugin.
+ * Load JSON configuration file, defaults to `config.json` in the application home directory. Values from an optional
+ * mode specific file, like `config.production.json`, have precedence.
+ * @example
+ * // Load "config.json"
+ * app.plugin(jsonConfigPlugin);
+ * app.log.debug(app.config.name);
+ *
+ * // Load a different file
+ * app.plugin(jsonConfigPlugin, {file: 'myapp.json'});
  */
 export default function jsonConfigPlugin(app: MojoApp, options: ConfigOptions): void {
   if (options.ext === undefined) options.ext = 'json';

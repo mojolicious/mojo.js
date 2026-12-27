@@ -18,11 +18,14 @@ type RouteCondition = (ctx: MojoContext, requirements: any) => Promise<boolean>;
 const PLACEHOLDER = {};
 
 /**
- * Router class.
+ * Router class, all methods of routes can be used to add new ones.
  */
 export class Router extends Route {
   /**
-   * Routing cache.
+   * Routing cache, can be disabled with `null`.
+   * @example
+   * // Disable caching
+   * app.router.cache = null;
    */
   cache: Cache<Plan> | null = new Cache();
   /**
@@ -31,10 +34,17 @@ export class Router extends Route {
   conditions: Record<string, RouteCondition> = {};
   /**
    * Directories to look for controllers in, first one has the highest precedence.
+   * @example
+   * // Add another directory
+   * app.router.controllerPaths.push(app.home.child('more-controllers').toString());
    */
   controllerPaths: string[] = [];
   /**
    * Already loaded controllers.
+   * @example
+   * // Add a controller class without a file
+   * app.router.controllers.foo = FooController;
+   * app.get('/foo').to('foo#hello');
    */
   controllers: Record<string, any> = {};
   /**
@@ -50,7 +60,14 @@ export class Router extends Route {
   }
 
   /**
-   * Register a condition.
+   * Register a condition, a function that decides if a route matches the current request. The second argument is the
+   * value passed to `route.requires()`.
+   * @example
+   * // Only match requests with a specific query parameter
+   * app.router.addCondition('query', async (ctx, requirement) => {
+   *   return ctx.req.query.get(requirement.name) === requirement.value;
+   * });
+   * app.get('/hello').requires('query', {name: 'lang', value: 'en'}).to('foo#bar');
    */
   addCondition(name: string, fn: RouteCondition): this {
     this.conditions[name] = fn;
@@ -59,6 +76,15 @@ export class Router extends Route {
 
   /**
    * Register a placeholder type.
+   * @example
+   * // List of allowed values
+   * app.router.addType('futuramaName', ['bender', 'leela']);
+   *
+   * // Regular expression
+   * app.router.addType('upper', /[A-Z]+/);
+   *
+   * // Use types in routes
+   * app.get('/users/<name:futuramaName>').to('users#show');
    */
   addType(name: string, value: PlaceholderType): this {
     this.types[name] = value;
@@ -66,7 +92,8 @@ export class Router extends Route {
   }
 
   /**
-   * Match routes and dispatch to actions with and without controllers.
+   * Match routes and dispatch to actions with and without controllers, returns `false` if no route matched. Used by
+   * `app.handleRequest()`.
    */
   async dispatch(ctx: MojoContext): Promise<boolean> {
     const plan = await this._getPlan(ctx);
@@ -104,14 +131,20 @@ export class Router extends Route {
   }
 
   /**
-   * Find child route by name, custom names have precedence over automatically generated ones.
+   * Find child route by name, custom names have precedence over automatically generated ones. Returns `null` if there
+   * is no such route.
+   * @example
+   * // Change HTTP method of a route
+   * app.router.find('show_user').methods = ['GET'];
    */
   find(name: string): Route | null {
     return this._getLookupIndex()[name] ?? null;
   }
 
   /**
-   * Find route by name and cache all results for future lookups.
+   * Find route by name and cache all results for future lookups, so routes that are added later will not be found.
+   * @example
+   * const route = app.router.lookup('show_user');
    */
   lookup(name: string): Route | null {
     if (this._lookupIndex === undefined) this._lookupIndex = this._getLookupIndex();
@@ -119,7 +152,7 @@ export class Router extends Route {
   }
 
   /**
-   * Plot a route.
+   * Find the route for a request, and everything needed to dispatch to it. Returns `null` if no route matched.
    */
   async plot(spec: RouteSpec): Promise<Plan | null> {
     const plan = new Plan();
@@ -135,7 +168,7 @@ export class Router extends Route {
   }
 
   /**
-   * Prepare controllers for routing.
+   * Prepare controllers for routing, usually called automatically.
    */
   async warmup(): Promise<void> {
     Object.assign(this.controllers, await util.loadModules(this.controllerPaths));

@@ -24,15 +24,15 @@ const SUCCESSIVE_RE = /(?:\(\[\^\/\.\]\+\)\??(?:[^\\/()[?]|\\[^.])*){2,}/;
  */
 export class Pattern {
   /**
-   * Pattern constraints.
+   * Values allowed for placeholders.
    */
   constraints: PlaceholderTypes;
   /**
-   * Pattern default values.
+   * Default values for placeholders and the stash.
    */
   defaults: Record<string, any>;
   /**
-   * Placeholder names.
+   * Names of all placeholders.
    */
   placeholders: string[] = [];
   /**
@@ -40,7 +40,7 @@ export class Pattern {
    */
   regex: RegExp | undefined = undefined;
   /**
-   * Placeholder types.
+   * Placeholder types that can be used in the pattern.
    */
   types: PlaceholderTypes;
   /**
@@ -62,7 +62,7 @@ export class Pattern {
   }
 
   /**
-   * Match pattern against entire path.
+   * Match pattern against entire path, returns the captured values or `null`.
    */
   match(path: string, options: MatchOptions): Record<string, any> | null {
     const result = this.matchPartial(path, options);
@@ -71,7 +71,7 @@ export class Pattern {
   }
 
   /**
-   * Match pattern against path and return the remainder.
+   * Match pattern against the beginning of a path, returns the captured values with the remaining path or `null`.
    */
   matchPartial(path: string, options: MatchOptions): (Record<string, any> & {remainder: string}) | null {
     if (this.regex === undefined) this.regex = this._compile(options.isEndpoint);
@@ -99,7 +99,7 @@ export class Pattern {
   }
 
   /**
-   * Render pattern into a path with parameters.
+   * Render pattern into a path with values for placeholders.
    */
   render(values: Record<string, string>, options: MatchOptions): string {
     let optional = values.ext == null;

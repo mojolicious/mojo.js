@@ -20,11 +20,25 @@ import * as yaml from 'js-yaml';
 type SkipFunction = (...args: any[]) => any;
 
 /**
- * Test user-agent class.
+ * Test user-agent class, failed assertions throw an `AssertionError` and work with every test framework.
+ * @example
+ * // Test a web application with the Node.js test runner
+ * test('Example application', async t => {
+ *   const ua = await app.newTestUserAgent();
+ *   t.after(() => ua.stop());
+ *
+ *   await t.test('Index', async () => {
+ *     (await ua.getOk('/')).statusIs(200).bodyLike(/mojo.js/);
+ *   });
+ * });
  */
 export class TestUserAgent extends MockUserAgent {
   /**
    * Current HTTP response content.
+   * @example
+   * // Custom assertion
+   * await ua.getOk('/logo.png');
+   * assert.equal(ua.body.length, 1234);
    */
   body: Buffer = Buffer.from('');
 
@@ -38,6 +52,13 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform assertion with `node:assert`, can be overridden to use a different assertion library.
+   * @example
+   * // Use a different assertion library
+   * class MyTestUserAgent extends TestUserAgent {
+   *   assert(name, args, msg, skip) {
+   *     myAssert[name](...args, msg);
+   *   }
+   * }
    */
   assert(name: string, args: any[], msg: string, skip: SkipFunction): void {
     try {
@@ -51,6 +72,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response content for exact match.
+   * @example
+   * (await ua.getOk('/')).bodyIs('Hello World!');
    */
   bodyIs(body: string): this {
     this.assert('strictEqual', [this.body.toString(), body], 'body is equal', this.bodyIs);
@@ -59,6 +82,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `bodyIs`.
+   * @example
+   * (await ua.getOk('/')).bodyIsnt('Bye World!');
    */
   bodyIsnt(body: string): this {
     this.assert('notStrictEqual', [this.body.toString(), body], 'body is not equal', this.bodyIsnt);
@@ -67,6 +92,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response content for similar match.
+   * @example
+   * (await ua.getOk('/')).bodyLike(/Hello/);
    */
   bodyLike(regex: RegExp): this {
     this.assert('match', [this.body.toString(), regex], 'body is similar', this.bodyLike);
@@ -75,6 +102,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `bodyLike`.
+   * @example
+   * (await ua.getOk('/')).bodyUnlike(/Bye/);
    */
   bodyUnlike(regex: RegExp): this {
     this.assert('doesNotMatch', [this.body.toString(), regex], 'body is not similar', this.bodyUnlike);
@@ -83,6 +112,9 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Close WebSocket connection gracefully.
+   * @example
+   * await ua.websocketOk('/echo');
+   * await ua.closeOk(1000, 'Thanks!');
    */
   async closeOk(code: number, reason: string): Promise<void> {
     this.ws.close(code, reason);
@@ -92,6 +124,10 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Wait for WebSocket connection to be closed gracefully and check status.
+   * @example
+   * await ua.websocketOk('/echo');
+   * await ua.sendOk('close');
+   * await ua.closedOk(1000);
    */
   async closedOk(code: number): Promise<void> {
     await this._waitFinished();
@@ -101,13 +137,17 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `DELETE` request and check for transport errors.
+   * @example
+   * (await ua.deleteOk('/users/23')).statusIs(200);
    */
   async deleteOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.deleteOk, 'DELETE', url, options);
   }
 
   /**
-   * Checks for existence of the CSS selectors first matching HTML/XML element.
+   * Check if at least one HTML/XML element matches the CSS selector.
+   * @example
+   * (await ua.getOk('/')).elementExists('form input[name="user"]');
    */
   elementExists(selector: string): this {
     const elements = this._html.find(selector);
@@ -117,6 +157,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `elementExists`.
+   * @example
+   * (await ua.getOk('/')).elementExistsNot('.error');
    */
   elementExistsNot(selector: string): this {
     const elements = this._html.find(selector);
@@ -126,6 +168,11 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `GET` request and check for transport errors.
+   * @example
+   * (await ua.getOk('/')).statusIs(200);
+   *
+   * // Request with headers
+   * (await ua.getOk('/', {headers: {Accept: 'application/json'}})).statusIs(200);
    */
   async getOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.getOk, 'GET', url, options);
@@ -134,6 +181,10 @@ export class TestUserAgent extends MockUserAgent {
   /**
    * Perform a `GET` request and check for transport errors, but leave the response body for Server-Sent Events. Note
    * that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * await ua.getSSEOk('/events');
+   * (await ua.sseOk()).sseTextIs('Hello World!');
+   * await ua.sseFinishOk();
    */
   async getSSEOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._sseOk(this.getSSEOk, 'GET', url, options);
@@ -141,6 +192,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `HEAD` request and check for transport errors.
+   * @example
+   * (await ua.headOk('/')).statusIs(200).bodyIs('');
    */
   async headOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.headOk, 'HEAD', url, options);
@@ -148,6 +201,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check if response header exists.
+   * @example
+   * (await ua.getOk('/')).headerExists('ETag');
    */
   headerExists(name: string): this {
     this.assert('ok', [this.res.get(name) !== null], `header "${name}" exists`, this.headerExists);
@@ -156,6 +211,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `headerExists`.
+   * @example
+   * (await ua.getOk('/')).headerExistsNot('ETag');
    */
   headerExistsNot(name: string): this {
     this.assert('ok', [this.res.get(name) === null], `no "${name}" header`, this.headerExistsNot);
@@ -164,6 +221,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response header for exact match.
+   * @example
+   * (await ua.getOk('/')).headerIs('Cache-Control', 'no-cache');
    */
   headerIs(name: string, value: string): this {
     this.assert('strictEqual', [this.res.get(name), value], `${name}: ${value}`, this.headerIs);
@@ -172,6 +231,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `headerIs`.
+   * @example
+   * (await ua.getOk('/')).headerIsnt('Cache-Control', 'no-cache');
    */
   headerIsnt(name: string, value: string): this {
     this.assert('notStrictEqual', [this.res.get(name), value], `not ${name}: ${value}`, this.headerIsnt);
@@ -180,6 +241,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response header for similar match.
+   * @example
+   * (await ua.getOk('/')).headerLike('Cache-Control', /max-age=\d+/);
    */
   headerLike(name: string, regex: RegExp): this {
     this.assert('match', [this.res.get(name), regex], `${name} is similar`, this.headerLike);
@@ -188,6 +251,11 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check if JSON response contains a value that can be identified using the given JSON Pointer.
+   * @example
+   * (await ua.getOk('/user.json')).jsonHas('/name');
+   *
+   * // Check value in an array
+   * (await ua.getOk('/users.json')).jsonHas('/0/name');
    */
   jsonHas(pointer: string): this {
     const has = jsonPointer(JSON.parse(this.body.toString()), pointer) !== undefined;
@@ -196,8 +264,10 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Check the value extracted from JSON response using the given JSON Pointerr, which defaults to the root value if it
+   * Check the value extracted from JSON response using the given JSON Pointer, which defaults to the root value if it
    * is omitted.
+   * @example
+   * (await ua.getOk('/user.json')).jsonIs({name: 'Bender'}).jsonIs('Bender', '/name');
    */
   jsonIs(value: JSONValue, pointer = ''): this {
     const expected = jsonPointer(JSON.parse(this.body.toString()), pointer);
@@ -206,7 +276,12 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Wait for next WebSocket message to arrive.
+   * Wait for next WebSocket message to arrive and return it.
+   * @example
+   * await ua.websocketOk('/echo');
+   * await ua.sendOk('hello');
+   * assert.equal(await ua.messageOk(), 'echo: hello');
+   * await ua.closeOk(1000, '');
    */
   async messageOk(): Promise<JSONValue> {
     if (this._messages === undefined) throw new Error('No active WebSocket connection');
@@ -216,7 +291,10 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Create a new test user-agent.
+   * Create a new test user-agent, usually called with `app.newTestUserAgent()`. The exception format of the application
+   * will be changed to `txt`.
+   * @example
+   * const ua = await TestUserAgent.newTestUserAgent(app, {maxRedirects: 5});
    */
   static async newTestUserAgent(
     app: App,
@@ -228,7 +306,9 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Perform a `OPTIONS` request and check for transport errors.
+   * Perform an `OPTIONS` request and check for transport errors.
+   * @example
+   * (await ua.optionsOk('/users')).statusIs(200).headerIs('Allow', 'GET, POST');
    */
   async optionsOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.optionsOk, 'OPTIONS', url, options);
@@ -236,6 +316,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `PATCH` request and check for transport errors.
+   * @example
+   * (await ua.patchOk('/users/23', {json: {name: 'Leela'}})).statusIs(200);
    */
   async patchOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.patchOk, 'PATCH', url, options);
@@ -243,6 +325,13 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `POST` request and check for transport errors.
+   * @example
+   * // Submit a form
+   * (await ua.postOk('/login', {form: {user: 'kraih', pass: 's3cret'}})).statusIs(200);
+   *
+   * // Upload a file
+   * const file = {content: 'Hello Mojo!', filename: 'test.txt'};
+   * (await ua.postOk('/upload', {formData: {file}})).statusIs(200);
    */
   async postOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.postOk, 'POST', url, options);
@@ -251,6 +340,9 @@ export class TestUserAgent extends MockUserAgent {
   /**
    * Perform a `POST` request and check for transport errors, but leave the response body for Server-Sent Events. Note
    * that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * await ua.postSSEOk('/chat', {json: {message: 'Hello'}});
+   * (await ua.sseOk()).sseTypeIs('reply');
    */
   async postSSEOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._sseOk(this.postSSEOk, 'POST', url, options);
@@ -258,6 +350,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `PUT` request and check for transport errors.
+   * @example
+   * (await ua.putOk('/users/23', {json: {name: 'Bender'}})).statusIs(200);
    */
   async putOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.putOk, 'PUT', url, options);
@@ -265,13 +359,19 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Perform a `QUERY` request and check for transport errors.
+   * @example
+   * (await ua.queryOk('/search', {form: {q: 'mojo'}})).statusIs(200);
    */
   async queryOk(url: string | URL, options?: UserAgentRequestOptions): Promise<this> {
     return await this._requestOk(this.queryOk, 'QUERY', url, options);
   }
 
   /**
-   * Current HTTP response.
+   * Current HTTP response, or WebSocket handshake response.
+   * @example
+   * // Custom assertion
+   * await ua.getOk('/');
+   * assert.equal(ua.res.statusMessage, 'OK');
    */
   get res(): UserAgentResponse {
     const res = this._res;
@@ -280,7 +380,14 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Send message or frame via WebSocket.
+   * Send WebSocket message.
+   * @example
+   * await ua.websocketOk('/echo');
+   * await ua.sendOk('hello');
+   *
+   * // JSON message
+   * await ua.websocketOk('/echo.json', {json: true});
+   * await ua.sendOk({hello: 'world'});
    */
   async sendOk(message: any): Promise<void> {
     await this.ws.send(message);
@@ -289,6 +396,10 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Current Server-Sent Event. Note that this property is EXPERIMENTAL and might change without warning!
+   * @example
+   * await ua.getSSEOk('/events');
+   * await ua.sseOk();
+   * const {id, type, text} = ua.sse;
    */
   get sse(): SSEEvent {
     const sse = this._sse;
@@ -298,6 +409,10 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Close Server-Sent Events connection. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * await ua.getSSEOk('/events');
+   * await ua.sseOk();
+   * await ua.sseFinishOk();
    */
   async sseFinishOk(): Promise<this> {
     await this._sseIterator.return?.();
@@ -309,6 +424,9 @@ export class TestUserAgent extends MockUserAgent {
   /**
    * Wait for Server-Sent Events connection to be closed by the server. Note that this method is EXPERIMENTAL and might
    * change without warning!
+   * @example
+   * await ua.getSSEOk('/events');
+   * await ua.sseFinishedOk();
    */
   async sseFinishedOk(): Promise<this> {
     const events = this._sseIterator;
@@ -320,6 +438,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check Server-Sent Event id for exact match. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * (await ua.sseOk()).sseIdIs('23');
    */
   sseIdIs(id: string | null): this {
     this.assert('strictEqual', [this.sse.id, id], 'exact match for SSE event id', this.sseIdIs);
@@ -328,6 +448,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `sseIdIs`. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * (await ua.sseOk()).sseIdIsnt('24');
    */
   sseIdIsnt(id: string | null): this {
     this.assert('notStrictEqual', [this.sse.id, id], 'no match for SSE event id', this.sseIdIsnt);
@@ -336,6 +458,10 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Wait for next Server-Sent Event to arrive. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * await ua.getSSEOk('/events');
+   * (await ua.sseOk()).sseTypeIs('greeting').sseTextIs('Hello World!');
+   * (await ua.sseOk()).sseTypeIs('farewell').sseTextIs('Goodbye World!');
    */
   async sseOk(): Promise<this> {
     const {done, value} = await this._sseIterator.next();
@@ -347,6 +473,8 @@ export class TestUserAgent extends MockUserAgent {
   /**
    * Check Server-Sent Event text for exact match. Note that this method is EXPERIMENTAL and might change without
    * warning!
+   * @example
+   * (await ua.sseOk()).sseTextIs('Hello World!');
    */
   sseTextIs(text: string): this {
     this.assert('strictEqual', [this.sse.text, text], 'exact match for SSE event text', this.sseTextIs);
@@ -355,6 +483,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `sseTextIs`. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * (await ua.sseOk()).sseTextIsnt('Bye World!');
    */
   sseTextIsnt(text: string): this {
     this.assert('notStrictEqual', [this.sse.text, text], 'no match for SSE event text', this.sseTextIsnt);
@@ -364,6 +494,8 @@ export class TestUserAgent extends MockUserAgent {
   /**
    * Check Server-Sent Event text for similar match. Note that this method is EXPERIMENTAL and might change without
    * warning!
+   * @example
+   * (await ua.sseOk()).sseTextLike(/Hello/);
    */
   sseTextLike(regex: RegExp): this {
     this.assert('match', [this.sse.text, regex], 'similar match for SSE event text', this.sseTextLike);
@@ -372,6 +504,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `sseTextLike`. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * (await ua.sseOk()).sseTextUnlike(/Bye/);
    */
   sseTextUnlike(regex: RegExp): this {
     this.assert('doesNotMatch', [this.sse.text, regex], 'no similar match for SSE event text', this.sseTextUnlike);
@@ -381,6 +515,8 @@ export class TestUserAgent extends MockUserAgent {
   /**
    * Check Server-Sent Event type for exact match. Note that this method is EXPERIMENTAL and might change without
    * warning!
+   * @example
+   * (await ua.sseOk()).sseTypeIs('greeting');
    */
   sseTypeIs(type: string): this {
     this.assert('strictEqual', [this.sse.type, type], 'exact match for SSE event type', this.sseTypeIs);
@@ -389,6 +525,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Opposite of `sseTypeIs`. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * (await ua.sseOk()).sseTypeIsnt('farewell');
    */
   sseTypeIsnt(type: string): this {
     this.assert('notStrictEqual', [this.sse.type, type], 'no match for SSE event type', this.sseTypeIsnt);
@@ -397,6 +535,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response status for exact match.
+   * @example
+   * (await ua.getOk('/does-not-exist')).statusIs(404);
    */
   statusIs(status: number): this {
     this.assert('strictEqual', [this.res.statusCode, status], `response status is ${status}`, this.statusIs);
@@ -404,7 +544,9 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Checks text content of the CSS selectors first matching HTML/XML element for similar match.
+   * Check text content of the first HTML/XML element matching the CSS selector for similar match.
+   * @example
+   * (await ua.getOk('/')).textLike('head > title', /Welcome/);
    */
   textLike(selector: string, regex: RegExp): this {
     this.assert(
@@ -417,7 +559,9 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Checks text content of the CSS selectors first matching HTML/XML element for no match.
+   * Opposite of `textLike`.
+   * @example
+   * (await ua.getOk('/')).textUnlike('head > title', /Bye/);
    */
   textUnlike(selector: string, regex: RegExp): this {
     this.assert(
@@ -431,6 +575,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response `Content-Type` header for exact match.
+   * @example
+   * (await ua.getOk('/')).typeIs('text/html; charset=utf-8');
    */
   typeIs(value: string): this {
     this.assert('strictEqual', [this.res.type, value], `Content-Type: ${value}`, this.typeIs);
@@ -439,6 +585,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check response `Content-Type` header for similar match.
+   * @example
+   * (await ua.getOk('/')).typeLike(/html/);
    */
   typeLike(regex: RegExp): this {
     this.assert('match', [this.res.type, regex], 'Content-Type is similar', this.typeLike);
@@ -446,7 +594,15 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Open a WebSocket connection with transparent handshake.
+   * Open a WebSocket connection and check for transport errors.
+   * @example
+   * await ua.websocketOk('/echo');
+   * await ua.sendOk('hello');
+   * assert.equal(await ua.messageOk(), 'echo: hello');
+   * await ua.closeOk(1000, '');
+   *
+   * // Handshake with subprotocols
+   * await ua.websocketOk('/ws', {protocols: ['test/1', 'test/2']});
    */
   async websocketOk(url: string | URL, options?: UserAgentWebSocketOptions): Promise<void> {
     const ws = (this._ws = await this.websocket(url, options));
@@ -461,6 +617,10 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Active WebSocket connection.
+   * @example
+   * // Send a ping frame
+   * await ua.websocketOk('/echo');
+   * await ua.ws.ping(Buffer.from('test'));
    */
   get ws(): WebSocket {
     const ws = this._ws;
@@ -470,6 +630,8 @@ export class TestUserAgent extends MockUserAgent {
 
   /**
    * Check if YAML response contains a value that can be identified using the given JSON Pointer.
+   * @example
+   * (await ua.getOk('/user.yaml')).yamlHas('/name');
    */
   yamlHas(pointer: string): this {
     const has = jsonPointer(yaml.load(this.body.toString()) as JSONValue, pointer) !== undefined;
@@ -478,8 +640,10 @@ export class TestUserAgent extends MockUserAgent {
   }
 
   /**
-   * Check the value extracted from YAML response using the given JSON Pointerr, which defaults to the root value if it
+   * Check the value extracted from YAML response using the given JSON Pointer, which defaults to the root value if it
    * is omitted.
+   * @example
+   * (await ua.getOk('/user.yaml')).yamlIs({name: 'Bender'}).yamlIs('Bender', '/name');
    */
   yamlIs(value: JSONValue, pointer = ''): this {
     const expected = jsonPointer(yaml.load(this.body.toString()) as JSONValue, pointer);

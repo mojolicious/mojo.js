@@ -3,20 +3,26 @@ import {ValidatorResult} from './validator/result.ts';
 import {Ajv, type ValidateFunction} from 'ajv';
 
 /**
- * JSON schema validator class.
+ * JSON schema validator class, based on `ajv`. Values are automatically converted to the expected type if possible.
  */
 export class Validator {
   _ajv = new Ajv({coerceTypes: 'array'});
 
   /**
-   * Add JSON schema.
+   * Add a named JSON schema for later use.
+   * @example
+   * app.validator.addSchema({type: 'object', properties: {id: {type: 'number'}}}, 'userForm');
+   * const validate = app.validator.schema('userForm');
    */
   addSchema(schema: JSONSchema, name?: string): void {
     this._ajv.addSchema(schema, name);
   }
 
   /**
-   * Get JSON schema validation function.
+   * Get JSON schema validation function, for a schema or the name of a schema that has been added before.
+   * @example
+   * const validate = app.validator.schema({type: 'object', properties: {id: {type: 'number'}}});
+   * const {isValid, errors} = validate({id: 'not a number'});
    */
   schema(schema: JSONSchema | string): ValidatorFunction {
     const ajv = this._ajv;

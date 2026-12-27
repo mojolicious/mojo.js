@@ -2,7 +2,13 @@
 import {ENTITIES} from './entities.ts';
 
 // Plain JSON
+/**
+ * Any value that can be represented in JSON.
+ */
 export type JSONValue = string | number | boolean | null | JSONValue[] | {[key: string]: JSONValue};
+/**
+ * Any object that can be represented in JSON.
+ */
 export type JSONObject = {[key: string]: JSONValue};
 
 type Hook = (...args: any[]) => any;
@@ -75,11 +81,14 @@ const UNQUOTED_RE = new RegExp('=\\s*([^;, ]*)', 'ys');
 
 /**
  * Safe string that should not be escaped.
+ * @example
+ * // "<p>Hello Mojo!</p>"
+ * xmlEscape(new SafeString('<p>Hello Mojo!</p>'));
  */
 export class SafeString extends String {}
 
 /**
- * AbortController exception class.
+ * Exception class for aborted operations.
  */
 export class AbortError extends Error {
   constructor(message = 'Aborted') {
@@ -89,13 +98,16 @@ export class AbortError extends Error {
 }
 
 /**
- * Async hook class.
+ * Async hook class, for extending objects with custom code.
  */
 export class AsyncHooks {
   _hooks: Record<string, Hook[]> = {};
 
   /**
-   * Add hook.
+   * Add hook, handlers run in the order they have been added.
+   * @example
+   * const hooks = new AsyncHooks();
+   * hooks.addHook('greet', async name => console.log(`Hello ${name}!`));
    */
   addHook(name: string, fn: Hook): void {
     if (this._hooks[name] === undefined) this._hooks[name] = [];
@@ -103,7 +115,13 @@ export class AsyncHooks {
   }
 
   /**
-   * Remove one or more hook handlers.
+   * Remove one or all handlers of a hook.
+   * @example
+   * // Remove one handler
+   * hooks.removeHook('greet', handler);
+   *
+   * // Remove all handlers
+   * hooks.removeHook('greet');
    */
   removeHook(name: string, fn?: Hook): void {
     const hooks = this._hooks;
@@ -115,7 +133,12 @@ export class AsyncHooks {
   }
 
   /**
-   * Run hook.
+   * Run hook, stops at the first handler that returns something other than `undefined` and returns that value.
+   * @example
+   * // "Hello Mojo!"
+   * const hooks = new AsyncHooks();
+   * hooks.addHook('greet', async name => `Hello ${name}!`);
+   * await hooks.runHook('greet', 'Mojo');
    */
   async runHook(name: string, ...args: any[]): Promise<any> {
     if (this._hooks[name] === undefined) return;
@@ -133,7 +156,13 @@ export class AsyncHooks {
 }
 
 /**
- * Capture STDOUT/STDERR output.
+ * Capture `STDOUT` output while a function is running, and optionally `STDERR` with the `stderr` option.
+ * @example
+ * // "Hello Mojo!"
+ * const output = await captureOutput(async () => {
+ *   process.stdout.write('Hello Mojo!');
+ * });
+ * output.toString();
  */
 export async function captureOutput(
   fn: () => Promise<void> | void,
@@ -174,7 +203,10 @@ export async function captureOutput(
 }
 
 /**
- * CSS unescape string.
+ * Unescape all escaped characters in CSS string.
+ * @example
+ * // "<div>"
+ * cssUnescape('\\3c div\\3e');
  */
 export function cssUnescape(value: string): string {
   return value.replaceAll('\\n', '').replace(/\\([0-9a-fA-F]{1,6})\s?/g, cssUnescapeReplace);
@@ -185,7 +217,13 @@ function cssUnescapeReplace(value: string): string {
 }
 
 /**
- * Decode URI component, but do not throw an exception if it fails.
+ * Decode URI component, returns `null` if it is invalid, instead of throwing an exception.
+ * @example
+ * // "foo bar"
+ * decodeURIComponentSafe('foo%20bar');
+ *
+ * // null
+ * decodeURIComponentSafe('foo%ff');
  */
 export function decodeURIComponentSafe(value: string): string | null {
   try {
@@ -197,13 +235,19 @@ export function decodeURIComponentSafe(value: string): string | null {
 
 /**
  * Escape string for use in a regular expression.
+ * @example
+ * // "mojo\.js\?"
+ * escapeRegExp('mojo.js?');
  */
 export function escapeRegExp(string: string) {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * Extract HTTP header field parameters until the first comma.
+ * Extract HTTP header field parameters until the first comma, and return them with the remaining value.
+ * @example
+ * // {"params":{"filename":"foo.txt","size":"23"},"remainder":", bar"}
+ * headerParams('; filename="foo.txt"; size=23, bar');
  */
 export function headerParams(value: string): {params: Record<string, string>; remainder: string} {
   const params: Record<string, string> = {};
@@ -229,13 +273,19 @@ export function headerParams(value: string): {params: Record<string, string>; re
 
 /**
  * Quote HTTP header field parameter.
+ * @example
+ * // ""foo \"bar\"""
+ * headerQuote('foo "bar"');
  */
 export function headerQuote(value: string): string {
   return '"' + value.replaceAll('\\', '\\\\').replaceAll('"', '\\"') + '"';
 }
 
 /**
- * Unquote HTTP header field parameter.
+ * Unquote HTTP header field parameter, values without quotes are not changed.
+ * @example
+ * // "foo "bar""
+ * headerUnquote('"foo \\"bar\\""');
  */
 export function headerUnquote(value: string): string {
   if (value.startsWith('"') !== true || value.endsWith('"') !== true) return value;
@@ -243,14 +293,21 @@ export function headerUnquote(value: string): string {
 }
 
 /**
- * HTML unescape string, with special rules for attribute values from the HTML Living Standard.
+ * Unescape all HTML character references in attribute value, with the special rules for attributes from the HTML Living
+ * Standard.
+ * @example
+ * // "/?foo=1&lt=2"
+ * htmlAttrUnescape('/?foo=1&lt=2');
  */
 export function htmlAttrUnescape(value: string): string {
   return value.replace(ENTITY_RE, (match, point, name) => htmlEntity(point, name, true));
 }
 
 /**
- * HTML unescape string.
+ * Unescape all HTML character references in string.
+ * @example
+ * // "<div>♥"
+ * htmlUnescape('&lt;div&gt;&hearts;');
  */
 export function htmlUnescape(value: string): string {
   return value.replace(ENTITY_RE, (match, point, name) => htmlEntity(point, name, false));
@@ -275,7 +332,14 @@ function htmlEntity(point: string | undefined, name: string, attr: boolean): str
 }
 
 /**
- * JSON pointers.
+ * Extract value from data structure with JSON Pointer, returns `undefined` if there is no such value. @see
+ * https://tools.ietf.org/html/rfc6901
+ * @example
+ * // "b"
+ * jsonPointer({foo: ['a', 'b']}, '/foo/1');
+ *
+ * // undefined
+ * jsonPointer({foo: ['a', 'b']}, '/bar');
  */
 export function jsonPointer(value: JSONValue, pointer: string): JSONValue | undefined {
   if (pointer.startsWith('/') === false) return pointer.length > 0 ? null : value;
@@ -297,7 +361,11 @@ export function jsonPointer(value: JSONValue, pointer: string): JSONValue | unde
 }
 
 /**
- * Helper function for sticky regex matching.
+ * Match sticky regular expression at the current offset, and move the offset to the end of the match.
+ * @example
+ * // "123"
+ * const input = {offset: 3, value: 'foo123'};
+ * stickyMatch(input, /\d+/y)[0];
  */
 export function stickyMatch(
   stringWithOffset: {offset: number; value: string},
@@ -310,7 +378,10 @@ export function stickyMatch(
 }
 
 /**
- * Tablify data structure.
+ * Turn rows into a table with aligned columns.
+ * @example
+ * // "a    b\nccc  d\n"
+ * tablify([['a', 'b'], ['ccc', 'd']]);
  */
 export function tablify(rows: string[][] = []): string {
   const spec: number[] = [];
@@ -329,6 +400,9 @@ export function tablify(rows: string[][] = []): string {
 
 /**
  * Escape all POSIX control characters except for `\n`.
+ * @example
+ * // "foo\x09bar\x0d\n"
+ * termEscape('foo\tbar\r\n');
  */
 export function termEscape(value: string): string {
   return [...value]
@@ -340,7 +414,11 @@ export function termEscape(value: string): string {
 }
 
 /**
- * Split URL with the official regular expression.
+ * Split URL into its components, those that are missing are empty strings.
+ * @example
+ * // "example.com:8080"
+ * const {scheme, authority, path, query, fragment} = urlSplit('https://example.com:8080/foo?bar=baz#yada');
+ * authority;
  */
 export function urlSplit(url: string): URLParts | null {
   const match = url.match(URL_RE);
@@ -356,7 +434,10 @@ export function urlSplit(url: string): URLParts | null {
 }
 
 /**
- * XML escape string, but exclude `SafeString` objects.
+ * Escape unsafe characters `&`, `<`, `>`, `"` and `'` in string, but do not escape `SafeString` objects.
+ * @example
+ * // "&lt;div&gt;"
+ * xmlEscape('<div>');
  */
 export function xmlEscape(value: string | SafeString): string {
   if (value instanceof SafeString) return value.toString();
@@ -368,7 +449,10 @@ function xmlEscapeReplace(char: string): string {
 }
 
 /**
- * XML unescape string.
+ * Unescape the characters escaped by `xmlEscape`.
+ * @example
+ * // "<div>"
+ * xmlUnescape('&lt;div&gt;');
  */
 export function xmlUnescape(value: string): string {
   return value.replace(/&(amp|lt|gt|quot|apos|#39);/g, xmlUnescapeReplace);

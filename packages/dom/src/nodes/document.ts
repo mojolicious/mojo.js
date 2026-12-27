@@ -1,6 +1,9 @@
 import {DoctypeNode} from './doctype.ts';
 import {ParentNode} from './parent.ts';
 
+/**
+ * Document node class.
+ */
 export class DocumentNode extends ParentNode {
   /**
    * Document mode.

@@ -25,15 +25,26 @@ type FormIterator = AsyncIterableIterator<[string, Readable, {filename: string; 
  */
 export class Body {
   /**
-   * Automatically decompress message body if necessary.
+   * Automatically decompress message body with `gzip` content encoding, defaults to `true`.
+   * @example
+   * // Keep the body compressed
+   * body.autoDecompress = false;
+   * const gzipped = await body.buffer();
    */
   autoDecompress = true;
   /**
    * HTTP headers.
+   * @example
+   * // Get all headers as an object
+   * const headers = body.headers.toObject();
    */
   headers: Headers;
   /**
-   * Maximum message body size in bytes, after decompression, unlimited by default.
+   * Maximum message body size in bytes, after decompression, unlimited by default. Larger bodies cause a
+   * `util.HTTPError` exception with status `413`.
+   * @example
+   * // Allow larger uploads for this request
+   * ctx.req.maxMessageSize = 1024 * 1024 * 1024;
    */
   maxMessageSize: number | undefined = undefined;
 
@@ -45,19 +56,35 @@ export class Body {
     this.headers = new Headers(headers);
   }
 
+  /**
+   * Iterate over the chunks of the message body.
+   * @example
+   * // Read body in chunks
+   * const parts = [];
+   * for await (const chunk of body) {
+   *   parts.push(chunk);
+   * }
+   * const buffer = Buffer.concat(parts);
+   */
   async *[Symbol.asyncIterator](): AsyncIterable<Buffer> {
     yield* this.createReadStream();
   }
 
   /**
    * Get message body as `Buffer` object.
+   * @example
+   * const buffer = await body.buffer();
    */
   async buffer(): Promise<Buffer> {
     return Buffer.concat(await this._consumeBody());
   }
 
   /**
-   * Get message body as a readable stream.
+   * Get message body as a readable stream, can only be used once.
+   * @example
+   * // Decode body as a stream
+   * const stream = body.createReadStream();
+   * stream.setEncoding('utf8').on('data', chunk => console.log(chunk));
    */
   createReadStream(): Readable {
     const stream = this._stream;
@@ -96,7 +123,7 @@ export class Body {
    *     parts.push(chunk);
    *   }
    *   const content = Buffer.concat(parts).toString();
-   *   console.write(`${fieldname}: ${content}`);
+   *   console.log(`${fieldname}: ${content}`);
    * }
    */
   async *files(options?: UploadOptions): AsyncIterableIterator<FileUpload> {
@@ -139,6 +166,10 @@ export class Body {
 
   /**
    * Get HTML message body as `@mojojs/dom` object.
+   * @example
+   * // Extract title
+   * const dom = await body.html();
+   * const title = dom.at('head > title').text();
    */
   async html(): Promise<DOM> {
     return new DOM(await this.text());
@@ -146,13 +177,23 @@ export class Body {
 
   /**
    * Get JSON message body as parsed data structure.
+   * @example
+   * // Extract value
+   * const data = await body.json();
+   * const name = data.user.name;
+   *
+   * // With type
+   * const user = await body.json<User>();
    */
   async json<T = JSONValue>(): Promise<T> {
     return JSON.parse((await this.buffer()).toString());
   }
 
   /**
-   * Pipe message body to writable stream.
+   * Pipe message body to writable stream, resolves once everything has been written.
+   * @example
+   * // Write body to a file
+   * await body.pipe(new Path('/tmp/body.txt').createWriteStream());
    */
   async pipe(writer: Writable): Promise<void> {
     // Like "stream.pipe()", never close the output of the process
@@ -162,6 +203,7 @@ export class Body {
 
   /**
    * Set HTTP header for message.
+   * @example
    * // Set Server header
    * body.set('Server', 'mojo.js');
    */
@@ -171,7 +213,12 @@ export class Body {
   }
 
   /**
-   * Get message body as string.
+   * Get message body as string, the charset defaults to `utf8`.
+   * @example
+   * const text = await body.text();
+   *
+   * // Different charset
+   * const text = await body.text('latin1');
    */
   async text(charset: BufferEncoding = 'utf8'): Promise<string> {
     return (await this.buffer()).toString(charset);
@@ -179,6 +226,10 @@ export class Body {
 
   /**
    * Get XML message body as `@mojojs/dom` object.
+   * @example
+   * // Extract title
+   * const dom = await body.xml();
+   * const title = dom.at('feed > title').text();
    */
   async xml(): Promise<DOM> {
     return new DOM(await this.text(), {xml: true});
@@ -186,6 +237,8 @@ export class Body {
 
   /**
    * Get YAML message body as parsed data structure.
+   * @example
+   * const data = await body.yaml();
    */
   async yaml(): Promise<unknown> {
     return yaml.load((await this.buffer()).toString());

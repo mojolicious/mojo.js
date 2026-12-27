@@ -22,6 +22,12 @@ interface FixOptions {
 const MAX_SOURCE_SIZE = 1048576;
 
 // Unmarked codes are from RFC 7231
+/**
+ * Standard messages for all HTTP status codes.
+ * @example
+ * // "Not Found"
+ * util.httpStatusMessages[404];
+ */
 export const httpStatusMessages: Record<number, string> = {
   100: 'Continue',
   101: 'Switching Protocols',
@@ -96,7 +102,7 @@ export const httpStatusMessages: Record<number, string> = {
  */
 export class HTTPError extends Error {
   /**
-   * HTTP status code.
+   * HTTP status code, used for the response if the exception has not been handled.
    */
   status: number;
 
@@ -108,7 +114,9 @@ export class HTTPError extends Error {
 }
 
 /**
- * Create directory for generator commands.
+ * Create directory for generator commands, relative to the current working directory.
+ * @example
+ * await util.cliCreateDir('src/controllers');
  */
 export async function cliCreateDir(path: string): Promise<void> {
   const dir = new Path(process.cwd(), ...path.split('/'));
@@ -123,7 +131,13 @@ export async function cliCreateDir(path: string): Promise<void> {
 }
 
 /**
- * Create file for generator commands.
+ * Create file for generator commands, relative to the current working directory. The content is a `@mojojs/template`
+ * template, and existing files will not be overwritten.
+ * @example
+ * await util.cliCreateFile('src/index.js', 'console.log("<%= name %>");\n', {name: 'Mojo'});
+ *
+ * // Executable file
+ * await util.cliCreateFile('run.sh', '#!/bin/sh\nnode src/index.js server\n', {}, {chmod: 0o744});
  */
 export async function cliCreateFile(
   path: string,
@@ -147,7 +161,12 @@ export async function cliCreateFile(
 }
 
 /**
- * Fix package.json file for generator commands.
+ * Add missing values to `package.json` file for generator commands, existing ones are preserved.
+ * @example
+ * await util.cliFixPackage({
+ *   scripts: {start: 'node src/index.js server'},
+ *   dependencies: {'@mojojs/core': '^6.0.0'}
+ * });
  */
 export async function cliFixPackage(options: FixOptions = {}): Promise<void> {
   const file = new Path(process.cwd(), 'package.json');
@@ -186,7 +205,9 @@ export async function cliFixPackage(options: FixOptions = {}): Promise<void> {
 }
 
 /**
- * Get mojo.js devDependencies.
+ * Get mojo.js `devDependencies` with a matching name, for use in generated applications.
+ * @example
+ * const deps = await util.devDependencies(/^(?:typescript|@types\/node)$/);
  */
 export async function devDependencies(regex: RegExp): Promise<Record<string, string>> {
   const pkg = JSON.parse((await Path.currentFile().dirname().sibling('package.json').readFile('utf8')).toString());
@@ -205,6 +226,12 @@ export async function devDependencies(regex: RegExp): Promise<Record<string, str
 /**
  * Escape value for use in a URL path, slashes are only preserved with the `slash` option. Note that this function is
  * EXPERIMENTAL and might change without warning!
+ * @example
+ * // "foo%2Fbar%20baz"
+ * util.escapePath('foo/bar baz');
+ *
+ * // "foo/bar%20baz"
+ * util.escapePath('foo/bar baz', {slash: true});
  */
 export function escapePath(value: string, options: {slash?: boolean} = {}): string {
   // These are also allowed in path segments (RFC 3986, section 3.3)
@@ -216,7 +243,15 @@ export function escapePath(value: string, options: {slash?: boolean} = {}): stri
 }
 
 /**
- * Generate exception context.
+ * Get location of an exception with the surrounding source code, or `null` if it is not available. The number of lines
+ * before and after the location defaults to `3`.
+ * @example
+ * // Show where the exception was thrown
+ * const context = await util.exceptionContext(error, {lines: 1});
+ * if (context !== null) {
+ *   console.log(`${context.file}:${context.line}`);
+ *   for (const {num, code} of context.source) console.log(`${num}: ${code}`);
+ * }
  */
 export async function exceptionContext(
   error: Error,
@@ -261,7 +296,13 @@ export async function exceptionContext(
 }
 
 /**
- * Load modules.
+ * Load the default exports of all JavaScript and TypeScript modules in the given directories, with relative paths as
+ * names.
+ * @example
+ * // Load "models/users.js" and "models/admin/roles.js"
+ * const models = await util.loadModules([app.home.child('models').toString()]);
+ * const users = models.users;
+ * const roles = models['admin/roles'];
  */
 export async function loadModules(dirs: string[]): Promise<Record<string, any>> {
   const modules: Record<string, any> = {};
@@ -284,6 +325,8 @@ export async function loadModules(dirs: string[]): Promise<Record<string, any>> 
 }
 
 /**
- * Sleep asynchronously.
+ * Sleep asynchronously for a number of milliseconds.
+ * @example
+ * await util.sleep(1000);
  */
 export const sleep = setTimeout;

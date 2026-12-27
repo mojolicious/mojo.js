@@ -4,23 +4,34 @@ import {UserAgentHeaders} from '../headers.ts';
 import DOM from '@mojojs/dom';
 
 /**
- * User-agent response class.
+ * User-agent response class for browsers.
  */
 export class BrowserResponse {
   /**
-   * Response body as a readable stream.
+   * Response body as a readable stream, or `null` if there is none.
+   * @example
+   * // Read body in chunks
+   * const reader = res.body.getReader();
+   * const {done, value} = await reader.read();
    */
   body: ReadableStream<Uint8Array> | null;
   /**
    * Response headers.
+   * @example
+   * // Get all headers as an object
+   * const headers = res.headers.toObject();
    */
   headers: UserAgentHeaders;
   /**
    * Response status code.
+   * @example
+   * if (res.statusCode === 404) console.log('Not found');
    */
   statusCode: number;
   /**
    * Response status message.
+   * @example
+   * console.log(`${res.statusCode} ${res.statusMessage}`);
    */
   statusMessage: string;
 
@@ -33,6 +44,8 @@ export class BrowserResponse {
 
   /**
    * Get response body as a `Uint8Array`.
+   * @example
+   * const bytes = await res.data();
    */
   async data(): Promise<Uint8Array> {
     const body = this.body;
@@ -42,6 +55,8 @@ export class BrowserResponse {
 
   /**
    * Create response from a Fetch API response.
+   * @example
+   * const res = BrowserResponse.fromWeb(await fetch('https://mojolicious.org'));
    */
   static fromWeb(res: WebResponse): BrowserResponse {
     const headers = UserAgentHeaders.fromWeb(res.headers);
@@ -49,7 +64,9 @@ export class BrowserResponse {
   }
 
   /**
-   * Get response header value.
+   * Get response header value, or `null` if the header does not exist.
+   * @example
+   * const type = res.get('Content-Type');
    */
   get(name: string): string | null {
     return this.headers.get(name);
@@ -57,6 +74,10 @@ export class BrowserResponse {
 
   /**
    * Parse response body as HTML with `@mojojs/dom`.
+   * @example
+   * // Extract title
+   * const dom = await res.html();
+   * const title = dom.at('head > title').text();
    */
   async html(): Promise<DOM> {
     return new DOM(await this.text());
@@ -64,6 +85,8 @@ export class BrowserResponse {
 
   /**
    * Check if response has a `4xx` response status code.
+   * @example
+   * if (res.isClientError) console.log('Something is wrong with the request');
    */
   get isClientError(): boolean {
     const statusCode = this.statusCode;
@@ -72,6 +95,8 @@ export class BrowserResponse {
 
   /**
    * Check if response has a `4xx` or `5xx` response status code.
+   * @example
+   * if (res.isError) throw new Error(`Request failed: ${res.statusCode}`);
    */
   get isError(): boolean {
     return this.isClientError || this.isServerError;
@@ -87,6 +112,8 @@ export class BrowserResponse {
 
   /**
    * Check if response has a `5xx` response status code.
+   * @example
+   * if (res.isServerError) console.log('Try again later');
    */
   get isServerError(): boolean {
     const statusCode = this.statusCode;
@@ -95,6 +122,8 @@ export class BrowserResponse {
 
   /**
    * Check if response has a `2xx` response status code.
+   * @example
+   * const data = res.isSuccess ? await res.json() : null;
    */
   get isSuccess(): boolean {
     const statusCode = this.statusCode;
@@ -103,20 +132,34 @@ export class BrowserResponse {
 
   /**
    * Parse response body as JSON.
+   * @example
+   * // Extract value
+   * const data = await res.json();
+   * const name = data.user.name;
+   *
+   * // With type
+   * const user = await res.json<User>();
    */
   async json<T = JSONValue>(): Promise<T> {
     return JSON.parse(await this.text());
   }
 
   /**
-   * Get response body as a string.
+   * Get response body as a string, the charset defaults to `utf-8`.
+   * @example
+   * const text = await res.text();
+   *
+   * // Different charset
+   * const text = await res.text('iso-8859-1');
    */
   async text(charset = 'utf-8'): Promise<string> {
     return new TextDecoder(charset).decode(await this.data());
   }
 
   /**
-   * Get `Content-Type` header value.
+   * Get `Content-Type` header value, or `null` if there is none.
+   * @example
+   * const type = res.type;
    */
   get type(): string | null {
     return this.get('Content-Type');
@@ -124,6 +167,10 @@ export class BrowserResponse {
 
   /**
    * Parse response body as XML with `@mojojs/dom`.
+   * @example
+   * // Extract title
+   * const dom = await res.xml();
+   * const title = dom.at('feed > title').text();
    */
   async xml(): Promise<DOM> {
     return new DOM(await this.text(), {xml: true});

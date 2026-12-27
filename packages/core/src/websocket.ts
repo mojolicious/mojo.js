@@ -19,15 +19,19 @@ declare interface WebSocketEventEmitter {
 }
 
 /**
- * WebSocket connection class.
+ * WebSocket connection class, used by servers and the user-agent.
  */
 class WebSocket extends EventEmitter implements WebSocketEventEmitter {
   /**
-   * WebSocket handshake.
+   * Response for WebSocket handshake, or `null` for connections accepted by a server.
+   * @example
+   * // Check negotiated subprotocol
+   * const ws = await ua.websocket('/ws', {protocols: ['foo', 'bar']});
+   * const protocol = ws.handshake.get('Sec-WebSocket-Protocol');
    */
   handshake: UserAgentResponse | null;
   /**
-   * JSON mode.
+   * JSON mode, to encode and decode all messages automatically.
    */
   jsonMode: boolean;
 
@@ -50,6 +54,13 @@ class WebSocket extends EventEmitter implements WebSocketEventEmitter {
     ws.on('pong', safeHandler.bind(this, 'pong'));
   }
 
+  /**
+   * Iterate over all messages until the connection is closed.
+   * @example
+   * for await (const message of ws) {
+   *   console.log(message);
+   * }
+   */
   async *[Symbol.asyncIterator](): AsyncIterableIterator<JSONValue | Buffer> {
     try {
       for await (const [message] of this._messageIterator()) {
@@ -61,7 +72,12 @@ class WebSocket extends EventEmitter implements WebSocketEventEmitter {
   }
 
   /**
-   * Close WebSocket connection.
+   * Close WebSocket connection, with optional status code and reason.
+   * @example
+   * ws.close();
+   *
+   * // With status code and reason
+   * ws.close(1000, 'Thanks!');
    */
   close(code?: number, reason?: string): void {
     this._ws.close(code, reason);
@@ -69,13 +85,26 @@ class WebSocket extends EventEmitter implements WebSocketEventEmitter {
 
   /**
    * Send WebSocket ping frame.
+   * @example
+   * // Keep connection alive
+   * await ws.ping(Buffer.from('ping'));
    */
   async ping(data: Buffer): Promise<void> {
     return await new Promise(resolve => this._ws.ping(data, undefined, () => resolve()));
   }
 
   /**
-   * Send WebSocket message.
+   * Send WebSocket message, strings are sent as text and `Buffer` objects as binary messages. In JSON mode all values
+   * will be serialized.
+   * @example
+   * // Text message
+   * await ws.send('Hello World!');
+   *
+   * // Binary message
+   * await ws.send(Buffer.from('Hello World!'));
+   *
+   * // JSON mode
+   * await ws.send({hello: 'world'});
    */
   async send(message: any): Promise<void> {
     if (this.jsonMode === false) return await new Promise(resolve => this._ws.send(message, () => resolve()));

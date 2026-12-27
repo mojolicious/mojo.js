@@ -2,7 +2,7 @@ import {format, type URL} from 'node:url';
 import {Cookie, CookieJar as ToughCookieJar, defaultPath, domainMatch, pathMatch} from 'tough-cookie';
 
 /**
- * Cookie jar class.
+ * Cookie jar class, based on `tough-cookie`.
  */
 export class CookieJar {
   /**
@@ -15,7 +15,7 @@ export class CookieJar {
   }
 
   /**
-   * Load cookies from storage.
+   * Get value for `Cookie` header from storage, or `null` if there are no cookies for this URL.
    */
   async loadCookies(url: URL): Promise<string | null> {
     const cookies = await this.storage.getCookies(this._cookieURL(url));
@@ -24,7 +24,7 @@ export class CookieJar {
   }
 
   /**
-   * Store cookies.
+   * Store cookies from `Set-Cookie` headers.
    */
   async storeCookies(url: URL, headers: string[]): Promise<void> {
     const cookieURL = this._cookieURL(url);

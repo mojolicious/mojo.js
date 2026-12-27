@@ -8,8 +8,14 @@ import {decodeURIComponentSafe, escapePath, httpStatusMessages} from './util.ts'
  * CGI class. Is this a joke? Yes. Could you use it in production anyway? Probably.
  */
 export class CGI {
+  /**
+   * Application to run.
+   */
   app: MojoApp;
 
+  /**
+   * Create a new CGI backend for application.
+   */
   constructor(app: MojoApp) {
     this.app = app;
   }
@@ -64,7 +70,10 @@ export class CGI {
   }
 
   /**
-   * Run CGI application.
+   * Run CGI application, the response is written to `STDOUT`.
+   * @example
+   * // Handle a single CGI request
+   * await new CGI(app).run();
    */
   async run(): Promise<void> {
     const {app} = this;

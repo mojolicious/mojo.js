@@ -80,6 +80,10 @@ All packages in this repository are released together with the same version and 
   * Fixed a bug where unencrypted responses could replace secure cookies in the cookie jar of `ctx.ua`.
   * Fixed a bug in `@mojojs/dom` where the content of `<iframe>`, `<noembed>`, `<noframes>` and `<xmp>` elements was not
     parsed as text.
+  * Fixed types of the tag helpers. `ctx.tags.style()` and `ctx.tag()` were missing, `ctx.tags.styleTag()` and
+    `ctx.tags.tag()` do not exist, and `ctx.tags.labelFor()` had an extra `ctx` argument.
+  * Fixed `ctx.respondTo()` to no longer send a second response, which failed and logged an error for every request with
+    a matching representation.
 
 ## v5.1.0 (2026-12-25)
 

@@ -5,11 +5,18 @@ import type {ValidationError} from '../types.ts';
  */
 export class ValidatorResult {
   /**
-   * Validation errors.
+   * Validation errors, empty if the value is valid.
+   * @example
+   * // Show error messages
+   * for (const {instancePath, message} of result.errors) {
+   *   console.log(`${instancePath} ${message}`);
+   * }
    */
   errors: ValidationError[];
   /**
-   * Validation result.
+   * Check if the value is valid.
+   * @example
+   * if (result.isValid === false) return ctx.render({text: 'Validation failed!', status: 400});
    */
   isValid: boolean;
 

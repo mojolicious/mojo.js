@@ -43,13 +43,21 @@ const BLOCK_RE = new RegExp(`^(.*?)<\\{${BLOCK_NAME}\\}>(.*?)$`);
 const BLOCK_REPLACE_RE = new RegExp(`<\\{\\{${BLOCK_NAME}\\}\\}>`, 'g');
 
 /**
- * Template class.
+ * Embedded JavaScript template class. Expressions are escaped with `<%= %>` and rendered as is with `<%== %>`, lines
+ * starting with `%` contain JavaScript code.
  */
 export default class Template {
   _escape: EscapeFunction;
   _fn: TemplateFunction | undefined = undefined;
   _source: Source;
 
+  /**
+   * Create a new template. The `escape` option can be used to replace the default XML escaping, and the `name` option
+   * to identify the template in error messages.
+   * @example
+   * // Template without escaping
+   * const template = new Template('Hello <%= name %>!', {escape: text => text, name: 'hello'});
+   */
   constructor(template: string | Template, options: TemplateOptions = {}) {
     if (typeof template === 'string') {
       this._escape = options.escape ?? xmlEscape;
@@ -62,7 +70,11 @@ export default class Template {
   }
 
   /**
-   * Compile template to an async function.
+   * Compile template to an async function, which can be used multiple times.
+   * @example
+   * // "Hello Mojo!"
+   * const fn = new Template('Hello <%= name %>!').compile();
+   * await fn({name: 'Mojo'});
    */
   compile(): TemplateFunction {
     if (this._fn === undefined) {
@@ -73,14 +85,21 @@ export default class Template {
   }
 
   /**
-   * Render template.
+   * Render template, values are available as variables in the template.
+   * @example
+   * // "&lt;Mojo&gt;"
+   * const template = new Template('<%= name %>');
+   * await template.render({name: '<Mojo>'});
    */
   render(data: Record<string, any> = {}): Promise<string> {
     return this.compile()(data);
   }
 
   /**
-   * Render template.
+   * Compile and render template in one step.
+   * @example
+   * // "1 2 3 "
+   * await Template.render('<% for (const i of list) { %><%= i %> <% } %>', {list: [1, 2, 3]});
    */
   static render(
     template: string | Template,
@@ -108,6 +127,13 @@ export default class Template {
   }
 }
 
+/**
+ * Tagged template literal for creating `Template` objects.
+ * @example
+ * // "Hello Mojo!"
+ * const template = tmpl`Hello <%= name %>!`;
+ * await template.render({name: 'Mojo'});
+ */
 export function tmpl(strings: TemplateStringsArray, ...values: any[]): Template {
   let template = '';
   for (let i = 0; i < strings.length; i++) {

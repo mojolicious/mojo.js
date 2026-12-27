@@ -25,38 +25,59 @@ function deriveKey(secret: string): Promise<crypto.CipherKey> {
 }
 
 /**
- * Session manager class.
+ * Session manager class, all session data is stored in encrypted cookies.
  */
 export class Session {
   /**
    * Name for session cookies, defaults to `mojo`.
+   * @example
+   * app.session.cookieName = 'myapp';
    */
   cookieName = 'mojo';
   /**
    * Path for session cookies, defaults to `/`.
+   * @example
+   * app.session.cookiePath = '/foo';
    */
   cookiePath = '/';
   /**
    * Default time for sessions to expire in seconds from now, defaults to `3600`. The expiration timeout gets refreshed
-   * for every request. Setting the value to `0` will allow sessions to persist until the browser window is closed,
-   * this can have security implications though.
+   * for every request that uses the session. Setting the value to `0` will allow sessions to persist until the browser
+   * window is closed, this can have security implications though. For more control you can also use the `expiration`
+   * and `expires` session values.
+   * @example
+   * // Expire after one week without activity
+   * app.session.expiration = 604800;
    */
   expiration = 3600;
   /**
-   * Set the `HttpOnly` value on all session cookies.
+   * Set the `HttpOnly` value on all session cookies, defaults to `true`.
+   * @example
+   * // Allow JavaScript to access session cookies
+   * app.session.httpOnly = false;
    */
   httpOnly = true;
   /**
    * Set the `Partitioned` value on all session cookies, to be used in accordance with the CHIPS amendment to RFC 6265.
-   * Note that this property is EXPERIMENTAL and might change without warning!
+   * Defaults to `false`. Note that this property is EXPERIMENTAL and might change without warning!
+   * @example
+   * // Partitioned cookies have to be secure
+   * app.session.partitioned = true;
+   * app.session.secure = true;
    */
   partitioned = false;
   /**
    * Set the `SameSite` value on all session cookies, defaults to `lax`.
+   * @example
+   * app.session.sameSite = 'strict';
    */
   sameSite: 'lax' | 'strict' | 'none' = 'lax';
   /**
-   * Set the secure flag on all session cookies, so that browsers send them only over HTTPS connections.
+   * Set the `Secure` value on all session cookies, so that browsers send them only over HTTPS connections. Defaults to
+   * `false`.
+   * @example
+   * // Only use session cookies with HTTPS in production
+   * app.session.secure = app.mode === 'production';
    */
   secure = false;
 
@@ -68,7 +89,10 @@ export class Session {
   }
 
   /**
-   * Decrypt cookie. An optional name can be used to bind the value to a specific cookie name.
+   * Decrypt cookie, returns `null` if none of the secrets match. An optional name can be used to bind the value to a
+   * specific cookie name.
+   * @example
+   * const value = await Session.decrypt(app.secrets, encrypted, 'mycookie');
    */
   static async decrypt(secrets: string[], encrypted: string, name = ''): Promise<string | null> {
     const match = encrypted.match(/^([^-]+)--([^-]+)--([^-]+)$/);
@@ -97,6 +121,10 @@ export class Session {
 
   /**
    * Encrypt cookie. An optional name can be used to bind the value to a specific cookie name.
+   * @example
+   * // Send an encrypted cookie
+   * const encrypted = await Session.encrypt(app.secrets[0], 'Hello Mojo!', 'mycookie');
+   * ctx.res.setCookie('mycookie', encrypted, {path: '/'});
    */
   static async encrypt(secret: string, value: string, name = ''): Promise<string> {
     const key = await deriveKey(secret);
@@ -109,7 +137,8 @@ export class Session {
   }
 
   /**
-   * Load session data from encrypted cookie.
+   * Load session data from encrypted cookie, usually called with `ctx.session()`. Returns `null` if there is no valid
+   * session.
    */
   async load(ctx: Context): Promise<SessionData | null> {
     const cookie = ctx.req.getCookie(this.cookieName);
@@ -134,7 +163,7 @@ export class Session {
   }
 
   /**
-   * Store session data in encrypted cookie.
+   * Store session data in encrypted cookie, usually called automatically.
    */
   async store(ctx: Context, data: SessionData): Promise<void> {
     if (typeof data.expires !== 'number') {

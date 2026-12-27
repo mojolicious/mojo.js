@@ -41,11 +41,15 @@ declare interface ContextEventEmitter {
 const ABSOLUTE = /^[a-zA-Z][a-zA-Z0-9]*:\/\//;
 
 /**
- * Context class.
+ * Context class, a new object is created for every HTTP request and WebSocket handshake, and passed to all actions,
+ * helpers and hooks.
  */
 class Context extends EventEmitter implements ContextEventEmitter {
   /**
    * Application this context belongs to.
+   * @example
+   * // Use application log
+   * ctx.app.log.debug('Hello Mojo!');
    */
   app: App;
   /**
@@ -76,11 +80,16 @@ class Context extends EventEmitter implements ContextEventEmitter {
     }
   );
   /**
-   * Format for HTTP exceptions ("html", "json", or "txt").
+   * Format for HTTP exceptions ("html", "json", or "txt"), defaults to the value of `app.exceptionFormat`.
+   * @example
+   * // Change exception format for all routes below "/api"
+   * const api = app.under('/api', async ctx => {
+   *   ctx.exceptionFormat = 'json';
+   * });
    */
   exceptionFormat: string;
   /**
-   * WebSocket JSON mode.
+   * WebSocket JSON mode, activated by `ctx.json()`.
    */
   jsonMode = false;
   /**
@@ -88,11 +97,11 @@ class Context extends EventEmitter implements ContextEventEmitter {
    * @example
    * // Pass logger with context to model
    * const log = ctx.log;
-   * ctx.model.users.create({name: 'kraih'}, log);
+   * ctx.models.users.create({name: 'kraih'}, log);
    */
   log: ChildLogger;
   /**
-   * Router dispatch plan.
+   * Router dispatch plan, or `null` if no route has matched yet.
    */
   plan: Plan | null = null;
   /**
@@ -126,7 +135,14 @@ class Context extends EventEmitter implements ContextEventEmitter {
    */
   res: ServerResponse;
   /**
-   * Non-persistent data storage and exchange for the current request.
+   * Non-persistent data storage and exchange for the current request, all values are also available in templates.
+   * @example
+   * // Get placeholder value
+   * const id = ctx.stash.id;
+   *
+   * // Pass a value to the template
+   * ctx.stash.title = 'Hello Mojo!';
+   * await ctx.render({view: 'welcome'});
    */
   stash: Record<string, any> = {};
 
@@ -156,7 +172,15 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Select best possible representation for resource.
+   * Select best possible representation for resource from `ext` stash value or `Accept` request header. Returns all
+   * acceptable formats, sorted by preference, or `null` if there are none.
+   * @example
+   * // Check if JSON is acceptable
+   * if (ctx.accepts(['json']) !== null) await ctx.render({json: {hello: 'world'}});
+   *
+   * // Get the preferred format
+   * const formats = ctx.accepts(['html', 'json']) ?? [];
+   * const format = formats[0];
    */
   accepts(allowed?: string[]): string[] | null {
     const formats = this.app.mime.detect(this.req.get('Accept') ?? '');
@@ -194,6 +218,10 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
   /**
    * Finish Server-Sent Events response. Note that this method is EXPERIMENTAL and might change without warning!
+   * @example
+   * // Close connection after a single event
+   * await ctx.writeSSE({text: 'Hello World!'});
+   * ctx.finishSSE();
    */
   finishSSE(): void {
     this._sse?.end();
@@ -247,7 +275,10 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Check if WebSocket connection has been accepted.
+   * Check if WebSocket connection has been accepted with `ctx.json()` or `ctx.plain()`.
+   * @example
+   * // Log rejected WebSocket handshakes
+   * if (ctx.isWebSocket && ctx.isAccepted === false) ctx.log.debug('WebSocket has been rejected');
    */
   get isAccepted(): boolean {
     return this.listenerCount('connection') > 0;
@@ -255,13 +286,19 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
   /**
    * Check if WebSocket connection has been established.
+   * @example
+   * if (ctx.isEstablished) await ctx.ws.send('Hello Mojo!');
    */
   get isEstablished(): boolean {
     return this._ws !== null;
   }
 
   /**
-   * Check if session is active.
+   * Check if session is active, which is the case after `ctx.session()` or `ctx.flash()` have been called. Only active
+   * sessions are stored with the response.
+   * @example
+   * // Avoid loading the session if it has not been used yet
+   * const user = ctx.isSessionActive ? (await ctx.session()).user : null;
    */
   get isSessionActive(): boolean {
     return this._session !== undefined;
@@ -269,6 +306,11 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
   /**
    * Check if HTTP request is a WebSocket handshake.
+   * @example
+   * // Use the same hook for requests and WebSockets
+   * app.addContextHook('dispatch:before', async ctx => {
+   *   ctx.log.debug(ctx.isWebSocket ? 'WebSocket handshake' : 'HTTP request');
+   * });
    */
   get isWebSocket(): boolean {
     return this.req.isWebSocket;
@@ -343,7 +385,7 @@ class Context extends EventEmitter implements ContextEventEmitter {
    * Send `302` redirect response.
    * @example
    * // Moved Permanently
-   * await ctx.redirect_to('some_route', {status: 301});
+   * await ctx.redirectTo('some_route', {status: 301});
    */
   async redirectTo(target: string, options: MojoURLOptions & {status?: number} = {}): Promise<void> {
     await this.res
@@ -379,7 +421,14 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Try to render dynamic content to string.
+   * Try to render dynamic content to string, takes the same options as `ctx.render()`. Returns `null` if nothing could
+   * be rendered.
+   * @example
+   * // Render view "mails/welcome.*.*" for use in an email
+   * const mail = await ctx.renderToString({view: 'mails/welcome'}, {name: 'Bender'});
+   *
+   * // Render inline template
+   * const text = await ctx.renderToString({inline: 'Hello <%= name %>!'}, {name: 'Mojo'});
    */
   async renderToString(options: MojoRenderOptions, stash?: Record<string, any>): Promise<string | null> {
     if (typeof options === 'string') options = {view: options};
@@ -389,7 +438,23 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Automatically select best possible representation for resource.
+   * Automatically select best possible representation for resource from `ext` stash value or `Accept` request header.
+   * If no representation could be found, the `any` fallback will be used, or an empty `204` response sent.
+   * @example
+   * // Everything else than "json" and "html" gets a "204" response
+   * await ctx.respondTo({
+   *   json: {json: {hello: 'world'}},
+   *   html: async ctx => {
+   *     await ctx.contentFor('header', '<meta name="author" content="sri">');
+   *     await ctx.render({view: 'hello'}, {message: 'world'});
+   *   }
+   * });
+   *
+   * // Use a fallback for everything else than "json"
+   * await ctx.respondTo({
+   *   json: {json: {hello: 'world'}},
+   *   any: {text: 'Hello World!'}
+   * });
    */
   async respondTo(spec: Record<string, MojoAction | MojoRenderOptions>): Promise<void> {
     const formats = this.accepts() ?? [];
@@ -402,33 +467,62 @@ class Context extends EventEmitter implements ContextEventEmitter {
     }
     if (handler === undefined && spec.any !== undefined) handler = spec.any;
 
-    if (handler !== undefined) {
-      if (typeof handler === 'function') {
-        await handler(this as unknown as MojoContext);
-      } else {
-        await this.render(handler);
-      }
+    if (handler === undefined) {
+      await this.res.status(204).send();
+    } else if (typeof handler === 'function') {
+      await handler(this as unknown as MojoContext);
+    } else {
+      await this.render(handler);
     }
-
-    await this.res.status(204).send();
   }
 
   /**
-   * Send static file.
+   * Send static file with support for `ETag`, `If-Modified-Since` and `Range`. Note that this method does not protect
+   * from traversing to parent directories.
+   * @example
+   * // Send a file from the application home directory
+   * await ctx.sendFile(ctx.home.child('files', 'report.pdf'));
+   *
+   * // Send file as download
+   * ctx.res.set('Content-Disposition', 'attachment; filename=report.pdf;');
+   * await ctx.sendFile(ctx.home.child('files', 'report.pdf'));
    */
   async sendFile(file: Path): Promise<void> {
     return await this.app.static.serveFile(this as unknown as MojoContext, file);
   }
 
   /**
-   * Get JSON schema validation function.
+   * Get JSON schema validation function, for a schema or the name of a schema that has been added to `app.validator`
+   * before.
+   * @example
+   * // Validate JSON request body
+   * const validate = ctx.schema({
+   *   $id: 'userForm',
+   *   type: 'object',
+   *   properties: {name: {type: 'string'}},
+   *   required: ['name']
+   * });
+   * const user = await ctx.req.json();
+   * const result = validate(user);
+   * if (result.isValid === false) await ctx.render({json: {errors: result.errors}, status: 400});
    */
   schema(schema: Record<string, any> | string): ValidatorFunction {
     return this.app.validator.schema(schema);
   }
 
   /**
-   * Persistent data storage for the next few requests.
+   * Persistent data storage for the next few requests, all session data gets serialized as JSON and stored in an
+   * encrypted cookie. Note that cookies are limited to about 4096 bytes by most browsers.
+   * @example
+   * // Store a value in the session
+   * const session = await ctx.session();
+   * session.user = 'kraih';
+   *
+   * // Expiration in seconds from now (persists between requests)
+   * session.expiration = 604800;
+   *
+   * // Delete the whole session by setting an expiration date in the past
+   * session.expires = 1;
    */
   async session(): Promise<SessionData> {
     if (this._session === undefined) this._session = (await this.app.session.load(this)) ?? {};
@@ -437,6 +531,13 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
   /**
    * HTTP/WebSocket user-agent shortcut.
+   * @example
+   * // Longer version
+   * const ua = ctx.app.ua;
+   *
+   * // Get data from a web service
+   * const res = await ctx.ua.get('https://example.com/data.json');
+   * await ctx.render({json: await res.json()});
    */
   get ua(): UserAgent {
     return this.app.ua;
@@ -470,7 +571,10 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Generate URL for static asset.
+   * Generate URL for static asset, file names with checksum are found automatically.
+   * @example
+   * // "/static/assets/app.js"
+   * const url = ctx.urlForAsset('app.js');
    */
   urlForAsset(path: string, options: MojoURLOptions = {}): string {
     return ABSOLUTE.test(path) === true ? path : this._urlForPath(this.app.static.assetPath(path), false, options);
@@ -478,6 +582,9 @@ class Context extends EventEmitter implements ContextEventEmitter {
 
   /**
    * Generate URL for static file.
+   * @example
+   * // "/static/images/logo.png"
+   * const url = ctx.urlForFile('images/logo.png');
    */
   urlForFile(path: string, options: MojoURLOptions = {}): string {
     return ABSOLUTE.test(path) === true ? path : this._urlForPath(this.app.static.filePath(path), false, options);
@@ -498,7 +605,10 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
-   * Established WebSocket connection.
+   * Established WebSocket connection, or `null` if there is none.
+   * @example
+   * // Send message if there is a connection
+   * await ctx.ws?.send('Hello Mojo!');
    */
   get ws(): WebSocket | null {
     return this._ws?.deref() ?? null;

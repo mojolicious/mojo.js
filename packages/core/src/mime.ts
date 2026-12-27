@@ -1,11 +1,14 @@
 import * as mime from 'mime-types';
 
 /**
- * MIME class.
+ * MIME type class, available as `app.mime`.
  */
 export class Mime {
   /**
-   * Custom MIME types.
+   * Custom MIME types, these have precedence over the built-in ones.
+   * @example
+   * // Add a custom MIME type
+   * app.mime.custom.foo = 'text/foo; charset=utf-8';
    */
   custom: Record<string, string> = {
     html: 'text/html; charset=utf-8',
@@ -17,7 +20,10 @@ export class Mime {
   _reverseCustom: Record<string, string> | undefined = undefined;
 
   /**
-   * Detect file extensions from `Accept` header value.
+   * Detect file extensions from `Accept` header value, sorted by preference.
+   * @example
+   * // ["json","html"]
+   * app.mime.detect('text/html;q=0.8, application/json');
    */
   detect(accepts: string): string[] {
     if (this._reverseCustom === undefined) {
@@ -46,7 +52,10 @@ export class Mime {
   }
 
   /**
-   * Get MIME type for file extension.
+   * Get MIME type for file extension, or `null` if it is unknown.
+   * @example
+   * // "text/plain; charset=utf-8"
+   * app.mime.extType('txt');
    */
   extType(ext: string): string | null {
     return this.custom[ext] ?? mime.types[ext] ?? null;
