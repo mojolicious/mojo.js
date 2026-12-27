@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
@@ -409,6 +410,99 @@ test('Path', async t => {
     assert.deepEqual(await temp8.exists(), true);
     await temp8[Symbol.asyncDispose]();
     assert.deepEqual(await temp8.exists(), false);
+  });
+
+  await t.test('tempFile', async t => {
+    await t.test('Create and destroy', async () => {
+      const file = await Path.tempFile();
+      assert.match(file.basename(), /^node-/);
+      assert.equal(await file.readFile('utf8'), '');
+      await file.writeFile('Hello Mojo!');
+      assert.equal(await file.readFile('utf8'), 'Hello Mojo!');
+      await file.destroy();
+      assert.equal(await file.exists(), false);
+
+      const file2 = Path.tempFileSync();
+      assert.match(file2.basename(), /^node-/);
+      assert.equal(file2.readFileSync('utf8'), '');
+      file2.writeFileSync('Hello Mojo!');
+      assert.equal(file2.readFileSync('utf8'), 'Hello Mojo!');
+      file2.destroySync();
+      assert.equal(file2.existsSync(), false);
+    });
+
+    await t.test('Default directory', async () => {
+      const dir = (await Path.tempDir()).dirname().toString();
+      assert.equal((await Path.tempFile()).dirname().toString(), dir);
+      assert.equal(Path.tempFileSync().dirname().toString(), dir);
+    });
+
+    await t.test('Directory and name prefix', async () => {
+      const dir = await Path.tempDir();
+      const file = await Path.tempFile({dir, name: 'mojo-'});
+      assert.equal(file.dirname().toString(), dir.toString());
+      assert.match(file.basename(), /^mojo-/);
+      const file2 = Path.tempFileSync({dir, name: 'mojo-'});
+      assert.equal(file2.dirname().toString(), dir.toString());
+      assert.match(file2.basename(), /^mojo-/);
+      assert.notEqual(file.toString(), file2.toString());
+
+      const file3 = await Path.tempFile({dir, name: ''});
+      assert.equal(file3.dirname().toString(), dir.toString());
+    });
+
+    await t.test('Relative directory', async () => {
+      const dir = await Path.tempDir();
+      const cwd = process.cwd();
+      process.chdir(dir.toString());
+      let file, file2;
+      try {
+        file = await Path.tempFile({dir: new Path('.')});
+        file2 = Path.tempFileSync({dir: new Path('.')});
+      } finally {
+        process.chdir(cwd);
+      }
+      assert.equal(file.isAbsolute(), true);
+      assert.equal(file2.isAbsolute(), true);
+      await file.destroy();
+      file2.destroySync();
+      assert.deepEqual(await fsPromises.readdir(dir.toString()), []);
+    });
+
+    await t.test('Missing directory', async () => {
+      const dir = (await Path.tempDir()).child('missing');
+      await assert.rejects(Path.tempFile({dir}), {code: 'ENOENT'});
+      assert.throws(() => Path.tempFileSync({dir}), {code: 'ENOENT'});
+    });
+
+    await t.test('Permissions', {skip: process.platform === 'win32'}, async () => {
+      const file = await Path.tempFile();
+      assert.equal((await file.stat()).mode & 0o077, 0);
+      assert.equal(Path.tempFileSync().statSync().mode & 0o077, 0);
+    });
+
+    await t.test('Explicit resource management', async () => {
+      const file = Path.tempFileSync();
+      file[Symbol.dispose]();
+      assert.equal(file.existsSync(), false);
+      const file2 = await Path.tempFile();
+      await file2[Symbol.asyncDispose]();
+      assert.equal(await file2.exists(), false);
+    });
+
+    await t.test('Removed when the process ends', async () => {
+      const dir = await Path.tempDir();
+      const script = `
+        const {default: Path} = await import(process.argv[1]);
+        const dir = new Path(process.argv[2]);
+        const files = [await Path.tempFile({dir}), Path.tempFileSync({dir})];
+        console.log(files.map(file => file.existsSync()).join());
+      `;
+      const module = new URL('../src/path.ts', import.meta.url).href;
+      const args = ['--input-type=module', '--eval', script, module, dir.toString()];
+      assert.equal(execFileSync(process.execPath, args, {encoding: 'utf8'}), 'true,true\n');
+      assert.deepEqual(await fsPromises.readdir(dir.toString()), []);
+    });
   });
 
   await t.test('callerFile', async () => {

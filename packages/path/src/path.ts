@@ -6,6 +6,7 @@
 /// <reference types="node" preserve="true" />
 import type EventEmitter from 'node:events';
 import type stream from 'node:stream';
+import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import os from 'node:os';
@@ -684,6 +685,40 @@ export default class Path {
   }
 
   /**
+   * Asynchronously create an empty temporary file, and return a `TempFile` object (`Path` subclass with `destroy` and
+   * `destroySync` methods). The file is removed automatically when the process ends.
+   * @example
+   * // Remove file once it is not needed anymore
+   * const file = await Path.tempFile();
+   * await file.writeFile('Hello World!');
+   * await file.destroy();
+   *
+   * // Remove file automatically at the end of the scope
+   * await using file = await Path.tempFile();
+   */
+  static async tempFile(options?: {dir?: Path; name?: string}): Promise<TempFile> {
+    const file = tempFilePath(options?.dir, options?.name);
+    await fsPromises.writeFile(file, '', {flag: 'wx', mode: 0o600});
+    tempDirCleanup.push(file);
+    return new TempFile(file);
+  }
+
+  /**
+   * Synchronously create an empty temporary file, and return a `TempFile` object (`Path` subclass with `destroy` and
+   * `destroySync` methods). The file is removed automatically when the process ends.
+   * @example
+   * const file = Path.tempFileSync();
+   * file.writeFileSync('Hello World!');
+   * file.destroySync();
+   */
+  static tempFileSync(options?: {dir?: Path; name?: string}): TempFile {
+    const file = tempFilePath(options?.dir, options?.name);
+    fs.writeFileSync(file, '', {flag: 'wx', mode: 0o600});
+    tempDirCleanup.push(file);
+    return new TempFile(file);
+  }
+
+  /**
    * Asynchronously create file if it does not exist, or change the modification and access time to the current time.
    * @example
    * await file.touch();
@@ -829,8 +864,41 @@ class TempDir extends Path {
   }
 }
 
+class TempFile extends Path {
+  async [Symbol.asyncDispose]() {
+    await this.destroy();
+  }
+
+  [Symbol.dispose]() {
+    this.destroySync();
+  }
+
+  /**
+   * Asynchronously remove temporary file.
+   */
+  async destroy(): Promise<void> {
+    await fsPromises.rm(this._path);
+    tempDirRemoved(this._path);
+  }
+
+  /**
+   * Synchronously remove temporary file.
+   */
+  destroySync(): void {
+    fs.rmSync(this._path);
+    tempDirRemoved(this._path);
+  }
+}
+
 function tempDirPrefix(dir?: Path, name?: string) {
   return path.join(dir === undefined ? os.tmpdir() : dir.toString(), name ?? 'node-');
+}
+
+function tempFilePath(dir?: Path, name?: string) {
+  const file = path.join(dir === undefined ? os.tmpdir() : dir.toString(), (name ?? 'node-') + randomUUID());
+
+  // The working directory might change before the file is removed
+  return path.resolve(file);
 }
 
 let tempDirCleanup: string[] = [];

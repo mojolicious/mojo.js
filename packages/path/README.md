@@ -40,6 +40,9 @@ const file = Path.callerFile();
 
 // Create a temporary directory (portable and secure)
 const dir = await Path.tempDir();
+
+// Create a temporary file (portable and secure)
+const file = await Path.tempFile();
 ```
 
 Paths will be automatically split and joined with the correct separator for the current operating system. For the
@@ -198,8 +201,25 @@ dir.destroySync();
 const dir = await Path.tempDir({dir: new Path('/tmp'), name: 'mojo-'});
 ```
 
+Temporary files work the same way, and are created empty.
+
+```js
+// Create a temporary file (async)
+const file = await Path.tempFile();
+await file.writeFile('Hello Mojo!');
+await file.destroy();
+
+// Create a temporary file (sync)
+const file = Path.tempFileSync();
+file.writeFileSync('Hello Mojo!');
+file.destroySync();
+
+// Create a temporary file inside of a specific directory with a name prefix
+const file = await Path.tempFile({dir: new Path('/tmp'), name: 'mojo-'});
+```
+
 If your version of Node supports the `using` keyword, or you are using TypeScript, you can also use that to clean up
-temporary directories for you.
+temporary directories and files for you.
 
 ```js
 // Create a temporary directory and delete it at end of scope (async)
@@ -209,6 +229,10 @@ await dir.child('test.txt').touch();
 // Create a temporary directory and delete it at end of scope (sync)
 using dir = Path.tempDirSync();
 dir.child('test.txt').touchSync();
+
+// Create a temporary file and delete it at end of scope (async)
+await using file = await Path.tempFile();
+await file.writeFile('Hello Mojo!');
 ```
 
 Everything is optimized for modern JavaScript with `async`/`await`.

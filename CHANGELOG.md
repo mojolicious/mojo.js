@@ -5,6 +5,11 @@ All packages in this repository are released together with the same version and 
 
 ## v6.0.1 (unreleased)
 
+### Features
+
+  * Added `Path.tempFile()` and `Path.tempFileSync()` methods to `@mojojs/path`, to create temporary files that are
+    removed automatically. (#215)
+
 ## v6.0.0 (2026-12-27)
 
 ### Breaking Changes
