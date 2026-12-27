@@ -1,17 +1,17 @@
-export function expandFormData<T extends {append: any}>(data: any, form: new () => T): T | undefined {
-  let formData: T | undefined;
+import type {UserAgentRequestOptions} from './types.ts';
 
-  if (data instanceof form) {
-    formData = data;
-  } else if (data !== undefined) {
-    formData = new form();
-    for (const [name, value] of Object.entries(data)) {
-      if (typeof value === 'string') {
-        formData.append(name, value);
-      } else {
-        const {content, filename} = value as {content: string | undefined; filename: string | undefined};
-        if (content !== undefined) formData.append(name, new Blob([content]), filename);
-      }
+export function expandFormData(data: UserAgentRequestOptions['formData']): FormData | undefined {
+  if (data === undefined || data instanceof FormData) return data;
+
+  const formData = new FormData();
+  for (const [name, value] of Object.entries(data)) {
+    if (typeof value === 'string') {
+      formData.append(name, value);
+    } else {
+      const {content, filename} = value;
+      if (content === undefined) continue;
+      const type = value.type ?? (content instanceof Blob ? content.type : undefined);
+      formData.append(name, new Blob([content], {type}), filename);
     }
   }
 

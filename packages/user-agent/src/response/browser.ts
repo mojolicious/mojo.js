@@ -116,6 +116,13 @@ export class BrowserResponse {
   }
 
   /**
+   * Get `Content-Type` header value.
+   */
+  get type(): string | null {
+    return this.get('Content-Type');
+  }
+
+  /**
    * Parse response body as XML with `@mojojs/dom`.
    */
   async xml(): Promise<DOM> {

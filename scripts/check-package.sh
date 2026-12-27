@@ -35,10 +35,10 @@ for pkg in "$root"/packages/*/test/support/package; do
   cd ..
 done
 
-# Browsers get their own types and a bundle without Node.js modules
+# Browsers get a bundle without Node.js modules
 cd user-agent
 npx tsc --ignoreConfig --noEmit --strict --target ES2023 --module preserve --moduleResolution bundler \
-  --customConditions browser --lib ESNext,DOM browser.ts
+  --lib ESNext,DOM browser.ts
 npx esbuild browser.ts --bundle --format=esm --platform=browser --outfile=browser.js
 echo 'Browser consumer works'
 cd ..

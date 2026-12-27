@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import {Writable} from 'node:stream';
 import test from 'node:test';
 import mojo, {Server, UserAgent} from '../src/core.ts';
 import {sleep} from '../src/util.ts';
 import Path from '@mojojs/path';
 import {captureOutput} from '@mojojs/util';
+import {CookieJar} from 'tough-cookie';
 
 test('UserAgent', async t => {
   const app = mojo();
@@ -19,7 +21,7 @@ test('UserAgent', async t => {
     return ctx.render({text: '', status: parseInt(ctx.req.query.get('status'))});
   });
 
-  app.get('/headers', ctx => {
+  app.any('/headers', ctx => {
     const name = ctx.req.query.get('header');
     const value = ctx.req.get(name) || 'fail';
     ctx.res.set('X-Test', 'works too');
@@ -93,6 +95,12 @@ test('UserAgent', async t => {
   app.any('/redirect/introspect/:code', ctx => ctx.redirectTo('introspect', {status: ctx.stash.code}));
 
   app.get('/gzip', ctx => ctx.render({text: 'a'.repeat(2048)}));
+
+  app.get('/cookie', ctx => {
+    const foo = ctx.req.getCookie('foo') ?? 'not present';
+    ctx.res.setCookie('foo', 'present');
+    return ctx.render({text: `Cookie: ${foo}`});
+  });
 
   app.get('/abort', async () => {
     // Do nothing
@@ -198,6 +206,24 @@ test('UserAgent', async t => {
     assert.equal(await res2.text(), 'works');
   });
 
+  await t.test('Headers (names in any case)', async () => {
+    const query = {header: 'Content-Type'};
+    const headers = {'content-type': 'application/vnd.mojo'};
+    const res = await ua.post('/headers', {query, headers, json: {hello: 'world'}});
+    assert.equal(await res.text(), 'application/vnd.mojo');
+    const res2 = await ua.post('/headers', {query, headers, yaml: {hello: 'world'}});
+    assert.equal(await res2.text(), 'application/vnd.mojo');
+    const res3 = await ua.post('/headers', {query, headers, form: {hello: 'world'}});
+    assert.equal(await res3.text(), 'application/vnd.mojo');
+
+    // The boundary has to match the body
+    const res4 = await ua.post('/headers', {query, headers, formData: {hello: 'world'}});
+    assert.match(await res4.text(), /^multipart\/form-data; boundary=/);
+
+    const res5 = await ua.get('/headers?header=Accept-Encoding', {headers: {'accept-encoding': 'identity'}});
+    assert.equal(await res5.text(), 'identity');
+  });
+
   await t.test('Body', async () => {
     const res = await ua.put('/body', {body: 'Body works!'});
     assert.equal(res.statusCode, 200);
@@ -218,6 +244,10 @@ test('UserAgent', async t => {
       parts.push(chunk);
     }
     assert.equal(Buffer.concat(parts).toString(), 'I ♥ Mojolicious!');
+
+    const res5 = await ua.put('/body', {body: new TextEncoder().encode('I ♥ Mojolicious!')});
+    assert.equal(res5.statusCode, 200);
+    assert.equal(await res5.text(), 'I ♥ Mojolicious!');
   });
 
   await t.test('Query', async () => {
@@ -260,6 +290,12 @@ test('UserAgent', async t => {
     const res4 = await ua.post('/form', {form: {foo: 'w(o-&2F%2F)r k  s', bar: '%&!@#$%^&*&&%'}});
     assert.equal(res4.statusCode, 200);
     assert.equal(await res4.text(), 'Form: w(o-&2F%2F)r k  s, %&!@#$%^&*&&%');
+
+    const formData = new FormData();
+    formData.append('foo', 'works');
+    const res5 = await ua.post('/form', {formData});
+    assert.equal(res5.statusCode, 200);
+    assert.equal(await res5.text(), 'Form: works, missing');
   });
 
   await t.test('Methods', async () => {
@@ -361,6 +397,14 @@ test('UserAgent', async t => {
     assert.equal(res2.statusCode, 200);
     assert.equal(res2.get('Connection'), 'keep-alive');
     assert.equal(await res2.text(), 'Hello World!');
+
+    ua.maxRedirects = 1;
+    const location = new URL('/hello', ua.baseURL).toString();
+    const redirected = await ua.post('/redirect/302', {query: {location}, agent: keepAlive});
+    assert.equal(redirected.statusCode, 200);
+    assert.equal(redirected.get('Connection'), 'keep-alive');
+    assert.equal(await redirected.text(), 'Hello World!');
+    ua.maxRedirects = 0;
     keepAlive.destroy();
 
     ua.httpTransport.agent = keepAlive;
@@ -524,6 +568,32 @@ test('UserAgent', async t => {
     assert.deepEqual(await res7.json(), {method: 'GET', headers: {test: 'five'}, body: ''});
   });
 
+  await t.test('Redirect (abort)', async () => {
+    ua.maxRedirects = 1;
+    const location = new URL('/abort', ua.baseURL).toString();
+    await assert.rejects(ua.post('/redirect/302', {query: {location}, signal: AbortSignal.timeout(100)}), {
+      name: 'AbortError'
+    });
+    ua.maxRedirects = 0;
+  });
+
+  await t.test('Cookie jar', async () => {
+    const {baseURL} = ua;
+
+    const ua2 = new UserAgent({baseURL});
+    assert.equal(await (await ua2.get('/cookie')).text(), 'Cookie: not present');
+    assert.equal(await (await ua2.get('/cookie')).text(), 'Cookie: present');
+
+    const ua3 = new UserAgent({baseURL, cookieJar: null});
+    assert.equal(await (await ua3.get('/cookie')).text(), 'Cookie: not present');
+    assert.equal(await (await ua3.get('/cookie')).text(), 'Cookie: not present');
+
+    const cookieJar = new CookieJar();
+    await cookieJar.setCookie('foo=custom', baseURL.toString());
+    const ua4 = new UserAgent({baseURL, cookieJar});
+    assert.equal(await (await ua4.get('/cookie')).text(), 'Cookie: custom');
+  });
+
   await t.test('HTML/XML', async () => {
     const res = await ua.get('/test.html');
     const html = await res.html();
@@ -574,6 +644,16 @@ test('UserAgent', async t => {
       parts.push(chunk);
     }
     assert.equal(Buffer.concat(parts).toString(), 'a'.repeat(2048));
+  });
+
+  await t.test('Pipe to failing stream', async () => {
+    const res = await ua.get('/hello');
+    const writer = new Writable({
+      write(chunk, encoding, cb) {
+        cb(new Error('Disk full'));
+      }
+    });
+    await assert.rejects(res.pipe(writer), /Disk full/);
   });
 
   const skip = parseInt(process.versions.node.split('.')[0]) > 16 ? {} : {skip: 'Timeouts require Node.js 18'};

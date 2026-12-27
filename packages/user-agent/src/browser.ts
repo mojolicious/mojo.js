@@ -9,7 +9,10 @@ export type {HTTPTransport, UserAgentOptions, UserAgentRequestOptions} from './t
 
 type UserAgentHook = (ua: BrowserUserAgent, ...args: any[]) => any;
 
-export default class BrowserUserAgent<R extends BrowserResponse = BrowserResponse> {
+/**
+ * HTTP user-agent for browsers.
+ */
+export default class BrowserUserAgent {
   /**
    * Base URL to be used to resolve all relative request URLs with.
    */
@@ -23,17 +26,12 @@ export default class BrowserUserAgent<R extends BrowserResponse = BrowserRespons
    */
   httpTransport: HTTPTransport;
   /**
-   * Maximum number of redirects to follow, defaults to `20` (only Node.js).
-   */
-  maxRedirects: number;
-  /**
    * Name of user-agent to send with `User-Agent` header.
    */
   name: string | undefined;
 
   constructor(options: UserAgentOptions = {}) {
     this.baseURL = options.baseURL;
-    this.maxRedirects = options.maxRedirects ?? 20;
     this.name = options.name;
 
     this.httpTransport = new FetchTransport();
@@ -50,62 +48,73 @@ export default class BrowserUserAgent<R extends BrowserResponse = BrowserRespons
   /**
    * Perform `DELETE` request.
    */
-  async delete(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async delete(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'DELETE', ...options});
   }
 
   /**
    * Perform `GET` request.
    */
-  async get(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async get(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'GET', ...options});
   }
 
   /**
    * Perform `HEAD` request.
    */
-  async head(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async head(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'HEAD', ...options});
   }
 
   /**
    * Perform `OPTIONS` request.
    */
-  async options(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async options(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'OPTIONS', ...options});
   }
 
   /**
    * Perform `PATCH` request.
    */
-  async patch(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async patch(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'PATCH', ...options});
   }
 
   /**
    * Perform `POST` request.
    */
-  async post(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async post(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'POST', ...options});
   }
 
   /**
    * Perform `PUT` request.
    */
-  async put(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<R> {
+  async put(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
     return await this.request({url, method: 'PUT', ...options});
+  }
+
+  /**
+   * Perform `QUERY` request.
+   */
+  async query(url: string | URL = '/', options: UserAgentRequestOptions = {}): Promise<BrowserResponse> {
+    return await this.request({url, method: 'QUERY', ...options});
   }
 
   /**
    * Perform HTTP request.
    */
-  async request(config: UserAgentRequestOptions): Promise<R> {
+  async request(config: UserAgentRequestOptions): Promise<BrowserResponse> {
     const filtered = this._filterConfig(config);
     await this.hooks.runHook('request', this, filtered);
-    let res = await this.httpTransport.request(filtered);
-    if (this.maxRedirects > 0) res = await this._handleRedirect(config, filtered.url, res);
-    // Subclasses with their own response type wrap the response
-    return res as R;
+
+    // Auth (UTF-8)
+    if (filtered.auth !== undefined && hasHeader(filtered.headers, 'Authorization') === false) {
+      const bytes = new TextEncoder().encode(filtered.auth);
+      filtered.headers.Authorization = 'Basic ' + btoa(String.fromCharCode(...bytes));
+    }
+
+    return await this.httpTransport.request(filtered);
   }
 
   _filterConfig(options: UserAgentRequestOptions): Record<string, any> {
@@ -130,63 +139,27 @@ export default class BrowserUserAgent<R extends BrowserResponse = BrowserRespons
     // Headers
     if (this.name !== undefined) config.headers['User-Agent'] = this.name;
 
-    // Auth (UTF-8)
-    if (config.auth !== undefined) {
-      const bytes = new TextEncoder().encode(config.auth);
-      config.headers.Authorization = 'Basic ' + btoa(String.fromCharCode(...bytes));
-    }
-
     // Body
-    const hasType = Object.keys(config.headers).some(name => name.toLowerCase() === 'content-type');
+    const hasType = hasHeader(config.headers, 'Content-Type');
     if (config.json !== undefined) {
       if (hasType === false) config.headers['Content-Type'] = 'application/json';
       config.body = JSON.stringify(config.json);
     } else if (config.form !== undefined) {
       if (hasType === false) config.headers['Content-Type'] = 'application/x-www-form-urlencoded';
       config.body = new URLSearchParams(config.form).toString();
+    } else if (config.formData !== undefined) {
+      // Only "fetch" knows the boundary
+      for (const name of Object.keys(config.headers)) {
+        if (name.toLowerCase() === 'content-type') delete config.headers[name];
+      }
     }
 
     return config;
   }
+}
 
-  async _handleRedirect(config: Record<string, any>, base: URL, res: BrowserResponse): Promise<BrowserResponse> {
-    const redirected: number = config.redirected ?? 0;
-    if (redirected >= this.maxRedirects) return res;
-
-    const location = res.get('Location');
-    if (location === null) return res;
-    const url = new URL(location, base);
-
-    // Credentials must not leak to other hosts (header names are case-insensitive)
-    const remove = ['authorization', 'cookie', 'host', 'referer'];
-    const headers: Record<string, string> = {...config.headers};
-
-    // New followup request
-    if (res.statusCode === 301 || res.statusCode === 302 || res.statusCode === 303) {
-      for (const name of Object.keys(headers)) {
-        const lowerCase = name.toLowerCase();
-        if (remove.includes(lowerCase) || lowerCase.startsWith('content-')) delete headers[name];
-      }
-
-      const newConfig = {
-        headers,
-        method: res.statusCode === 303 || config.method === 'POST' ? 'GET' : config.method,
-        redirected: redirected + 1,
-        signal: config.signal,
-        url
-      };
-      return this.request(newConfig);
-
-      // Same request again
-    } else if (res.statusCode === 307 || res.statusCode === 308) {
-      for (const name of Object.keys(headers)) {
-        if (remove.includes(name.toLowerCase())) delete headers[name];
-      }
-
-      const sameConfig = {...config, auth: undefined, headers, query: undefined, redirected: redirected + 1, url};
-      return this.request(sameConfig);
-    }
-
-    return res;
-  }
+// Header names are case-insensitive
+function hasHeader(headers: Record<string, string>, name: string): boolean {
+  const lowerCase = name.toLowerCase();
+  return Object.keys(headers).some(key => key.toLowerCase() === lowerCase && headers[key] !== undefined);
 }

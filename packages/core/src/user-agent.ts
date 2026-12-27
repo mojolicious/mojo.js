@@ -1,6 +1,8 @@
 import type {UserAgentOptions, UserAgentRequestOptions, UserAgentWebSocketOptions} from './types.ts';
 import type {UserAgentResponse} from './user-agent/response.ts';
 import type {WebSocket} from './websocket.ts';
+import http from 'node:http';
+import https from 'node:https';
 import {URL} from 'node:url';
 import {CookieJar} from './user-agent/cookie-jar.ts';
 import {HTTPTransport} from './user-agent/transport/http.ts';
@@ -56,7 +58,10 @@ class UserAgent {
   wsTransport = new WSTransport();
 
   constructor(options: UserAgentOptions = {}) {
+    const {cookieJar} = options;
+
     this.baseURL = options.baseURL;
+    if (cookieJar !== undefined) this.cookieJar = cookieJar === null ? null : new CookieJar(cookieJar);
     this.maxRedirects = options.maxRedirects ?? 0;
     this.name = options.name;
   }
@@ -146,7 +151,7 @@ class UserAgent {
     await this.hooks.runHook('request', this, filtered);
 
     if (typeof filtered.body === 'string') filtered.body = Buffer.from(filtered.body);
-    if (filtered.body instanceof Buffer) filtered.headers['Content-Length'] = Buffer.byteLength(filtered.body);
+    if (filtered.body instanceof Uint8Array) filtered.headers['Content-Length'] = Buffer.byteLength(filtered.body);
 
     const transport = filtered.url.protocol === 'https:' ? this.httpsTransport : this.httpTransport;
     let res = await transport.request(filtered);
@@ -174,16 +179,15 @@ class UserAgent {
     const filtered = await this._filterSharedConfig(config);
 
     // Body
+    const hasType = hasHeader(filtered.headers, 'Content-Type');
     if (filtered.json !== undefined) {
-      if (filtered.headers['Content-Type'] === undefined) filtered.headers['Content-Type'] = 'application/json';
+      if (hasType === false) filtered.headers['Content-Type'] = 'application/json';
       filtered.body = JSON.stringify(filtered.json);
     } else if (filtered.yaml !== undefined) {
-      if (filtered.headers['Content-Type'] === undefined) filtered.headers['Content-Type'] = 'text/yaml';
+      if (hasType === false) filtered.headers['Content-Type'] = 'text/yaml';
       filtered.body = yaml.dump(filtered.yaml);
     } else if (filtered.form !== undefined) {
-      if (filtered.headers['Content-Type'] === undefined) {
-        filtered.headers['Content-Type'] = 'application/x-www-form-urlencoded';
-      }
+      if (hasType === false) filtered.headers['Content-Type'] = 'application/x-www-form-urlencoded';
       filtered.body = new URLSearchParams(filtered.form).toString();
     } else if (filtered.formData !== undefined) {
       const multipart = new Response(this._formData(filtered.formData));
@@ -216,7 +220,7 @@ class UserAgent {
 
     // Headers
     if (this.name !== undefined) config.headers['User-Agent'] = this.name;
-    if (config.headers['Accept-Encoding'] === undefined) config.headers['Accept-Encoding'] = 'gzip';
+    if (hasHeader(config.headers, 'Accept-Encoding') === false) config.headers['Accept-Encoding'] = 'gzip';
     if (this.cookieJar !== null && config.withJar !== false) {
       const cookies = await this.cookieJar.loadCookies(config.url);
       if (cookies !== null) config.headers.Cookie = cookies;
@@ -225,7 +229,9 @@ class UserAgent {
     return config;
   }
 
-  _formData(values: Record<string, string | Upload> = {}): FormData {
+  _formData(values: Record<string, string | Upload> | FormData = {}): FormData {
+    if (values instanceof FormData) return values;
+
     const form = new FormData();
     for (const [name, value] of Object.entries(values)) {
       if (typeof value === 'string') {
@@ -253,6 +259,10 @@ class UserAgent {
     const remove = ['authorization', 'cookie', 'host', 'proxy-authorization', 'referer'];
     const headers: Record<string, string> = {...config.headers};
 
+    // Plain agents only support one protocol, but others could be proxies that must not be bypassed
+    const isPlain = [http.Agent, https.Agent].includes(config.agent?.constructor);
+    const agent = isPlain === true && url.protocol !== base.protocol ? undefined : config.agent;
+
     // New followup request
     if (res.statusCode === 301 || res.statusCode === 302 || res.statusCode === 303) {
       for (const name of Object.keys(headers)) {
@@ -261,10 +271,15 @@ class UserAgent {
       }
 
       const newConfig = {
+        agent,
+        ca: config.ca,
         headers,
         insecure: config.insecure,
         method: res.statusCode === 303 || config.method === 'POST' ? 'GET' : config.method,
         redirected: redirected + 1,
+        servername: config.servername,
+        signal: config.signal,
+        socketPath: config.socketPath,
         url,
         withJar: config.withJar
       };
@@ -276,7 +291,15 @@ class UserAgent {
         if (remove.includes(name.toLowerCase())) delete headers[name];
       }
 
-      const sameConfig = {...config, auth: undefined, headers, query: undefined, redirected: redirected + 1, url};
+      const sameConfig = {
+        ...config,
+        agent,
+        auth: undefined,
+        headers,
+        query: undefined,
+        redirected: redirected + 1,
+        url
+      };
       return this.request(sameConfig);
     }
 
@@ -290,6 +313,12 @@ class UserAgent {
   ): Promise<UserAgentResponse> {
     return await this.request({url, method, ...options});
   }
+}
+
+// Header names are case-insensitive
+function hasHeader(headers: Record<string, string>, name: string): boolean {
+  const lowerCase = name.toLowerCase();
+  return Object.keys(headers).some(key => key.toLowerCase() === lowerCase && headers[key] !== undefined);
 }
 
 export {UserAgent};

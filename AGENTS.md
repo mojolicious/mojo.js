@@ -40,8 +40,12 @@ We are conservative about new features, and most of the work is in keeping what 
 - We follow Semantic Versioning, so existing features only change in a major release, or to fix a serious security
   issue. New API can be marked as `EXPERIMENTAL` in its documentation.
 - No new dependencies.
-- `@mojojs/dom`, `@mojojs/util` and `packages/user-agent/src/browser.ts` also run in browsers, so they and everything
-  they import have to work without Node.js modules.
+- `@mojojs/dom`, `@mojojs/util` and `@mojojs/user-agent` also run in browsers, so they and everything they import have
+  to work without Node.js modules.
+- There are two user-agents, one per platform, and neither replaces the other. `UserAgent` in `packages/core` is for
+  Node.js and uses `node:http`, `@mojojs/user-agent` is for browsers and uses `fetch`. They share no code, but the same
+  call has to do the same in both. So when you fix a bug or add a feature in one, check the other, and do the same there
+  if the platform allows it. That includes their header classes, `Headers` and `UserAgentHeaders`.
 - Make the smallest change that solves the problem. No refactoring on the side, and no changes without a clear benefit.
 
 ## Code

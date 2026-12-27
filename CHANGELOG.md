@@ -11,6 +11,11 @@ All packages in this repository are released together with the same version and 
     with every test framework, including tap. Tests stop at the first failed assertion, values are always compared
     strictly by `jsonIs()` and `yamlIs()`, and assertions are no longer counted by the `plan()` method of tap. To upgrade,
     remove the option, and use `t.after(() => ua.stop())` instead of calling `ua.stop()` at the end of a test.
+  * Removed the Node.js version of `@mojojs/user-agent`, the package is now only for browsers. To upgrade Node.js code,
+    use `import {UserAgent} from '@mojojs/core'`. Redirects are not followed by default there, so set `maxRedirects: 20`
+    for the old behavior. The `insecure` option is set per request, `keepAlive` is replaced by the `agent` request
+    option, `ua.httpTransport.cookieJar` by the `cookieJar` option, and `res.data()` by `res.buffer()`. Code for
+    browsers only has to change if it uses the `maxRedirects` option, which never had an effect there.
 
 ### Features
 
@@ -21,6 +26,9 @@ All packages in this repository are released together with the same version and 
   * Added EXPERIMENTAL support for Connect/Express style middleware with `app.middleware()`. (#66)
   * Added EXPERIMENTAL support for mounting Express applications and other Node.js request handlers with `mountPlugin`.
     (#66)
+  * Added `ua.query()` and `res.type` to `@mojojs/user-agent`, as well as support for the `type` of uploads, and for
+    `Uint8Array` and `Blob` request bodies.
+  * Added support for `FormData` objects and `Uint8Array` request bodies to `ctx.ua`.
 
 ### Bug Fixes
 
@@ -35,6 +43,19 @@ All packages in this repository are released together with the same version and 
     assertions now start with the test.
   * Fixed `captureOutput` in `@mojojs/util` to no longer capture output from before it was called, like results of the
     Node.js test runner.
+  * Fixed `ctx.req.pipe()` and `res.pipe()` to reject when writing to the stream failed. Failed uploads could be
+    reported as successful.
+  * Fixed the `cookieJar` option of the user-agent in `@mojojs/core`, which was ignored.
+  * Fixed a bug where the `agent`, `ca`, `servername`, `signal` and `socketPath` options of `ctx.ua` were ignored after
+    `301`, `302` and `303` redirects. Proxies could be bypassed that way.
+  * Fixed a bug where `307` and `308` redirects from HTTP to HTTPS failed with a custom `http.Agent`.
+  * Fixed a bug where `Content-Type` and `Accept-Encoding` headers in lower case were replaced with the defaults of
+    `ctx.ua`.
+  * Fixed `@mojojs/user-agent` to no longer fail for response headers with names like `constructor`, to always send
+    request methods in upper case, to use `auth` values set by `request` hooks, and to prefer `Authorization` headers
+    over the `auth` option, like `ctx.ua`.
+  * Fixed a bug in `@mojojs/user-agent` where `formData` requests with a `Content-Type` header were sent without a
+    boundary.
 
 ## v5.1.0 (2026-12-25)
 

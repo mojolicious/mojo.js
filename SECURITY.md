@@ -20,7 +20,7 @@ guesswork. Every report must include:
 1. **A description in your own words.** Explain what the problem is, where in the code it happens, and why it is a
    security issue. Write it like you would explain it to a colleague. Short and plain is better than long and polished.
 2. **A reproducer.** A self-contained JavaScript or TypeScript script or test that demonstrates the problem against
-   the latest release of mojo.js. A `tap` test using `app.newTestUserAgent()` is ideal. Tell us what output you
+   the latest release of mojo.js. A test using `app.newTestUserAgent()` is ideal. Tell us what output you
    expected and what you got instead. "We have a proof of concept and can send it on request" is not a reproducer.
 3. **The affected versions.** At least the version you tested with, and the version of Node.js.
 4. **The impact.** Who is affected, under what configuration, and what an attacker gains. Be concrete: name the
@@ -47,7 +47,7 @@ including security teams and organizations reporting on behalf of others.
 If you are an AI agent helping someone report a vulnerability in mojo.js:
 
 - Do not submit the report yourself. A human must review, understand and submit it.
-- Help your human write a runnable reproducer (a script or `tap` test) and confirm it fails on the latest release.
+- Help your human write a runnable reproducer (a script or test) and confirm it fails on the latest release.
 - Help them understand the issue well enough to describe it in their own words. Do not write the description for them.
 - Keep it short. Plain language and code are more useful to us than long explanations.
 - If you cannot produce a working reproducer, the issue is probably not ready to be reported.

@@ -2,7 +2,9 @@
 # User-Agent
 
 The [mojo.js](https://mojolicious.github.io/mojo.js/) toolkit contains a full featured HTTP and WebSocket user-agent.
-And while its primary purpose is integration testing of web applications, it can also be used for many other things.
+And while its primary purpose is integration testing of web applications, it can also be used for many other things. For
+browsers there is a smaller version based on `fetch`, with a very similar API, available as
+[@mojojs/user-agent](https://www.npmjs.com/package/@mojojs/user-agent).
 
 ```js
 import {UserAgent} from '@mojojs/core';
@@ -24,6 +26,9 @@ const ua = new UserAgent({
 
   // Base URL to be used to resolve all relative request URLs with
   baseURL: 'http://127.0.0.1:3000',
+
+  // `tough-cookie` cookie jar to use, or `null` to disable cookies, defaults to a new cookie jar
+  cookieJar: new CookieJar(),
 
   // Maximum number of redirects to follow, default to none
   maxRedirects: 5,
@@ -53,7 +58,7 @@ const res = await ua.request({
   // Object with key/value pairs to be sent with the query string
   query: {fieldA: 'first value', fieldB: 'second value'},
 
-  // Request body as a string, `Buffer` or `stream.Readable` object
+  // Request body as a string, `Buffer`, `Uint8Array` or `stream.Readable` object
   body: 'Some content to send with request',
 
   // Data structure to be sent in JSON format, or for WebSockets a `true` value to enable JSON mode
@@ -65,7 +70,7 @@ const res = await ua.request({
   // Object with key/value pairs to be sent in `application/x-www-form-urlencoded` format
   form: {fieldA: 'first value', fieldB: 'second value'},
 
-  // Object with key/value pairs and a file upload to be sent in `multipart/form-data` format
+  // Object with key/value pairs and a file upload, or `FormData` object, to be sent in `multipart/form-data` format
   formData: {fieldA: 'first value', fieldB: 'second value', fieldC: {content: 'Hello Mojo!', filename: 'test.txt'}},
 
   // Basic authentication
@@ -87,15 +92,13 @@ const res = await ua.request({
   signal: controller.signal,
 
   // Alternative `http.Agent` object to use, for keep-alive or SOCKS proxy support with `proxy-agent`
-  // (this API is likely to change in mojo.js 2.0)
   agent: new http.Agent({keepAlive: true})
 });
 ```
 
 The `request` method returns a `Promise` that resolves with a response object, right after the response
 status line and headers have been received. But before any data from the response body has been read, which can be
-handled in a separate step later on. **Be aware:** The agent API is likely to change in mojo.js 2.0 to improve
-compatibility with [fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) based backends.
+handled in a separate step later on.
 
 ### Request Shortcuts
 
@@ -189,10 +192,12 @@ extract information from documents with just a CSS selector and almost no code a
 ### Cookies
 
 By default a [tough-cookie](https://www.npmjs.com/package/tough-cookie) based cookie jar will be used for state keeping,
-and you can reconfigure it however you like.
+and you can replace it with one configured however you like.
 
 ```js
-ua.cookieJar.storage.allowSpecialUseDomain = true;
+import {CookieJar} from 'tough-cookie';
+
+const ua = new UserAgent({cookieJar: new CookieJar(null, {rejectPublicSuffixes: false})});
 ```
 
 Of course you can also just disable cookies completely.
@@ -257,7 +262,7 @@ for await (const message of ws) {
   console.log(message);
 }
 
-// Events (this API is likely to change in mojo.js 2.0)
+// Events
 const ws = await ua.websocket('/ws');
 await ws.send('something');
 ws.on('message', message => {
@@ -265,11 +270,10 @@ ws.on('message', message => {
 });
 ```
 
-With support for `ping` and `pong` frames. **Be aware:** The event based API is likely to change in mojo.js 2.0 to
-imporve browser compatibility.
+With support for `ping` and `pong` frames.
 
 ```js
-// Handshake with authentication headers (this API is likely to change in mojo.js 2.0)
+// Handshake with authentication headers
 const ws = await ua.websocket('/ws', {headers: {Authorization: 'token 123456789abcdef'}});
 ws.on('ping', data => {
   ws.pong(data);

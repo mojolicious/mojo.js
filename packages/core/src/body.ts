@@ -1,6 +1,7 @@
 import type {JSONValue, UploadOptions} from './types.ts';
 import {on} from 'node:events';
 import {type Readable, Transform, type Writable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
 import zlib from 'node:zlib';
 import {Params} from './body/params.ts';
 import {Headers} from './headers.ts';
@@ -154,9 +155,9 @@ export class Body {
    * Pipe message body to writable stream.
    */
   async pipe(writer: Writable): Promise<void> {
-    return await new Promise((resolve, reject) => {
-      this.createReadStream().on('error', reject).pipe(writer).on('unpipe', resolve);
-    });
+    // Like "stream.pipe()", never close the output of the process
+    const end = writer !== process.stdout && writer !== process.stderr;
+    await pipeline(this.createReadStream(), writer, {end});
   }
 
   /**

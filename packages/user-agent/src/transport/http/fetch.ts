@@ -4,13 +4,14 @@ import {expandFormData} from '../../utils.ts';
 
 export class FetchTransport {
   async request(options: UserAgentRequestOptions): Promise<BrowserResponse> {
-    const formData = expandFormData(options.formData, FormData);
+    const formData = expandFormData(options.formData);
 
     return BrowserResponse.fromWeb(
       await fetch(options.url ?? '', {
         body: formData !== undefined ? formData : options.body,
         headers: options.headers,
-        method: options.method,
+        // Only some methods are normalized by the Fetch Standard
+        method: options.method?.toUpperCase(),
         signal: options.signal
       })
     );

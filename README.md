@@ -123,7 +123,7 @@ This repository contains all packages that make up mojo.js, they are released to
 | Package | Description |
 | ------- | ----------- |
 | [@mojojs/core](packages/core) | The web framework |
-| [@mojojs/user-agent](packages/user-agent) | HTTP and WebSocket user-agent for Node.js and browsers |
+| [@mojojs/user-agent](packages/user-agent) | HTTP user-agent for browsers |
 | [@mojojs/dom](packages/dom) | HTML/XML DOM parser with CSS selectors |
 | [@mojojs/template](packages/template) | Embedded JavaScript templates |
 | [@mojojs/path](packages/path) | Container class for file system paths |

@@ -118,4 +118,22 @@ test('Headers', async t => {
     assert.deepEqual(headers.setLinks({next: '/foo?bar'}).toObject(), {Link: '</foo?bar>; rel="next"'});
     assert.deepEqual(headers.setLinks({next: '/foo?ba;,r'}).toObject(), {Link: '</foo?ba;,r>; rel="next"'});
   });
+
+  await t.test('Line breaks', () => {
+    const headers = new UserAgentHeaders();
+    for (const value of ['a\r\nX-Injected: b', 'a\nb', 'a\rb']) {
+      assert.throws(() => headers.set('X-Test', value), /Invalid characters in X-Test header/);
+      assert.throws(() => headers.append('X-Test', value), /Invalid characters in X-Test header/);
+    }
+    assert.throws(() => headers.set('X-Test', 'a').append('X-Test', 'b\n'), /Invalid characters in X-Test header/);
+    assert.equal(headers.toString(), 'X-Test: a\r\n\r\n');
+  });
+
+  await t.test('Prototype names', () => {
+    const headers = new UserAgentHeaders(['constructor', 'works', '__proto__', 'too', 'toString', 'also']);
+    assert.equal(headers.get('constructor'), 'works');
+    assert.equal(headers.get('__proto__'), 'too');
+    assert.equal(headers.get('toString'), 'also');
+    assert.equal(headers.get('hasOwnProperty'), null);
+  });
 });

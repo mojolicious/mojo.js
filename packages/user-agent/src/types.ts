@@ -5,24 +5,16 @@ export interface HTTPTransport {
   request: (options: UserAgentRequestOptions) => Promise<BrowserResponse>;
 }
 
-export interface HTTPTransportOptions {
-  insecure?: boolean;
-  keepAlive?: number | null;
-}
-
 export interface UserAgentOptions {
   baseURL?: string | URL;
-  insecure?: boolean;
-  keepAlive?: number | null;
-  maxRedirects?: number;
   name?: string;
 }
 
 export interface UserAgentRequestOptions {
   auth?: string;
-  body?: string;
+  body?: string | Uint8Array<ArrayBuffer> | Blob;
   form?: Record<string, string>;
-  formData?: Record<string, string | {content?: string | Blob; filename?: string; file?: string}> | FormData;
+  formData?: Record<string, string | {content?: string | Blob; filename?: string; type?: string}> | FormData;
   headers?: Record<string, string>;
   json?: any;
   method?: string;
@@ -39,8 +31,7 @@ export interface ResponseOptions {
 }
 
 export interface WebResponse {
-  // The undici and DOM types for ReadableStream are not compatible
-  body: ReadableStream<Uint8Array> | null | any;
+  body: ReadableStream<Uint8Array> | null;
   headers: WebHeaders;
   status: number;
   statusText: string;

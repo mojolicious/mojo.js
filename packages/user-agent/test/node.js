@@ -1,17 +1,13 @@
 import assert from 'node:assert/strict';
-import {Writable} from 'node:stream';
 import test from 'node:test';
-import UserAgent from '../src/node.ts';
+import UserAgent from '../src/browser.ts';
 import {app} from './support/test-app/index.js';
 import {Server} from '@mojojs/core';
-import Path from '@mojojs/path';
-import {captureOutput} from '@mojojs/util';
-import {FormData} from 'undici';
 
 test('UserAgent (node)', async t => {
   const server = new Server(app, {listen: ['http://*'], quiet: true});
   await server.start();
-  const ua = new UserAgent({baseURL: server.urls[0], name: 'mojo 1.0', maxRedirects: 0});
+  const ua = new UserAgent({baseURL: server.urls[0], name: 'mojo 1.0'});
 
   await t.test('Hello World', async () => {
     const res = await ua.get('/hello');
@@ -99,6 +95,7 @@ test('UserAgent (node)', async t => {
     assert.equal(res.statusCode, 200);
     assert.equal(res.get('X-Test'), 'works too');
     assert.equal(res.get('X-Test2'), 'just, works, too');
+    assert.equal(res.type, 'text/plain; charset=utf-8');
     assert.equal(await res.text(), 'mojo 1.0');
 
     const res2 = await ua.get('/headers?header=test', {headers: {test: 'works'}});
@@ -116,6 +113,14 @@ test('UserAgent (node)', async t => {
     const res2 = await ua.put('/body', {body: 'I ♥ Mojolicious!'});
     assert.equal(res2.statusCode, 200);
     assert.equal(await res2.text(), 'I ♥ Mojolicious!');
+
+    const res3 = await ua.put('/body', {body: new TextEncoder().encode('I ♥ Mojolicious!')});
+    assert.equal(res3.statusCode, 200);
+    assert.equal(await res3.text(), 'I ♥ Mojolicious!');
+
+    const res4 = await ua.put('/body', {body: new Blob(['I ♥ Mojolicious!'])});
+    assert.equal(res4.statusCode, 200);
+    assert.equal(await res4.text(), 'I ♥ Mojolicious!');
   });
 
   await t.test('Query', async () => {
@@ -181,6 +186,12 @@ test('UserAgent (node)', async t => {
     const res3 = await ua.post('/form/data', {formData});
     assert.equal(res3.statusCode, 200);
     assert.deepEqual(await res3.json(), {first: 'works too', second: 'missing'});
+
+    // The boundary has to match the body
+    const headers = {'content-type': 'multipart/form-data'};
+    const res4 = await ua.post('/form/data', {headers, formData: {first: 'works'}});
+    assert.equal(res4.statusCode, 200);
+    assert.deepEqual(await res4.json(), {first: 'works', second: 'missing'});
   });
 
   await t.test('Uploads', async () => {
@@ -231,6 +242,25 @@ test('UserAgent (node)', async t => {
     assert.deepEqual(data5.params, {it: 'works'});
   });
 
+  await t.test('Upload types', async () => {
+    const png = new Blob(['Hello!'], {type: 'image/png'});
+    const res = await ua.post('/form/types', {
+      formData: {
+        first: {content: 'Hello!', filename: 'first.txt'},
+        second: {content: 'Hello!', filename: 'second.txt', type: 'text/plain'},
+        third: {content: png, filename: 'third.png'},
+        fourth: {content: png, filename: 'fourth.gif', type: 'image/gif'}
+      }
+    });
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(await res.json(), {
+      first: 'application/octet-stream',
+      second: 'text/plain',
+      third: 'image/png',
+      fourth: 'image/gif'
+    });
+  });
+
   await t.test('Methods', async () => {
     const res = await ua.delete('/methods');
     assert.equal(res.statusCode, 200);
@@ -264,6 +294,14 @@ test('UserAgent (node)', async t => {
     const res8 = await ua.request({method: 'PUT', url: '/methods'});
     assert.equal(res8.statusCode, 200);
     assert.equal(await res8.text(), 'PUT');
+
+    const res9 = await ua.query('/methods');
+    assert.equal(res9.statusCode, 200);
+    assert.equal(await res9.text(), 'QUERY');
+
+    const res10 = await ua.request({method: 'patch', url: '/methods'});
+    assert.equal(res10.statusCode, 200);
+    assert.equal(await res10.text(), 'PATCH');
   });
 
   await t.test('Basic authentication', async () => {
@@ -297,137 +335,15 @@ test('UserAgent (node)', async t => {
   });
 
   await t.test('Redirect', async () => {
-    const hello = new URL('/hello', ua.baseURL);
-    const res = await ua.post('/redirect/301', {query: {location: hello.toString()}});
-    assert.equal(res.statusCode, 301);
-    assert.equal(res.get('Location'), hello.toString());
-    assert.equal(await res.text(), '');
-
-    ua.maxRedirects = 1;
-    const res2 = await ua.post('/redirect/301', {query: {location: hello.toString()}});
-    assert.equal(res2.statusCode, 200);
-    assert.deepEqual(res2.get('Location'), null);
-    assert.equal(await res2.text(), 'Hello World!');
-
-    const res3 = await ua.post('/redirect/302', {query: {location: hello.toString()}});
-    assert.equal(res3.statusCode, 200);
-    assert.deepEqual(res3.get('Location'), null);
-    assert.equal(await res3.text(), 'Hello World!');
-
-    const res4 = await ua.post('/redirect/303', {query: {location: hello.toString()}});
-    assert.equal(res4.statusCode, 200);
-    assert.deepEqual(res4.get('Location'), null);
-    assert.equal(await res4.text(), 'Hello World!');
-
-    const res5 = await ua.post('/redirect/333', {query: {location: hello.toString()}});
-    assert.equal(res5.statusCode, 333);
-    assert.equal(res5.get('Location'), hello.toString());
-    assert.equal(await res5.text(), '');
-
-    const again = new URL('/redirect/again', ua.baseURL);
-    const res6 = await ua.post('/redirect/301', {query: {location: again.toString()}});
-    assert.equal(res6.statusCode, 302);
-    assert.equal(res6.get('Location'), hello.toString());
-    assert.equal(await res6.text(), '');
-
-    ua.maxRedirects = 2;
-    const res7 = await ua.post('/redirect/301', {query: {location: again.toString()}});
-    assert.equal(res7.statusCode, 200);
-    assert.deepEqual(res7.get('Location'), null);
-    assert.equal(await res7.text(), 'Hello World!');
-
-    ua.maxRedirects = 5;
-    const res8 = await ua.get('/redirect/infinite/0/302');
-    assert.equal(res8.statusCode, 302);
-    assert.match(res8.get('Location'), /\/infinite\/6/);
-    assert.equal(await res8.text(), '');
-
-    const res9 = await ua.get('/redirect/infinite/0/307');
-    assert.equal(res9.statusCode, 307);
-    assert.match(res9.get('Location'), /\/infinite\/6/);
-    assert.equal(await res9.text(), '');
-    ua.maxRedirects = 0;
-  });
-
-  await t.test('Redirect (header removal)', async () => {
-    function defaultOptions() {
-      return {
-        headers: {
-          Authorization: 'one',
-          Cookie: 'two',
-          Referer: 'three',
-          'Content-Disposition': 'four',
-          'X-Test': 'five'
-        },
-        body: 'works'
-      };
-    }
-
-    ua.maxRedirects = 3;
-    const res = await ua.put('/redirect/introspect', defaultOptions());
+    const location = new URL('/hello', ua.baseURL).toString();
+    const res = await ua.post('/redirect/302', {query: {location}});
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(await res.json(), {
-      method: 'PUT',
-      headers: {
-        authorization: 'one',
-        content: 'four',
-        cookie: 'two',
-        referer: 'three',
-        test: 'five'
-      },
-      body: 'works'
-    });
-
-    const res2 = await ua.put('/redirect/introspect/301', defaultOptions());
-    assert.equal(res2.statusCode, 200);
-    assert.deepEqual(await res2.json(), {method: 'PUT', headers: {test: 'five'}, body: ''});
-
-    const res3 = await ua.put('/redirect/introspect/302', defaultOptions());
-    assert.equal(res3.statusCode, 200);
-    assert.deepEqual(await res3.json(), {method: 'PUT', headers: {test: 'five'}, body: ''});
-
-    const res4 = await ua.put('/redirect/introspect/303', defaultOptions());
-    assert.equal(res4.statusCode, 200);
-    assert.deepEqual(await res4.json(), {method: 'GET', headers: {test: 'five'}, body: ''});
-
-    const res5 = await ua.put('/redirect/introspect/307', defaultOptions());
-    assert.equal(res5.statusCode, 200);
-    assert.deepEqual(await res5.json(), {method: 'PUT', headers: {content: 'four', test: 'five'}, body: 'works'});
-
-    const res6 = await ua.put('/redirect/introspect/308', defaultOptions());
-    assert.equal(res6.statusCode, 200);
-    assert.deepEqual(await res6.json(), {method: 'PUT', headers: {content: 'four', test: 'five'}, body: 'works'});
-
-    const res7 = await ua.post('/redirect/introspect/302', defaultOptions());
-    assert.equal(res7.statusCode, 200);
-    assert.deepEqual(await res7.json(), {method: 'GET', headers: {test: 'five'}, body: ''});
-
-    const lowerCase = {headers: {authorization: 'one', cookie: 'two', referer: 'three', 'x-test': 'five'}};
-    const res8 = await ua.get('/redirect/introspect/301', lowerCase);
-    assert.equal(res8.statusCode, 200);
-    assert.deepEqual(await res8.json(), {method: 'GET', headers: {test: 'five'}, body: ''});
-
-    const res9 = await ua.get('/redirect/introspect/307', lowerCase);
-    assert.equal(res9.statusCode, 200);
-    assert.deepEqual(await res9.json(), {method: 'GET', headers: {test: 'five'}, body: ''});
-
-    const res10 = await ua.get('/redirect/introspect/307', {auth: 'foo:bar', query: {foo: 'bar'}});
-    assert.equal(res10.statusCode, 200);
-    assert.deepEqual(await res10.json(), {method: 'GET', headers: {}, body: ''});
-
-    const res11 = await ua.get('/redirect/introspect', {auth: 'foo:bar', query: {foo: 'bar'}});
-    assert.equal(res11.statusCode, 200);
-    assert.deepEqual(await res11.json(), {
-      method: 'GET',
-      headers: {authorization: 'Basic Zm9vOmJhcg=='},
-      body: '',
-      query: 'foo=bar'
-    });
+    assert.equal(await res.text(), 'Hello World!');
   });
 
   await t.test('Options are not modified', async () => {
     const options = {headers: {'X-Test': 'works'}, auth: 'foo:bar', json: {hello: 'world'}};
-    const res = await ua.put('/redirect/introspect', options);
+    const res = await ua.put('/introspect', options);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(await res.json(), {
       method: 'PUT',
@@ -436,7 +352,7 @@ test('UserAgent (node)', async t => {
     });
     assert.deepEqual(options, {headers: {'X-Test': 'works'}, auth: 'foo:bar', json: {hello: 'world'}});
 
-    const url = new URL('/redirect/introspect', ua.baseURL);
+    const url = new URL('/introspect', ua.baseURL);
     const res2 = await ua.get(url, {query: {foo: 'bar'}});
     assert.equal(res2.statusCode, 200);
     assert.equal((await res2.json()).query, 'foo=bar');
@@ -458,39 +374,6 @@ test('UserAgent (node)', async t => {
     assert.deepEqual(html2.at('script p'), null);
   });
 
-  await t.test('Cookie', async () => {
-    const res = await ua.get('/cookie');
-    assert.equal(res.statusCode, 200);
-    assert.equal(await res.text(), 'Cookie: not present');
-
-    const res2 = await ua.get('/cookie');
-    assert.equal(res2.statusCode, 200);
-    assert.equal(await res2.text(), 'Cookie: present');
-
-    const res3 = await ua.get('/cookie');
-    assert.equal(res3.statusCode, 200);
-    assert.equal(await res3.text(), 'Cookie: present');
-
-    ua.httpTransport.cookieJar = null;
-    const res4 = await ua.get('/cookie');
-    assert.equal(res4.statusCode, 200);
-    assert.equal(await res4.text(), 'Cookie: not present');
-  });
-
-  await t.test('Keep-alive', async () => {
-    const ua = new UserAgent({baseURL: server.urls[0], keepAlive: 1000});
-    const res = await ua.get('/hello');
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.get('Connection'), 'keep-alive');
-    assert.equal(await res.text(), 'Hello World!');
-
-    const ua2 = new UserAgent({baseURL: server.urls[0], keepAlive: null});
-    const res2 = await ua2.get('/hello');
-    assert.equal(res2.statusCode, 200);
-    assert.equal(res2.get('Connection'), 'close');
-    assert.equal(await res2.text(), 'Hello World!');
-  });
-
   await t.test('Decompression', async () => {
     const res = await ua.get('/gzip');
     assert.equal(res.statusCode, 200);
@@ -498,25 +381,6 @@ test('UserAgent (node)', async t => {
     assert.equal(res.get('content-encoding'), 'gzip');
     assert.equal(res.get('vary'), 'Accept-Encoding');
     assert.equal(await res.text(), 'a'.repeat(2048));
-  });
-
-  await t.test('Streams', async () => {
-    const res = await ua.put('/body', {body: 'Hello Mojo!'});
-    assert.equal(res.statusCode, 200);
-    const dir = await Path.tempDir();
-    const file = await dir.child('hello.txt').touch();
-    const stream = file.createWriteStream();
-    await res.pipe(stream);
-    assert.equal(stream.bytesWritten, 11);
-    assert.equal(await file.readFile('utf8'), 'Hello Mojo!');
-
-    const res2 = await ua.put('/body', {body: 'Hello Mojo!'});
-    const writer = new Writable({
-      write(chunk, encoding, cb) {
-        cb(new Error('Disk full'));
-      }
-    });
-    await assert.rejects(res2.pipe(writer), /Disk full/);
   });
 
   await t.test('Hooks', async () => {
@@ -536,6 +400,24 @@ test('UserAgent (node)', async t => {
     assert.equal(await res2.text(), '');
   });
 
+  await t.test('Hooks (authentication)', async () => {
+    const ua = new UserAgent({baseURL: server.urls[0]});
+    ua.addHook('request', (ua, config) => {
+      config.auth = 'foo:bar';
+    });
+    const res = await ua.get('/auth/basic');
+    assert.equal(res.statusCode, 200);
+    assert.equal(await res.text(), 'basic: foo:bar, body: nothing');
+
+    // Headers have a higher precedence
+    ua.addHook('request', (ua, config) => {
+      config.headers.authorization = 'Bearer test';
+    });
+    const res2 = await ua.get('/introspect');
+    assert.equal(res2.statusCode, 200);
+    assert.deepEqual((await res2.json()).headers, {authorization: 'Bearer test'});
+  });
+
   await t.test('Abort', async () => {
     const ac = new AbortController();
     const signal = ac.signal;
@@ -549,35 +431,6 @@ test('UserAgent (node)', async t => {
     }
 
     assert.match(result.toString(), /aborted/);
-
-    ua.maxRedirects = 1;
-    const location = new URL('/abort', ua.baseURL).toString();
-    await assert.rejects(ua.post('/redirect/302', {query: {location}, signal: AbortSignal.timeout(100)}), {
-      name: 'TimeoutError'
-    });
-    ua.maxRedirects = 0;
-  });
-
-  await t.test('MOJO_CLIENT_DEBUG', async () => {
-    process.env.MOJO_CLIENT_DEBUG = 1;
-    const ua = new UserAgent({baseURL: server.urls[0]});
-
-    let res;
-    const captured = await captureOutput(
-      async () => {
-        res = await ua.get('/hello');
-      },
-      {stderr: true, stdout: false}
-    );
-    assert.equal(res.statusCode, 200);
-    assert.equal(await res.text(), 'Hello World!');
-    const output = captured.toString();
-    assert.match(output, /Client >>> Server/);
-    assert.match(output, /GET \/hello/);
-    assert.match(output, /Date: /i);
-    assert.match(output, /Client <<< Server/);
-    assert.match(output, /Content-Length: /i);
-    assert.match(output, /Hello World!/);
   });
 
   await server.stop();

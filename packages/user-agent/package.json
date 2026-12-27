@@ -1,7 +1,7 @@
 {
   "name": "@mojojs/user-agent",
   "version": "5.1.0",
-  "description": "A powerful user-agent for Node.js and browsers",
+  "description": "A powerful user-agent for browsers",
   "keywords": [
     "mojojs",
     "http"
@@ -27,14 +27,8 @@
   "type": "module",
   "exports": {
     ".": {
-      "browser": {
-        "types": "./lib/browser.d.ts",
-        "default": "./lib/browser.js"
-      },
-      "default": {
-        "types": "./lib/node.d.ts",
-        "default": "./lib/node.js"
-      }
+      "types": "./lib/browser.d.ts",
+      "default": "./lib/browser.js"
     }
   },
   "files": [
@@ -46,9 +40,7 @@
   },
   "dependencies": {
     "@mojojs/dom": "^5.1.0",
-    "@mojojs/util": "^5.1.0",
-    "tough-cookie": "^6.0.2",
-    "undici": "^8.12.3"
+    "@mojojs/util": "^5.1.0"
   },
   "devDependencies": {
     "@mojojs/core": "^5.1.0",

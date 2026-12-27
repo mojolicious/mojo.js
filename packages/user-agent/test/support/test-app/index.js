@@ -71,6 +71,15 @@ app.post('/form/upload', async ctx => {
   return ctx.render({json: {uploads, params: params.toObject()}});
 });
 
+app.post('/form/types', async ctx => {
+  const types = {};
+  for await (const {fieldname, file, mimetype} of ctx.req.files()) {
+    types[fieldname] = mimetype;
+    file.resume();
+  }
+  return ctx.render({json: types});
+});
+
 app.get('/hello', {ext: 'json'}, ctx => ctx.render({json: {hello: 'world'}}));
 
 app.get('/hello', {ext: 'yaml'}, ctx => ctx.render({yaml: {hello: 'world'}}));
@@ -94,36 +103,19 @@ app.post('/redirect/:code', async ctx => {
   await ctx.res.status(ctx.stash.code).set('Location', location).send();
 });
 
-app.get('/redirect/again', ctx => ctx.redirectTo('hello'));
-
-app
-  .get('/redirect/infinite/:num/:code', ctx => {
-    const code = ctx.stash.code;
-    const num = parseInt(ctx.stash.num) + 1;
-    ctx.redirectTo('infinite', {status: code, values: {code, num}});
-  })
-  .name('infinite');
-
-app
-  .any('/redirect/introspect', async ctx => {
-    await ctx.render({
-      json: {
-        method: ctx.req.method,
-        headers: {
-          authorization: ctx.req.get('Authorization') ?? undefined,
-          content: ctx.req.get('Content-Disposition') ?? undefined,
-          cookie: ctx.req.get('Cookie') ?? undefined,
-          referer: ctx.req.get('Referer') ?? undefined,
-          test: ctx.req.get('X-Test') ?? undefined
-        },
-        body: await ctx.req.text(),
-        query: ctx.req.query.toString() || undefined
-      }
-    });
-  })
-  .name('introspect');
-
-app.any('/redirect/introspect/:code', ctx => ctx.redirectTo('introspect', {status: ctx.stash.code}));
+app.any('/introspect', async ctx => {
+  await ctx.render({
+    json: {
+      method: ctx.req.method,
+      headers: {
+        authorization: ctx.req.get('Authorization') ?? undefined,
+        test: ctx.req.get('X-Test') ?? undefined
+      },
+      body: await ctx.req.text(),
+      query: ctx.req.query.toString() || undefined
+    }
+  });
+});
 
 app.get('/cookie', ctx => {
   const foo = ctx.req.getCookie('foo') ?? 'not present';

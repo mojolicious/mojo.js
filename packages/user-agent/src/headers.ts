@@ -32,6 +32,7 @@ export class UserAgentHeaders {
     const lowerCase = name.toLowerCase();
     const headers = this._getHeaders();
     if (headers[lowerCase] === undefined) return this.set(name, value);
+    checkValue(name, value);
 
     if (lowerCase === 'set-cookie') {
       headers[lowerCase].values.push(value);
@@ -119,6 +120,7 @@ export class UserAgentHeaders {
    * Set header value.
    */
   set(name: string, value: string): this {
+    checkValue(name, value);
     const lowerCase = name.toLowerCase();
     this._getHeaders()[lowerCase] = {normalCase: name, values: [value]};
     return this;
@@ -181,7 +183,8 @@ export class UserAgentHeaders {
 
   _getHeaders(): HeaderBuffer {
     if (this._headers === undefined) {
-      const headers: HeaderBuffer = (this._headers = {});
+      // No prototype, so names like "constructor" are just regular headers
+      const headers: HeaderBuffer = (this._headers = Object.create(null) as HeaderBuffer);
       const init = this._init;
       for (let i = 0; i < init.length; i += 2) {
         const name = init[i];
@@ -196,4 +199,9 @@ export class UserAgentHeaders {
     }
     return this._headers;
   }
+}
+
+// Line breaks would allow for more headers to be injected
+function checkValue(name: string, value: string): void {
+  if (/[\r\n]/.test(value) === true) throw new Error(`Invalid characters in ${name} header`);
 }

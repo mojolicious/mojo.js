@@ -8,7 +8,11 @@ export class CookieJar {
   /**
    * Cookie storage.
    */
-  storage = new ToughCookieJar();
+  storage: ToughCookieJar;
+
+  constructor(storage = new ToughCookieJar()) {
+    this.storage = storage;
+  }
 
   /**
    * Load cookies from storage.

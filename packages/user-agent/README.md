@@ -8,7 +8,7 @@
 [![Coverage Status](https://coveralls.io/repos/github/mojolicious/mojo.js/badge.svg?branch=main)](https://coveralls.io/github/mojolicious/mojo.js?branch=main)
 [![npm](https://img.shields.io/npm/v/@mojojs/user-agent.svg)](https://www.npmjs.com/package/@mojojs/user-agent)
 
-A powerful user-agent for Node.js and browsers. Written in TypeScript.
+A powerful user-agent for browsers, based on `fetch`. Written in TypeScript.
 
 ```js
 import UserAgent from '@mojojs/user-agent';
@@ -20,7 +20,10 @@ const title = dom.at('title').text();
 ```
 
 The API is heavily inspired by the [Fetch Standard](https://fetch.spec.whatwg.org) and should feel familiar if you've
-used `fetch` before.
+used `fetch` before. It can also be used with Node.js, for example to share code with the server, but without a cookie
+jar or TLS options. For a full featured Node.js version with WebSocket support, see the
+[user-agent](https://mojolicious.github.io/mojo.js/User-Agent) that ships with
+[@mojojs/core](https://www.npmjs.com/package/@mojojs/core).
 
 ### User-Agent Options
 
@@ -32,16 +35,7 @@ const ua = new UserAgent({
   // Base URL to be used to resolve all relative request URLs with
   baseURL: 'http://127.0.0.1:3000',
 
-  // Disable TLS certificate validation (only Node.js)
-  insecure: true,
-
-  // Keep-alive timeout, disabled with `null`, defaults to 1000 (only Node.js)
-  keepAlive: 3000,
-
-  // Maximum number of redirects to follow, defaults to 20 (only Node.js)
-  maxRedirects: 5,
-
-  // Name of user-agent to send with `User-Agent` header (only Node.js)
+  // Name of user-agent to send with `User-Agent` header (ignored by some browsers)
   name: 'mojoUA/1.0'
 });
 ```
@@ -66,7 +60,7 @@ const res = await ua.request({
   // Object with key/value pairs to be sent with the query string
   query: {fieldA: 'first value', fieldB: 'second value'},
 
-  // Request body as a string
+  // Request body as a string, `Uint8Array` or `Blob` object
   body: 'Some content to send with request',
 
   // Data structure to be send in JSON format
@@ -76,7 +70,7 @@ const res = await ua.request({
   form: {fieldA: 'first value', fieldB: 'second value'},
 
   // Object with key/value pairs or `FormData` object to be sent in `multipart/form-data` format
-  formData: {fieldA: 'first value', fieldB: 'second value', fieldC: {content: 'third value', filename: 'foo.txt'}},
+  formData: {fieldA: 'first value', fieldB: {content: 'second value', filename: 'foo.txt', type: 'text/plain'}},
 
   // Basic authentication (also taken from the URL, like `https://user:password@mojolicious.org`)
   auth: 'user:password',
@@ -103,6 +97,7 @@ const res = await ua.options('https://mojolicious.org');
 const res = await ua.patch('https://mojolicious.org');
 const res = await ua.post('https://mojolicious.org');
 const res = await ua.put('https://mojolicious.org');
+const res = await ua.query('https://mojolicious.org');
 ```
 
 All remaining config values can be passed with a second argument to any one of the shortcut methods.
@@ -121,7 +116,8 @@ const statusCode = res.statusCode;
 const statusMessage = res.statusMessage;
 
 // Headers
-const contentType = res.get('Content-Type');
+const contentType = res.type;
+const server = res.get('Server');
 
 // 2xx
 const isSuccess = res.isSuccess;
@@ -163,35 +159,10 @@ const title = dom.at('title').text();
 
 // Parsed XML via `@mojojs/dom`
 const dom = await res.xml();
-
-// `stream.Readable` (only Node.js)
-const stream = res.createReadStream();
-
-// Pipe content to `stream.Writable` object (only Node.js)
-await res.pipe(process.stdout);
 ```
 
 For HTML and XML parsing [@mojojs/dom](https://www.npmjs.com/package/@mojojs/dom) will be used. Making it very easy to
 extract information from documents with just a CSS selector and almost no code at all.
-
-### Cookies
-
-By default, for Node.js, a [tough-cookie](https://www.npmjs.com/package/tough-cookie) based cookie jar will be used for
-state keeping, and you can replace it with one configured however you like.
-
-```js
-import {CookieJar} from 'tough-cookie';
-
-ua.httpTransport.cookieJar = new CookieJar(null, {rejectPublicSuffixes: false});
-```
-
-Of course you can also just disable cookies completely.
-
-```js
-ua.httpTransport.cookieJar = null;
-```
-
-In browsers the native browser cookie jar will be used instead.
 
 ### Hooks
 
@@ -225,34 +196,9 @@ const res = await ua.get('https://mojolicious.org', {signal});
 
 Responses with `gzip` or `deflate` content encoding will be decompressed transparently.
 
-### Introspection
-
-With Node.js you can set the `MOJO_CLIENT_DEBUG` environment variable to get some advanced diagnostics information
-printed to `STDERR`.
-
-```
-$ MOJO_CLIENT_DEBUG=1 node myapp.js
--- Client >>> Server
-GET /hello.html
-accept: */*
-accept-language: *
-sec-fetch-mode: cors
-accept-encoding: gzip, deflate
-
--- Client <<< Server
-200 OK
-Content-Type: text/plain; charset=utf-8
-Content-Length: 12
-Date: Mon, 02 May 2022 23:32:34 GMT
-Connection: close
-
-Hello World!
-```
-
 ## Installation
 
-All you need is Node.js 22.19.0 (or newer). Bundlers like esbuild, Vite and webpack will automatically use the browser
-version, with its own TypeScript types, through the `browser` export condition.
+All you need is Node.js 22.19.0 (or newer), and a bundler like esbuild, Vite or webpack.
 
 ```
 $ npm install @mojojs/user-agent

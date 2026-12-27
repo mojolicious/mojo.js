@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Stream} from 'node:stream';
+import {Stream, Writable} from 'node:stream';
 import test from 'node:test';
 import mojo, {Session} from '../src/core.ts';
 import {SafeString} from '@mojojs/util';
@@ -357,6 +357,17 @@ test('App', async t => {
   app.post('/read-twice', async ctx => {
     ctx.log.debug(await ctx.req.text());
     await ctx.render({json: await ctx.req.json()});
+  });
+
+  // POST /pipe/failing
+  app.post('/pipe/failing', async ctx => {
+    const writer = new Writable({
+      write(chunk, encoding, cb) {
+        cb(new Error('Disk full'));
+      }
+    });
+    await ctx.req.pipe(writer);
+    await ctx.render({text: 'Saved!'});
   });
 
   const ua = await app.newTestUserAgent();
@@ -1152,6 +1163,13 @@ test('App', async t => {
       .bodyLike(/Error: Request body has already been consumed/);
     logs.stop();
     assert.match(logs.toString(), /\[error\].+Request body has already been consumed/);
+  });
+
+  await t.test('Request body piped to failing stream', async () => {
+    const logs = app.log.capture('trace');
+    (await ua.postOk('/pipe/failing', {body: 'Hello Mojo!'})).statusIs(500).bodyLike(/Error: Disk full/);
+    logs.stop();
+    assert.match(logs.toString(), /\[error\].+Disk full/);
   });
 
   await t.test('Forbidden helpers', () => {

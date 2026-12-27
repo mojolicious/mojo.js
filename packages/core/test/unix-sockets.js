@@ -19,6 +19,8 @@ test('UNIX domain sockets', skip, async t => {
     await ctx.render({text: ctx.urlFor('/index.html', {absolute})});
   });
 
+  app.get('/redirect', ctx => ctx.redirectTo('/hello'));
+
   app.get('/ip', ctx => ctx.render({text: ctx.req.ip ?? 'no ip'}));
 
   app.websocket('/echo').to(ctx => {
@@ -56,6 +58,14 @@ test('UNIX domain sockets', skip, async t => {
     assert.equal(res2.statusCode, 200);
     assert.equal(res2.statusMessage, 'OK');
     assert.equal(await res2.text(), 'http://localhost:4000/index.html');
+  });
+
+  await t.test('Redirect', async () => {
+    ua.maxRedirects = 1;
+    const res = await ua.get('/redirect', {socketPath: sock});
+    assert.equal(res.statusCode, 200);
+    assert.equal(await res.text(), 'Hello World!');
+    ua.maxRedirects = 0;
   });
 
   await t.test('IP', async () => {

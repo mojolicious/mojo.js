@@ -55,7 +55,7 @@ export class HTTPTransport {
         });
       }
 
-      if (config.body instanceof Buffer) {
+      if (config.body instanceof Uint8Array) {
         req.end(config.body);
       } else if (config.body instanceof Stream) {
         config.body.pipe(req);

@@ -6,7 +6,7 @@
       "@mojojs/dom": ["../../../packages/dom/src/dom.ts"],
       "@mojojs/path": ["../../../packages/path/src/path.ts"],
       "@mojojs/template": ["../../../packages/template/src/template.ts"],
-      "@mojojs/user-agent": ["../../../packages/user-agent/src/node.ts"],
+      "@mojojs/user-agent": ["../../../packages/user-agent/src/browser.ts"],
       "@mojojs/util": ["../../../packages/util/src/util.ts"]
     }
   },

@@ -203,7 +203,7 @@ export interface UploadOptions {
 
 export interface UserAgentOptions {
   baseURL?: string | URL;
-  cookieJar?: CookieJar;
+  cookieJar?: CookieJar | null;
   maxRedirects?: number;
   name?: string;
 }
@@ -218,9 +218,9 @@ interface SharedUserAgentRequestOptions {
 export interface UserAgentRequestOptions extends SharedUserAgentRequestOptions {
   agent?: Agent;
   ca?: string | string[] | Buffer | Buffer[];
-  body?: string | Buffer | NodeJS.ReadableStream;
+  body?: string | Uint8Array | NodeJS.ReadableStream;
   form?: Record<string, string>;
-  formData?: Record<string, any>;
+  formData?: Record<string, any> | FormData;
   insecure?: boolean;
   json?: any;
   method?: string;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import test from 'node:test';
 import mojo from '../src/core.ts';
 import {Server} from '../src/server.ts';
@@ -22,6 +23,10 @@ test('HTTPS app', async t => {
 
   app.get('/', ctx => ctx.render({text: `HTTPS: ${ctx.req.isSecure}`}));
 
+  app.get('/redirect', ctx => ctx.redirectTo('/'));
+
+  app.get('/secure/:code', ctx => ctx.redirectTo(server.urls[0].toString(), {status: parseInt(ctx.stash.code)}));
+
   const cert = Path.currentFile().sibling('support', 'certs', 'server.crt').toString();
   const key = Path.currentFile().sibling('support', 'certs', 'server.key').toString();
   const server = new Server(app, {listen: [`https://127.0.0.1?cert=${cert}&key=${key}`], quiet: true});
@@ -31,6 +36,19 @@ test('HTTPS app', async t => {
 
   await t.test('HTTP', async () => {
     (await ua.getOk('/')).statusIs(200).bodyIs('HTTPS: false');
+  });
+
+  await t.test('Redirect from HTTP to HTTPS with custom agent', async () => {
+    ua.maxRedirects = 1;
+    const agent = new http.Agent();
+    (await ua.getOk('/secure/302', {agent, insecure: true})).statusIs(200).bodyIs('HTTPS: true');
+    (await ua.getOk('/secure/307', {agent, insecure: true})).statusIs(200).bodyIs('HTTPS: true');
+
+    // Could be a proxy
+    class CustomAgent extends http.Agent {}
+    const custom = new CustomAgent();
+    await assert.rejects(ua.get('/secure/302', {agent: custom, insecure: true}), {code: 'ERR_INVALID_PROTOCOL'});
+    ua.maxRedirects = 0;
   });
 
   ua.baseURL = server.urls[0];
@@ -52,6 +70,10 @@ test('HTTPS app', async t => {
   await t.test('HTTPS (self signed cert is accepted with custom ca cert and server name)', async () => {
     const ca = await Path.currentFile().sibling('support', 'certs', 'ca.crt').readFile();
     (await ua.getOk('/', {ca: [ca], servername: 'localhost'})).statusIs(200).bodyIs('HTTPS: true');
+
+    ua.maxRedirects = 1;
+    (await ua.getOk('/redirect', {ca: [ca], servername: 'localhost'})).statusIs(200).bodyIs('HTTPS: true');
+    ua.maxRedirects = 0;
   });
 
   await server.stop();
