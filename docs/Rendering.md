@@ -829,39 +829,32 @@ receive a confirmation message that will vanish if they decide to reload the pag
 
 ### Form Validation
 
-To validate GET and POST parameters submitted to your application you can use [JSON Schema](https://json-schema.org/).
-Schemas can be registered with a name during application startup via `app.validator.addSchema()`, or ad-hoc via
-`ctx.schema()`, which is also be used to retrive named schemas.
+You can use `ctx.validation()` to validate `GET` and `POST` parameters submitted to your application. All unknown fields
+will be ignored by default, so you have to decide which should be `required()` or `optional()` before you can perform
+checks on their values. Every check is performed right away, so you can use the results immediately to build more
+advanced validation logic with methods like `isValid()` and `error()`.
 
 ```js
 import mojo from '@mojojs/core';
 
 const app = mojo();
 
-app.validator.addSchema({
-  type: 'object',
-  properties: {
-    user: {type: 'string', minLength: 1, maxLength: 20},
-    pass: {type: 'string', minLength: 1, maxLength: 20}
-  },
-  required: ['user', 'pass']
-}, 'loginForm');
+app.any('/', async ctx => {
 
-app.get('/', async ctx => {
-
-  // Check if pramameters have been submitted
-  const params = await ctx.params();
-  if (params.isEmpty === true) return ctx.render({view: 'form'});
+  // Check if parameters have been submitted
+  const v = await ctx.validation();
+  if (v.hasData === false) return ctx.render({view: 'form'});
 
   // Validate parameters
-  const validate = ctx.schema('loginForm');
-  const result = validate(params.toObject());
+  v.required('user', 'trim').size(1, 20).like(/^[a-z0-9]+$/i);
+  v.required('pass_again').equalTo('pass');
+  v.required('pass').size(7, 500);
 
   // Check if validation failed
-  if (result.isValid === false ) return await ctx.render({view: 'form'}, {errors: result.errors});
+  if (v.hasError()) return ctx.render({view: 'form', status: 400});
 
   // Render confirmation
-  await ctx.render({view: 'welcome'});
+  await ctx.render({view: 'welcome'}, {user: v.get('user')});
 }).name('index');
 
 app.start();
@@ -869,26 +862,32 @@ app.start();
 ```
 %# views/form.html.tmpl
 <!DOCTYPE html>
+% const v = await ctx.validation();
 <html>
+  <head>
+    <style>
+      label.field-with-error { color: #dd7e5e }
+      input.field-with-error { background-color: #fd9e7e }
+    </style>
+  </head>
   <body>
-    % if (ctx.stash.errors !== undefined) {
-      Errors:
-      <ul>
-      % for (const error of errors) {
-        <li><%= error.instancePath %>: <%= error.message %></li>
+    <form method="POST" action="<%= ctx.urlFor('index') %>">
+      %= await tags.labelFor('user', 'Username (required, 1-20 characters, a-z/0-9)')
+      <br>
+      %= await tags.textField('user', {id: 'user'})
+      % if (v.error('user')?.[0] === 'like') {
+        <p>Only letters and numbers are allowed.</p>
       % }
-      </ul>
-    % }
-    <form action="<%= ctx.urlFor('index') %>">
-      <label for="user">Username (required, 1-20 characters)</label>
       <br>
-      %= await tags.textField('user')
+      %= await tags.labelFor('pass', 'Password (required, 7-500 characters)')
       <br>
-      <label for="pass">Password (required, 1-20 characters)</label>
+      %= await tags.passwordField('pass', {id: 'pass'})
       <br>
-      %= await tags.passwordField('pass')
+      %= await tags.labelFor('pass_again', 'Password again (equal to the value above)')
       <br>
-      %= await tags.submitButton('Login')
+      %= await tags.passwordField('pass_again', {id: 'pass_again'})
+      <br>
+      %= await tags.submitButton('Sign up')
     </form>
   </body>
 </html>
@@ -896,12 +895,97 @@ app.start();
 ```
 %# views/welcome.html.tmpl
 <!DOCTYPE html>
-% const params = await ctx.params();
-<html><body>Welcome <%= params.get('user') %>.</body></html>
+<html><body>Welcome <%= user %>.</body></html>
 ```
 
-Form elements generated with tag helpers will automatically remember their previous values. See the
+Form elements generated with tag helpers will automatically remember their previous values and add the class
+`field-with-error` for fields that failed validation, and their labels, to make styling with CSS easier. See the
 [Cheatsheet](Cheatsheet.md#view-helpers) for a full list of tag helpers that are currently available by default.
+
+These checks are available by default:
+
+| Check | Description |
+|---|---|
+| `equalTo(name)` | Value needs to be equal to the value of another field |
+| `in(...choices)` | Value needs to be one of the choices |
+| `like(regex)` | Value needs to match the regular expression |
+| `num(min, max)` | Value needs to be an integer, optionally within a range |
+| `size(min, max)` | Value length needs to be within the range |
+
+The filters `trim`, `notEmpty` and `commaSeparated` can be used with `required()` and `optional()`. They are applied
+to the values before any checks.
+
+### Adding Form Validation Checks
+
+Validation checks can be registered with `app.validator.addCheck()`. They get the validation object, the name of the
+field, the value, and additional arguments, and return `true` if the value is valid. Filters can be registered with
+`app.validator.addFilter()`, they get the value and return a new one.
+
+```js
+import mojo from '@mojojs/core';
+
+const app = mojo();
+
+app.validator.addCheck('divisibleBy', (v, name, value, num) => parseInt(value) % num === 0);
+app.validator.addFilter('lowercase', value => value.toLowerCase());
+
+app.get('/order', async ctx => {
+  const v = await ctx.validation();
+  v.required('amount').num(1).check('divisibleBy', 5);
+  v.required('color', 'trim', 'lowercase').in('red', 'green');
+  await ctx.render({text: v.hasError() ? 'Invalid order.' : 'Thanks for your order.'});
+});
+
+app.start();
+```
+
+### Cross-Site Request Forgery
+
+CSRF is a very common attack on web applications that trick your logged in users to submit forms they did not intend to
+send. All you have to do to protect your users from this is to add an additional hidden field to your forms with
+`tags.csrfField()`, and to validate it with `csrfProtect()`. The token is stored in the session.
+
+```js
+import mojo from '@mojojs/core';
+
+const app = mojo();
+
+app.get('/', ctx => ctx.render({view: 'transfer'}));
+
+app.post('/transfer', async ctx => {
+  const v = await ctx.validation();
+  if (v.csrfProtect().hasError('csrf_token')) return ctx.render({text: 'Bad CSRF token!', status: 403});
+  await ctx.render({text: 'Money transferred.'});
+}).name('transfer');
+
+app.start();
+```
+```
+%# views/transfer.html.tmpl
+<!DOCTYPE html>
+<html>
+  <body>
+    <form method="POST" action="<%= ctx.urlFor('transfer') %>">
+      %= await tags.csrfField()
+      %= await tags.submitButton('Transfer money')
+    </form>
+  </body>
+</html>
+```
+
+For Ajax requests and the like, you can also generate a token directly with `ctx.csrfToken()`, and then pass it along
+with the `X-CSRF-Token` request header.
+
+```
+<meta name="csrf-token" content="<%= await ctx.csrfToken() %>">
+<script>
+  const token = document.querySelector('meta[name="csrf-token"]').content;
+  fetch('/transfer', {method: 'POST', headers: {'X-CSRF-Token': token}});
+</script>
+```
+
+The value of the token changes with every response, to protect against BREACH attacks, but all of them stay valid for
+the whole session.
 
 ## Advanced
 

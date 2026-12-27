@@ -3,6 +3,7 @@ import type {Context} from './context.ts';
 import type {Route} from './router/route.ts';
 import type {SafeString} from './util.ts';
 import type {ValidatorResult} from './validator/result.ts';
+import type {Validation} from './validator/validation.ts';
 import type {Agent} from 'node:http';
 import type {Readable, Stream} from 'node:stream';
 import type {URL} from 'node:url';
@@ -61,6 +62,14 @@ export interface MojoContext extends Context {
    * await ctx.tags.image('logo.png');
    */
   tags: MojoTags;
+  /**
+   * Get CSRF token for the current session, a new one is generated if necessary. The token is masked with a random value,
+   * so it is different every time, but all of them stay valid for the whole session.
+   * @example
+   * // Send token with "X-CSRF-Token" header
+   * const headers = {'X-CSRF-Token': await ctx.csrfToken()};
+   */
+  csrfToken: () => Promise<string>;
   /**
    * Get the name of the current route, or `null` if there is none.
    * @example
@@ -237,7 +246,7 @@ export interface MojoModels {
 
 /**
  * Tag helpers, available as `ctx.tags` and as `tags` in templates. Form fields automatically pick up previous input
- * values and show them as default.
+ * values and show them as default. Fields that failed validation, and their labels, get the class `field-with-error`.
  */
 export interface MojoTags {
   /**
@@ -274,6 +283,13 @@ export interface MojoTags {
    * await ctx.tags.colorField('background', {value: '#ffffff'});
    */
   colorField: (name: string, attrs?: TagAttrs) => Promise<SafeString>;
+  /**
+   * Generate `<input>` tag of type `hidden` with the CSRF token for the current session.
+   * @example
+   * // "<input type="hidden" name="csrf_token" value="fa6a08...">"
+   * await ctx.tags.csrfField();
+   */
+  csrfField: () => Promise<SafeString>;
   /**
    * Generate `<input>` tag of type `date`.
    * @example
@@ -526,6 +542,10 @@ export interface BackendInfo {
  * Session data, values have to be serializable as JSON.
  */
 export interface SessionData {
+  /**
+   * CSRF token, usually accessed with `ctx.csrfToken()`.
+   */
+  csrfToken?: string;
   /**
    * Time for the session to expire in seconds from now, persists between requests. The value `0` allows the session to
    * persist until the browser window is closed.
@@ -991,6 +1011,22 @@ export interface ValidationError {
    */
   schemaPath: string;
 }
+
+/**
+ * Check for form validation, returns `true` if the value is valid.
+ * @example
+ * const palindrome: ValidatorCheck = (v, name, value) => value === [...value].reverse().join('');
+ * app.validator.addCheck('palindrome', palindrome);
+ */
+export type ValidatorCheck = (validation: Validation, name: string, value: string, ...args: any[]) => boolean;
+
+/**
+ * Filter for form validation, returns a new value, an array of values, or `null` to remove the value.
+ * @example
+ * const lowercase: ValidatorFilter = value => value.toLowerCase();
+ * app.validator.addFilter('lowercase', lowercase);
+ */
+export type ValidatorFilter = (value: string) => string | string[] | null;
 
 /**
  * Validation function for a JSON schema, invalid values are reported with the result and not as an exception.

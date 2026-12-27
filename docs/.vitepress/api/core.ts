@@ -30,4 +30,5 @@ export {MockUserAgent} from '../../../packages/core/src/user-agent/mock.ts';
 export {UserAgentResponse} from '../../../packages/core/src/user-agent/response.ts';
 export {Validator} from '../../../packages/core/src/validator.ts';
 export {ValidatorResult} from '../../../packages/core/src/validator/result.ts';
+export {Validation} from '../../../packages/core/src/validator/validation.ts';
 export {WebSocket} from '../../../packages/core/src/websocket.ts';

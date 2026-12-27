@@ -467,6 +467,22 @@ await t.test('Session', async () => {
 
 To test multiple users at the same time, just create more than one test user-agent, each has its own cookies.
 
+### Forms with CSRF Protection
+
+The CSRF token is stored in the session, so all you have to do is to extract it from the form first.
+
+```js
+import DOM from '@mojojs/dom';
+
+await t.test('Transfer', async () => {
+  (await ua.getOk('/')).statusIs(200).elementExists('input[name=csrf_token]');
+  const token = new DOM(ua.body.toString()).at('input[name=csrf_token]').attr.value;
+
+  (await ua.postOk('/transfer', {form: {csrf_token: token}})).statusIs(200).bodyIs('Money transferred.');
+  (await ua.postOk('/transfer')).statusIs(403).bodyIs('Bad CSRF token!');
+});
+```
+
 ### Custom Requests
 
 Let's say we have an application that requires a secret token for every request. We could pass the header to each method

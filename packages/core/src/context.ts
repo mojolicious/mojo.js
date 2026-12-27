@@ -17,6 +17,7 @@ import type {
   ValidatorFunction
 } from './types.ts';
 import type {UserAgent} from './user-agent.ts';
+import type {Validation} from './validator/validation.ts';
 import type {WebSocket} from './websocket.ts';
 import type Path from '@mojojs/path';
 import EventEmitter from 'node:events';
@@ -151,6 +152,7 @@ class Context extends EventEmitter implements ContextEventEmitter {
   _params: Params | undefined = undefined;
   _session: Record<string, any> | undefined = undefined;
   _sse: PassThrough | undefined = undefined;
+  _validation: Validation | undefined = undefined;
   _ws: WeakRef<WebSocket> | null = null;
 
   constructor(app: App, req: ServerRequest, res: ServerResponse, backend: BackendInfo) {
@@ -602,6 +604,30 @@ class Context extends EventEmitter implements ContextEventEmitter {
     );
 
     return this.urlFor(target, options);
+  }
+
+  /**
+   * Validate GET and POST parameters. The CSRF token can also be sent with an `X-CSRF-Token` header.
+   * @example
+   * // Validate form
+   * const v = await ctx.validation();
+   * v.required('name', 'trim').size(1, 20);
+   * v.optional('age').num(0, 150);
+   * if (v.hasError()) return ctx.render({view: 'form', status: 400});
+   * const name = v.get('name');
+   */
+  async validation(): Promise<Validation> {
+    if (this._validation === undefined) {
+      const params = new Params(await this.params());
+      const header = this.req.get('X-CSRF-Token');
+      if (header !== null && params.has('csrf_token') === false) params.append('csrf_token', header);
+
+      // Active sessions are stored with the response, so do not load it without a token to check
+      const session = params.has('csrf_token') ? await this.session() : {};
+      this._validation = this.app.validator.validation(params, session.csrfToken);
+    }
+
+    return this._validation;
   }
 
   /**

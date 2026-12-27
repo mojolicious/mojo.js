@@ -197,7 +197,7 @@ export class App {
    */
   ua: UserAgent = new UserAgent();
   /**
-   * JSON schema validator.
+   * Validator for forms and JSON schemas.
    * @example
    * // Add a named schema for later use
    * app.validator.addSchema({type: 'object', properties: {test: {type: 'number'}}}, 'testForm');

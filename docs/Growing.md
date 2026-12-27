@@ -490,13 +490,16 @@ app.models.users = new Users();
 // Main login action
 app.any('/', async ctx => {
 
-  // Query or POST parameters
-  const params = await ctx.params();
-  const user = params.get('user');
-  const pass = params.get('pass');
+  // Validate query or POST parameters
+  const v = await ctx.validation();
+  if (v.hasData) {
+    v.required('user', 'trim');
+    v.required('pass');
+  }
 
   // Check password and render the index inline template if necessary
-  if (ctx.models.users.check(user, pass) === false) {
+  const user = v.get('user');
+  if (ctx.models.users.check(user, v.get('pass')) === false) {
     return await ctx.render({inline: indexTemplate, inlineLayout: defaultLayout});
   }
 
@@ -541,15 +544,15 @@ app.get('/logout', async ctx => {
 app.start();
 
 const indexTemplate = `
-% const params = await ctx.params();
+% const v = await ctx.validation();
 <form method="post">
-  % if (params.get('user') !== null) {
+  % if (v.hasData) {
     <b>Wrong name or password, please try again.</b><br>
   % }
   User:<br>
-  <input name="user">
+  %= await tags.textField('user')
   <br>Password:<br>
-  <input type="password" name="pass">
+  %= await tags.passwordField('pass')
   <br>
   <button type="submit">Log in</button>
 </form>
@@ -586,7 +589,7 @@ myapp
 ```
 
 Our templates are using quite a few features of the renderer, the [Rendering](Rendering.md) guide explains them all in
-great detail.
+great detail, including [form validation](Rendering.md#form-validation).
 
 # Well-Structured Application
 
@@ -628,11 +631,14 @@ app.models.users = new Users();
 
 app.any('/', async ctx => {
 
-  const params = await ctx.params();
-  const user = params.get('user');
-  const pass = params.get('pass');
+  const v = await ctx.validation();
+  if (v.hasData) {
+    v.required('user', 'trim');
+    v.required('pass');
+  }
 
-  if (ctx.models.users.check(user, pass) === false) return await ctx.render({view: 'index'});
+  const user = v.get('user');
+  if (ctx.models.users.check(user, v.get('pass')) === false) return await ctx.render({view: 'index'});
 
   const session = await ctx.session();
   session.user = user;
@@ -697,11 +703,14 @@ from the `ctx.render()` calls (because from now on we will rely on default `cont
 export default class LoginController {
 
   async index(ctx) {
-    const params = await ctx.params();
-    const user = params.get('user');
-    const pass = params.get('pass');
+    const v = await ctx.validation();
+    if (v.hasData) {
+      v.required('user', 'trim');
+      v.required('pass');
+    }
 
-    if (ctx.models.users.check(user, pass) === false) return await ctx.render();
+    const user = v.get('user');
+    if (ctx.models.users.check(user, v.get('pass')) === false) return await ctx.render();
 
     const session = await ctx.session();
     session.user = user;

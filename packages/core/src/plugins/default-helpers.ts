@@ -8,10 +8,12 @@ import type {
   URLTarget,
   UserAgentRequestOptions
 } from '../types.ts';
+import crypto from 'node:crypto';
 import {inspect, type InspectOptions} from 'node:util';
 import {version} from '../core.ts';
 import {Logger} from '../logger.ts';
 import {exceptionContext, HTTPError, httpStatusMessages, SafeString} from '../util.ts';
+import {maskCSRFToken} from '../validator/validation.ts';
 import DOM from '@mojojs/dom';
 
 /**
@@ -34,6 +36,7 @@ export default function defaultHelpersPlugin(app: MojoApp): void {
   app.addHelper('proxyPost', proxyPost);
   app.addHelper('proxyRequest', proxyRequest);
 
+  app.addHelper('csrfToken', csrfToken);
   app.addHelper('currentRoute', currentRoute);
 
   app.addHelper('include', include);
@@ -64,6 +67,7 @@ export default function defaultHelpersPlugin(app: MojoApp): void {
   app.addHelper('tags.radioButton', radioButtonTag);
   app.addHelper('tags.textArea', textAreaTag);
   app.addHelper('tags.buttonTo', buttonTo);
+  app.addHelper('tags.csrfField', csrfFieldTag);
   app.addHelper('tags.favicon', faviconTag);
   app.addHelper('tags.fileField', fileFieldTag);
   app.addHelper('tags.formFor', formFor);
@@ -120,6 +124,16 @@ async function checkBoxTag(ctx: MojoContext, name: string, attrs: TagAttrs = {})
   return await inputTag(ctx, name, {...attrs, type: 'checkbox'});
 }
 
+async function csrfFieldTag(ctx: MojoContext): Promise<SafeString> {
+  return ctx.tag('input', {type: 'hidden', name: 'csrf_token', value: await ctx.csrfToken()});
+}
+
+async function csrfToken(ctx: MojoContext): Promise<string> {
+  const session = await ctx.session();
+  session.csrfToken ??= crypto.randomBytes(20).toString('hex');
+  return maskCSRFToken(session.csrfToken);
+}
+
 function currentRoute(ctx: MojoContext): string | null {
   const {plan} = ctx;
   if (plan === null) return null;
@@ -137,8 +151,17 @@ function faviconTag(ctx: MojoContext, file?: string): Promise<SafeString> {
   return ctx.tag('link', {rel: 'icon', href: ctx.urlForFile(file ?? '/mojo/favicon.ico')});
 }
 
+// Fields can only have errors if the action has performed a validation, so there is no need to start one
+function fieldTag(ctx: MojoContext, tagName: string, name: string, attrs: TagAttrs, content?: TagContent) {
+  if (ctx._validation?.hasError(name) === true) {
+    const prefix = attrs.class === undefined ? '' : `${attrs.class} `;
+    attrs = {...attrs, class: `${prefix}field-with-error`};
+  }
+  return ctx.tag(tagName, attrs, content);
+}
+
 async function fileFieldTag(ctx: MojoContext, name: string, attrs: TagAttrs = {}) {
-  return tag(ctx, 'input', {...attrs, type: 'file', name});
+  return fieldTag(ctx, 'input', name, {...attrs, type: 'file', name});
 }
 
 function formFor(ctx: MojoContext, target: URLTarget, attrs: TagAttrs, content: TagContent): Promise<SafeString> {
@@ -233,7 +256,7 @@ async function inputTag(ctx: MojoContext, name: string, attrs: TagAttrs = {}): P
     }
   }
 
-  return ctx.tag('input', attrs);
+  return fieldTag(ctx, 'input', name, attrs);
 }
 
 async function include(
@@ -269,7 +292,7 @@ async function jsonNotFound(ctx: MojoContext): Promise<boolean> {
 }
 
 async function labelFor(ctx: MojoContext, name: string, value: TagContent, attrs: TagAttrs = {}) {
-  return tag(ctx, 'label', {...attrs, for: name}, value);
+  return fieldTag(ctx, 'label', name, {...attrs, for: name}, value);
 }
 
 function linkTo(ctx: MojoContext, target: URLTarget, attrs: TagAttrs, content: TagContent): Promise<SafeString> {
@@ -285,7 +308,7 @@ async function notFound(ctx: MojoContext): Promise<boolean> {
 }
 
 async function passwordFieldTag(ctx: MojoContext, name: string, attrs: TagAttrs = {}) {
-  return tag(ctx, 'input', {...attrs, type: 'password', name});
+  return fieldTag(ctx, 'input', name, {...attrs, type: 'password', name});
 }
 
 async function proxyGet(ctx: MojoContext, url: string | URL, config: UserAgentRequestOptions): Promise<void> {
@@ -349,7 +372,7 @@ async function textAreaTag(
   const value = params.get(name);
   if (value !== null) content = value;
 
-  return ctx.tag('textarea', {...attrs, name}, content);
+  return fieldTag(ctx, 'textarea', name, {...attrs, name}, content);
 }
 
 async function txtException(ctx: MojoContext, error: Error): Promise<boolean> {

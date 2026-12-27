@@ -59,7 +59,9 @@ app.models.frameworks = [{name: 'Catalyst'}, {name: 'Mojolicious'}, {name: 'mojo
 const child = app.log.child({someContextValue: 123, anotherContextValue: 'test'});
 child.debug('Shut up and take my money!');
 
-// validator: general purpose JSON schema validator
+// validator: validator for forms and JSON schemas
+app.validator.addCheck('divisibleBy', (v, name, value, num) => parseInt(value) % num === 0);
+app.validator.addFilter('lowercase', value => value.toLowerCase());
 app.validator.addSchema({type: 'object'}, 'testForm');
 const validate = app.validator.schema('testForm');
 
@@ -181,6 +183,13 @@ const users = ctx.models.users;
 const validate = ctx.schema({$id: 'testForm', type: 'object'});
 const result = validate(await ctx.req.json());
 const valid = result.isValid;
+
+// validation: validate GET and POST parameters
+const v = await ctx.validation();
+v.required('name', 'trim').size(1, 20);
+v.optional('age').num(0, 150);
+const failed = v.hasError();
+const name = v.get('name');
 
 // redirectTo: send `302` redirect response
 await ctx.redirectTo('index');
@@ -352,6 +361,15 @@ await ctx.res.status(204).send();
 
 These generic utility helpers are currently available by default:
 
+#### csrfToken
+
+```js
+const token = await ctx.csrfToken();
+```
+
+Get CSRF token for the current session, a new one is generated if necessary. It can also be sent with an `X-CSRF-Token`
+header.
+
 #### currentRoute
 
 ```js
@@ -499,7 +517,8 @@ Log the exception and close the WebSocket connection with an `1011` error code.
 ## View Helpers
 
 View helpers available in templates as `tags.*` are also available as `ctx.tags.*` everywhere else in the application.
-These view helpers are currently available by default, all of them return promises:
+Form fields that failed validation, and their labels, automatically get the class `field-with-error`. These view helpers
+are currently available by default, all of them return promises:
 
 #### asset
 
@@ -536,6 +555,14 @@ Generate `<input>` tag of type `checkbox`. Previous input values will automatica
 ```
 
 Generate `<input>` tag of type `color`. Previous input values will automatically get picked up and shown as default.
+
+#### csrfField
+
+```
+%= await tags.csrfField()
+```
+
+Generate `<input>` tag of type `hidden` with the CSRF token for the current session.
 
 #### dateField
 

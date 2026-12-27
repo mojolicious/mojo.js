@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import {Stream, Writable} from 'node:stream';
 import test from 'node:test';
 import mojo, {Session} from '../src/core.ts';
+import DOM from '@mojojs/dom';
 import {SafeString} from '@mojojs/util';
+
+const validationForm = `
+%= await tags.labelFor('name', 'Name')
+%= await tags.labelFor('avatar', 'Avatar')
+%= await tags.textField('name', {class: 'foo'})
+%= await tags.textArea('bio')
+%= await tags.passwordField('pass')
+%= await tags.fileField('avatar')
+%= await tags.csrfField()
+`;
 
 test('App', async t => {
   const app = mojo();
@@ -342,6 +353,26 @@ test('App', async t => {
     const result = validate(data);
 
     await ctx.render({json: {valid: result.isValid, errors: result.errors, data: data}});
+  });
+
+  // GET /form/validation
+  app.get('/form/validation', ctx => ctx.render({inline: validationForm}));
+
+  // POST /form/validation
+  app.post('/form/validation', async ctx => {
+    const v = await ctx.validation();
+    v.required('name', 'trim').size(2, 5);
+    v.optional('bio').size(1, 5);
+    v.required('pass');
+    if (v.hasError()) return ctx.render({inline: validationForm, status: 400});
+    return ctx.render({json: v.output});
+  });
+
+  // POST /form/csrf
+  app.post('/form/csrf', async ctx => {
+    const v = await ctx.validation();
+    if (v.csrfProtect().hasError('csrf_token')) return ctx.render({text: 'Bad CSRF token!', status: 403});
+    return ctx.render({text: 'Money transferred.'});
   });
 
   // GET /gzip
@@ -936,6 +967,66 @@ test('App', async t => {
     const data4 = JSON.parse(ua.body);
     assert.deepEqual(data4.uploads, []);
     assert.deepEqual(data4.params, {it: 'works'});
+  });
+
+  await t.test('Form validation', async t => {
+    await t.test('No errors before validation', async () => {
+      (await ua.getOk('/form/validation?name=a'))
+        .statusIs(200)
+        .elementExists('input[name=name][value=a]')
+        .elementExistsNot('.field-with-error');
+    });
+
+    await t.test('Errors', async () => {
+      const form = {name: 'Sebastian', bio: 'Too long', pass: ''};
+      (await ua.postOk('/form/validation', {form}))
+        .statusIs(400)
+        .elementExists('label[class=field-with-error][for=name]')
+        .elementExistsNot('label[class][for=avatar]')
+        .elementExists('input.foo.field-with-error[name=name][value=Sebastian]')
+        .elementExists('textarea[class=field-with-error][name=bio]')
+        .elementExists('input[class=field-with-error][type=password]')
+        .elementExistsNot('input[type=file][class]');
+    });
+
+    await t.test('No errors', async () => {
+      (await ua.postOk('/form/validation', {form: {name: ' sri ', pass: 'x', unknown: 'y'}}))
+        .statusIs(200)
+        .headerExistsNot('Set-Cookie')
+        .jsonIs({name: 'sri', pass: 'x'});
+      (await ua.postOk('/form/validation?pass=x', {formData: {name: 'sri'}}))
+        .statusIs(200)
+        .jsonIs({name: 'sri', pass: 'x'});
+    });
+  });
+
+  await t.test('CSRF protection', async () => {
+    const ua = await app.newTestUserAgent();
+    t.after(() => ua.stop());
+
+    const getToken = async () => {
+      (await ua.getOk('/form/validation')).statusIs(200).elementExists('input[type=hidden][name=csrf_token]');
+      return new DOM(ua.body.toString()).at('input[name=csrf_token]').attr.value;
+    };
+    const first = await getToken();
+    const second = await getToken();
+    assert.match(first, /^[0-9a-f]{80}$/);
+    assert.notEqual(first, second);
+
+    for (const token of [first, second]) {
+      (await ua.postOk('/form/csrf', {form: {csrf_token: token}})).statusIs(200).bodyIs('Money transferred.');
+      (await ua.postOk('/form/csrf', {headers: {'X-CSRF-Token': token}})).statusIs(200).bodyIs('Money transferred.');
+    }
+
+    (await ua.postOk('/form/csrf')).statusIs(403).bodyIs('Bad CSRF token!');
+    (await ua.postOk('/form/csrf', {form: {csrf_token: 'a'.repeat(80)}})).statusIs(403);
+    (await ua.postOk('/form/csrf', {headers: {'X-CSRF-Token': 'wrong'}})).statusIs(403);
+    (await ua.postOk('/form/csrf', {form: {csrf_token: 'wrong'}, headers: {'X-CSRF-Token': first}})).statusIs(403);
+
+    // Token from a different session
+    const other = await app.newTestUserAgent();
+    t.after(() => other.stop());
+    (await other.postOk('/form/csrf', {form: {csrf_token: first}})).statusIs(403).bodyIs('Bad CSRF token!');
   });
 
   await t.test('Validation', async () => {

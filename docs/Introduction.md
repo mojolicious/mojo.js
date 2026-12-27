@@ -760,8 +760,8 @@ app.start();
 
 ### Validation
 
-Instead of form validation we use [JSON Schema](https://json-schema.org) data structure validation with
-[ajv](https://www.npmjs.com/package/ajv) for everything.
+Form parameters can be validated with checks and filters. Unknown fields are ignored, and only values that passed all
+checks can be accessed.
 
 ```js
 import mojo from '@mojojs/core';
@@ -770,25 +770,43 @@ const app = mojo();
 
 // GET /form?test=13
 app.get('/form', async ctx => {
+  const v = await ctx.validation();
+  v.required('test', 'trim').num(1, 100);
+
+  if (v.hasError()) return ctx.render({text: `Invalid fields: ${v.failed.join(', ')}`, status: 400});
+  await ctx.render({text: `Test: ${v.get('test')}`});
+});
+
+app.start();
+```
+
+There is much more to discover about forms in the [Rendering](Rendering.md#form-validation) guide. For JSON and other
+data structures there is [JSON Schema](https://json-schema.org) validation with
+[ajv](https://www.npmjs.com/package/ajv).
+
+```js
+import mojo from '@mojojs/core';
+
+const app = mojo();
+
+// POST /users
+app.post('/users', async ctx => {
 
   // Prepare validation function for schema
   const validate = ctx.schema({
-    $id: 'testForm',
+    $id: 'userForm',
     type: 'object',
     properties: {
-      test: {type: 'number'}
+      name: {type: 'string'}
     },
-    required: ['test']
+    required: ['name']
   });
 
-  // Turn request parameters into a plain object
-  const params = await ctx.params();
-  const testData = params.toObject();
-
-  // Validate request parameters
-  const result = validate(testData);
+  // Validate request body
+  const user = await ctx.req.json();
+  const result = validate(user);
   if (result.isValid === true) {
-    await ctx.render({json: testData});
+    await ctx.render({json: user});
   } else {
     await ctx.render({json: {error: {message: 'Validation failed'}}, status: 400});
   }
@@ -797,21 +815,20 @@ app.get('/form', async ctx => {
 app.start();
 ```
 
-Just remember to include an `$id` value, so the validation function can be cached. Or even better, register the schema
-during application startup with `app.validator.addSchema()`.
+Schemas can also be registered during application startup with `app.validator.addSchema()`.
 
 ```js
 // Register schema
 app.validator.addSchema({
   type: 'object',
   properties: {
-    test: {type: 'number'}
+    name: {type: 'string'}
   },
-  required: ['test']
-}, 'testForm');
+  required: ['name']
+}, 'userForm');
 
 // Request schema by name from now on
-const validate = ctx.schema('testForm');
+const validate = ctx.schema('userForm');
 ```
 
 ### Home

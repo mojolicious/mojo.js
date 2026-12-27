@@ -21,6 +21,7 @@ All packages in this repository are released together with the same version and 
     placeholders for values with slashes.
   * Fixed a security issue where paths with `.` and `..` segments reached the application, so access checks could be
     bypassed. Requests with such paths now get a `400` response.
+  * Added `ctx.validation()`, so applications can no longer have their own helper with that name.
 
 ### Features
 
@@ -29,6 +30,11 @@ All packages in this repository are released together with the same version and 
   * The documentation has moved to <https://mojolicious.github.io/mojo.js/>, and now includes an API reference for all
     packages.
   * Added a testing guide to the documentation.
+  * Added form validation with checks and filters, like in Perl Mojolicious, with `ctx.validation()`,
+    `app.validator.addCheck()` and `app.validator.addFilter()`. Tag helpers add the class `field-with-error` to fields
+    that failed validation, and their labels.
+  * Added CSRF protection for forms and Ajax requests with `ctx.csrfToken()`, `ctx.tags.csrfField()` and the
+    `csrfProtect()` validation method.
   * Added EXPERIMENTAL support for Connect/Express style middleware with `app.middleware()`. (#66)
   * Added EXPERIMENTAL support for mounting Express applications and other Node.js request handlers with `mountPlugin`.
     (#66)
@@ -82,6 +88,8 @@ All packages in this repository are released together with the same version and 
     parsed as text.
   * Fixed types of the tag helpers. `ctx.tags.style()` and `ctx.tag()` were missing, `ctx.tags.styleTag()` and
     `ctx.tags.tag()` do not exist, and `ctx.tags.labelFor()` had an extra `ctx` argument.
+  * Fixed a memory leak in `ctx.schema()`, where inline schemas without an `$id` were compiled again for every call, and
+    never removed from memory.
   * Fixed `ctx.respondTo()` to no longer send a second response, which failed and logged an error for every request with
     a matching representation.
   * Fixed `Logger.jsonFormatter` to end every message with a line break. All messages used to be logged on one line.
