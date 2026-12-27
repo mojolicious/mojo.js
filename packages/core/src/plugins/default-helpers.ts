@@ -269,7 +269,7 @@ async function jsonNotFound(ctx: MojoContext): Promise<boolean> {
 }
 
 async function labelFor(ctx: MojoContext, name: string, value: TagContent, attrs: TagAttrs = {}) {
-  return tag(ctx, 'label', {...attrs, type: 'hidden', for: name}, value);
+  return tag(ctx, 'label', {...attrs, for: name}, value);
 }
 
 function linkTo(ctx: MojoContext, target: URLTarget, attrs: TagAttrs, content: TagContent): Promise<SafeString> {

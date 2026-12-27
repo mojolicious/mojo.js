@@ -24,6 +24,7 @@ app.get('/', async ctx => {
 
 app.get('/hello').to('foo#hello');
 
+app.put('/echo/chunks').to('foo#chunksEcho');
 app.put('/echo/json').to('foo#jsonEcho');
 app.post('/echo/form').to('foo#formEcho');
 

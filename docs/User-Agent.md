@@ -270,14 +270,15 @@ ws.on('message', message => {
 });
 ```
 
-With support for `ping` and `pong` frames.
+With support for `ping` and `pong` frames, every `ping` is answered automatically.
 
 ```js
 // Handshake with authentication headers
 const ws = await ua.websocket('/ws', {headers: {Authorization: 'token 123456789abcdef'}});
-ws.on('ping', data => {
-  ws.pong(data);
+ws.on('pong', data => {
+  console.log(data.toString());
 });
+await ws.ping(Buffer.from('Hello Mojo!'));
 ```
 
 Cookies from the cookie jar will of course also be available for the handshake, so you can rely on them for things like

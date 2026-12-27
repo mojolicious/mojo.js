@@ -180,12 +180,12 @@ export class Logger {
   }
 
   /**
-   * JSON log formatter.
+   * JSON log formatter, with one object per line.
    * @example
    * app.log.formatter = Logger.jsonFormatter;
    */
   static jsonFormatter(data: LogEvent): string {
-    return JSON.stringify(data);
+    return JSON.stringify(data) + '\n';
   }
 
   /**

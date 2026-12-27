@@ -66,7 +66,7 @@ export class Body {
    * }
    * const buffer = Buffer.concat(parts);
    */
-  async *[Symbol.asyncIterator](): AsyncIterable<Buffer> {
+  async *[Symbol.asyncIterator](): AsyncIterableIterator<Buffer> {
     yield* this.createReadStream();
   }
 

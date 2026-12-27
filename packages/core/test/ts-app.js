@@ -17,6 +17,10 @@ test('TypeScript app', async t => {
     (await ua.putOk('/echo/json', {json: {foo: 'works', bar: 23}})).statusIs(200).jsonIs({foo: 'works', bar: 23});
   });
 
+  await t.test('Async iterator', async () => {
+    (await ua.putOk('/echo/chunks', {body: 'Hello Mojo!'})).statusIs(200).bodyIs('Hello Mojo!');
+  });
+
   await t.test('Form', async () => {
     (await ua.postOk('/echo/form', {form: {foo: 'works', bar: 23}})).statusIs(200).jsonIs({foo: 'works', bar: '23'});
   });

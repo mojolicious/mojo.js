@@ -84,6 +84,9 @@ All packages in this repository are released together with the same version and 
     `ctx.tags.tag()` do not exist, and `ctx.tags.labelFor()` had an extra `ctx` argument.
   * Fixed `ctx.respondTo()` to no longer send a second response, which failed and logged an error for every request with
     a matching representation.
+  * Fixed `Logger.jsonFormatter` to end every message with a line break. All messages used to be logged on one line.
+  * Fixed `ctx.tags.labelFor()` to no longer add a `type="hidden"` attribute to `<label>` tags.
+  * Fixed the type of the async iterator for `ctx.req` and `res`, so they can be used with `for await` in TypeScript.
 
 ## v5.1.0 (2026-12-25)
 

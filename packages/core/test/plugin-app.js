@@ -295,8 +295,8 @@ Week3: <input class="bar" value="Default" type="week" name="fiftyone">
 Month1: <input type="month" name="fiftytwo">
 Month2: <input class="bar" type="month" name="fiftythree">
 Month3: <input class="bar" value="Default" type="month" name="fiftyfour">
-Label1: <label type="hidden" for="fiftyfour">Fifty four</label>
-Label2: <label class="bar" type="hidden" for="fiftyfour">Fifty four</label>
+Label1: <label for="fiftyfour">Fifty four</label>
+Label2: <label class="bar" for="fiftyfour">Fifty four</label>
 `;
 
 const formTagHelpersFilledResult = `
@@ -357,8 +357,8 @@ Week3: <input class="bar" value="Fiftyone" type="week" name="fiftyone">
 Month1: <input type="month" name="fiftytwo" value="Fiftytwo">
 Month2: <input class="bar" type="month" name="fiftythree" value="Fiftythree">
 Month3: <input class="bar" value="Fiftyfour" type="month" name="fiftyfour">
-Label1: <label type="hidden" for="fiftyfour">Fifty four</label>
-Label2: <label class="bar" type="hidden" for="fiftyfour">Fifty four</label>
+Label1: <label for="fiftyfour">Fifty four</label>
+Label2: <label class="bar" for="fiftyfour">Fifty four</label>
 `;
 
 const tagHelperPlugin = `

@@ -377,6 +377,14 @@ test('Logger', async t => {
     assert.match(output.toString(), /"msg":"Four"/);
     assert.match(output.toString(), /"msg":"Five"/);
     assert.match(output.toString(), /"msg":"Six"/);
+
+    // One JSON object per line
+    const lines = output.toString().split('\n');
+    assert.equal(lines.pop(), '');
+    assert.deepEqual(
+      lines.map(line => JSON.parse(line).msg),
+      ['One', 'Two', 'Three', 'Four', 'Five', 'Six']
+    );
   });
 
   await t.test('systemd', async () => {

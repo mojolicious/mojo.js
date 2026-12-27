@@ -349,7 +349,7 @@ export interface MojoTags {
   /**
    * Generate `<label>` tag for the form field with the given id.
    * @example
-   * // Label for text field
+   * // "<label class="user" for="first_name">First name</label>"
    * await ctx.tags.labelFor('first_name', 'First name', {class: 'user'});
    */
   labelFor: (name: string, value: TagContent, attrs?: TagAttrs) => Promise<SafeString>;

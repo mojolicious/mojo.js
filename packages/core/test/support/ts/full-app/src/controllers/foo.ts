@@ -12,6 +12,12 @@ export default class FooController {
     await ctx.render();
   }
 
+  async chunksEcho(ctx: MojoContext): Promise<void> {
+    const chunks: Buffer[] = [];
+    for await (const chunk of ctx.req) chunks.push(chunk);
+    await ctx.render({text: Buffer.concat(chunks).toString()});
+  }
+
   async formEcho(ctx: MojoContext): Promise<void> {
     const form = await ctx.req.form();
     const {foo, bar} = form.toObject<EchoData>();
