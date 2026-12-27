@@ -667,6 +667,21 @@ export default class BarController {
 }
 ```
 
+Subprotocols can be negotiated with `withProtocols`, which returns the first one that has also been requested by the
+client, or `null`. Without a negotiated subprotocol, most clients that requested one will close the connection. Response
+headers, cookies and the session are sent with the handshake, so they have to be changed before the action is finished.
+
+```js
+app.websocket('/chat', async ctx => {
+  const protocol = ctx.withProtocols('v2.chat', 'v1.chat');
+  ctx.res.set('X-Server', 'chat-23');
+
+  ctx.plain(async ws => {
+    await ws.send(`Using ${protocol}`);
+  });
+});
+```
+
 The `close` method is used to end an established WebSocket connection. To reject an incoming connection completely, just
 don't do anything at all, the rejection will happen automatically.
 

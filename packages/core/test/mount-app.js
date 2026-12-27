@@ -210,6 +210,35 @@ test('Mount app', async t => {
     await assert.rejects(ua.websocket('/two/levels'));
   });
 
+  await t.test('WebSocket handshake', async t => {
+    const outer = mojo();
+    const inner = mojo();
+    outer.log.level = 'fatal';
+    outer.addContextHook('dispatch:before', async ctx => {
+      await ctx.session();
+    });
+    outer.get('/user', async ctx => ctx.render({text: `User: ${(await ctx.session()).user}`}));
+    inner.websocket('/login', async ctx => {
+      (await ctx.session()).user = 'kraih';
+      ctx.plain(() => {});
+    });
+    inner.websocket('/protocol', ctx => {
+      const protocol = ctx.withProtocols('foo');
+      ctx.plain(ws => ws.send(`Protocol: ${protocol}`));
+    });
+    outer.plugin(mountPlugin, {app: inner, path: '/inner'});
+
+    const ua = await outer.newTestUserAgent();
+    t.after(() => ua.stop());
+    await ua.websocketOk('/inner/login');
+    await ua.closeOk();
+    (await ua.getOk('/user')).statusIs(200).bodyIs('User: kraih');
+
+    await ua.websocketOk('/inner/protocol', {protocols: ['foo']});
+    assert.equal(await ua.messageOk(), 'Protocol: foo');
+    await ua.closeOk();
+  });
+
   await ua.stop();
 
   await t.test('Full app (hooks)', async t => {

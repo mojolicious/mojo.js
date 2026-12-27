@@ -22,6 +22,9 @@ All packages in this repository are released together with the same version and 
   * Fixed a security issue where paths with `.` and `..` segments reached the application, so access checks could be
     bypassed. Requests with such paths now get a `400` response.
   * Added `ctx.validation()`, so applications can no longer have their own helper with that name.
+  * WebSocket subprotocols are no longer accepted automatically, the server used to agree to the first one requested by
+    the client. To upgrade, negotiate them with `ctx.withProtocols()`, browsers close the connection otherwise.
+    Applications can no longer have their own helper with that name.
   * All dependencies are now hidden behind mojo.js APIs, so they can be replaced without breaking applications. To
     upgrade, use `ua.cookieJar.clear()` instead of `ua.cookieJar.storage.removeAllCookies()`, and `new CookieJar()` from
     `@mojojs/core` for the `cookieJar` option, cookie jars from `tough-cookie` are no longer supported. Invalid YAML now
@@ -42,6 +45,8 @@ All packages in this repository are released together with the same version and 
     that failed validation, and their labels.
   * Added CSRF protection for forms and Ajax requests with `ctx.csrfToken()`, `ctx.tags.csrfField()` and the
     `csrfProtect()` validation method.
+  * Added WebSocket subprotocol negotiation, like in Perl Mojolicious, with `ctx.withProtocols()`.
+  * Added support for custom response headers, cookies and sessions to WebSocket handshakes. They used to be ignored.
   * Added EXPERIMENTAL support for Connect/Express style middleware with `app.middleware()`. (#66)
   * Added EXPERIMENTAL support for mounting Express applications and other Node.js request handlers with `mountPlugin`.
     (#66)
@@ -67,6 +72,9 @@ All packages in this repository are released together with the same version and 
     Node.js test runner.
   * Fixed `ctx.req.pipe()` and `res.pipe()` to reject when writing to the stream failed. Failed uploads could be
     reported as successful.
+  * Fixed WebSocket connections that were never closed after an exception in an action that had already called
+    `ctx.plain()` or `ctx.json()`.
+  * Fixed `ctx.ua` to store cookies from WebSocket handshakes.
   * Fixed the `cookieJar` option of the user-agent in `@mojojs/core`, which was ignored.
   * Fixed names of uploaded files and `multipart/form-data` parameters with non-ASCII characters, which were decoded as
     Latin-1 instead of UTF-8.

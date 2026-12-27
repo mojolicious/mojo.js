@@ -290,7 +290,7 @@ await ws.ping(Buffer.from('Hello Mojo!'));
 ```
 
 Cookies from the cookie jar will of course also be available for the handshake, so you can rely on them for things like
-authentication.
+authentication. And cookies from the handshake response will be stored in the cookie jar.
 
 ### Server-Sent Events
 

@@ -185,7 +185,6 @@ export class Server {
       isHttps = true;
     }
 
-    const wss = new WebSocketServer({maxPayload: this.maxWebSocketSize, noServer: true});
     const server = ((isHttps ? https : http) as any).createServer(options, this._handleRequest.bind(this));
     this._servers.push(server);
 
@@ -197,7 +196,7 @@ export class Server {
     if (this.keepAliveTimeout !== undefined) server.keepAliveTimeout = this.keepAliveTimeout;
     if (this.requestTimeout !== undefined) server.requestTimeout = this.requestTimeout;
 
-    server.on('upgrade', this._handleUpgrade.bind(this, wss));
+    server.on('upgrade', this._handleUpgrade.bind(this));
 
     if (process.env.MOJO_SERVER_DEBUG === '1') {
       server.on('connection', (socket: Socket) => {
@@ -258,7 +257,7 @@ export class Server {
     app.handleRequest(ctx).catch(error => ctx.exception(error));
   }
 
-  private _handleUpgrade(wss: WebSocketServer, req: http.IncomingMessage, socket: Socket, head: Buffer): void {
+  private _handleUpgrade(req: http.IncomingMessage, socket: Socket, head: Buffer): void {
     // Clients can close the connection at any time, and without a listener that would be an uncaught exception
     socket.on('error', () => {});
 
@@ -273,8 +272,17 @@ export class Server {
 
     app
       .handleRequest(ctx)
-      .then(() => {
+      .then(async () => {
         if (ctx.isAccepted === true) {
+          await ctx.res.upgrade();
+
+          // Subprotocols are negotiated by the application, and sent with all the other headers
+          const wss = new WebSocketServer({
+            handleProtocols: () => false,
+            maxPayload: this.maxWebSocketSize,
+            noServer: true
+          });
+          wss.on('headers', lines => lines.push(...headerLines(ctx.res)));
           wss.handleUpgrade(req, socket, head, ws => {
             ctx.handleUpgrade(new WebSocket(ws, null, {jsonMode: ctx.jsonMode}));
           });
@@ -283,7 +291,7 @@ export class Server {
         }
       })
       .catch(error => {
-        if (ctx.isAccepted === false) socket.destroy();
+        if (ctx.isEstablished === false) socket.destroy();
         return ctx.exception(error);
       });
   }
@@ -300,6 +308,20 @@ export class Server {
       url: req.url
     });
   }
+}
+
+// The "ws" package does not validate headers
+function headerLines(res: ServerResponse): string[] {
+  const headers = res.headers.toArray();
+  const lines: string[] = [];
+  for (let i = 0; i < headers.length; i += 2) {
+    const name = headers[i];
+    const value = headers[i + 1];
+    http.validateHeaderName(name);
+    http.validateHeaderValue(name, value);
+    lines.push(`${name}: ${value}`);
+  }
+  return lines;
 }
 
 function sendHeaders(res: ServerResponse, raw: http.ServerResponse): void {

@@ -57,6 +57,31 @@ test('WebSocket app', async t => {
     ctx.log.trace('Rejecting WebSocket');
   });
 
+  app.websocket('/protocols').to(ctx => {
+    const protocol = ctx.withProtocols('foo', 'bar', 'baz');
+    ctx.plain(ws => ws.send(`protocol: ${protocol}`));
+  });
+
+  app.websocket('/headers').to(ctx => {
+    ctx.res.set('X-Test', 'works').setCookie('foo', 'one', {path: '/'}).setCookie('bar', 'two', {path: '/'});
+    ctx.plain(ws => ws.send(`greeting: ${ctx.req.get('X-Greeting')}`));
+  });
+
+  app.websocket('/invalid_header').to(ctx => {
+    ctx.res.set('X-Test: works\r\nX-Injected', 'works');
+    ctx.plain(ws => ws.close());
+  });
+
+  app.get('/cookies', ctx => ctx.render({text: `${ctx.req.getCookie('foo')} ${ctx.req.getCookie('bar')}`}));
+
+  app.get('/user', async ctx => ctx.render({text: `User: ${(await ctx.session()).user}`}));
+
+  app.websocket('/rename').to(async ctx => {
+    const session = await ctx.session();
+    session.user = 'bender';
+    ctx.plain(ws => ws.send(`Renamed to ${session.user}`));
+  });
+
   app.post('/login', async ctx => {
     const session = await ctx.session();
     session.user = 'kraih';
@@ -102,13 +127,58 @@ test('WebSocket app', async t => {
     await ua.closedOk(4000);
   });
 
-  await t.test('Custom headers and protocols', async () => {
-    await ua.websocketOk('/echo', {headers: {'X-Greeting': 'hello mojo'}, protocols: ['foo', 'bar', 'baz']});
-    ua.headerIs('Upgrade', 'websocket').headerIs('Connection', 'Upgrade').headerIs('Sec-WebSocket-Protocol', 'foo');
+  await t.test('Custom headers', async () => {
+    await ua.websocketOk('/headers', {headers: {'X-Greeting': 'hello mojo'}});
+    ua.headerIs('Upgrade', 'websocket').headerIs('Connection', 'Upgrade').headerIs('X-Test', 'works');
+    assert.deepEqual(ua.res.headers.getAll('Set-Cookie'), ['foo=one; Path=/', 'bar=two; Path=/']);
     assert.equal(await ua.messageOk(), 'greeting: hello mojo');
-    await ua.sendOk('hello');
-    assert.equal(await ua.messageOk(), 'echo: hello');
     await ua.closeOk();
+    (await ua.getOk('/cookies')).statusIs(200).bodyIs('one two');
+  });
+
+  await t.test('Custom headers (without cookie jar)', async () => {
+    await ua.cookieJar.clear();
+    await ua.websocketOk('/headers', {withJar: false});
+    await ua.closeOk();
+    (await ua.getOk('/cookies')).statusIs(200).bodyIs('null null');
+  });
+
+  await t.test('Invalid header', async t => {
+    const {level} = app.log;
+    t.after(() => (app.log.level = level));
+    app.log.level = 'fatal';
+    await assert.rejects(ua.websocket('/invalid_header'), {code: 'ECONNRESET'});
+  });
+
+  await t.test('Protocol negotiation', async t => {
+    await t.test('Only one', async () => {
+      await ua.websocketOk('/protocols', {protocols: ['bar']});
+      ua.headerIs('Sec-WebSocket-Protocol', 'bar');
+      assert.equal(await ua.messageOk(), 'protocol: bar');
+      await ua.closeOk();
+    });
+
+    await t.test('Preferred by the server', async () => {
+      await ua.websocketOk('/protocols', {protocols: ['yada', 'baz', 'bar']});
+      ua.headerIs('Sec-WebSocket-Protocol', 'bar');
+      assert.equal(await ua.messageOk(), 'protocol: bar');
+      await ua.closeOk();
+    });
+
+    await t.test('Not requested', async () => {
+      await ua.websocketOk('/protocols');
+      assert.equal(ua.res.get('Sec-WebSocket-Protocol'), null);
+      assert.equal(await ua.messageOk(), 'protocol: null');
+      await ua.closeOk();
+    });
+
+    await t.test('No match', async () => {
+      await assert.rejects(ua.websocket('/protocols', {protocols: ['yada']}), /Server sent no subprotocol/);
+    });
+
+    await t.test('Not negotiated', async () => {
+      await assert.rejects(ua.websocket('/echo', {protocols: ['foo']}), /Server sent no subprotocol/);
+    });
   });
 
   await t.test('Bytes', async () => {
@@ -169,5 +239,10 @@ test('WebSocket app', async t => {
     await ua.websocketOk('/restricted');
     assert.equal(await ua.messageOk(), 'Welcome back kraih');
     await ua.closedOk(1005);
+
+    await ua.websocketOk('/rename');
+    assert.equal(await ua.messageOk(), 'Renamed to bender');
+    await ua.closeOk();
+    (await ua.getOk('/user')).statusIs(200).bodyIs('User: bender');
   });
 });

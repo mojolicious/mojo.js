@@ -372,6 +372,11 @@ test('Exception app', async t => {
       throw new Error('Async WebSocket test exception before');
     });
 
+    app.websocket('/ws/exception/before/accepted').to(ctx => {
+      ctx.plain(() => {});
+      throw new Error('Accepted WebSocket test exception before');
+    });
+
     app.websocket('/ws/exception/after/async').to(ctx => {
       ctx.plain(async () => {
         throw new Error('Async WebSocket test exception after');
@@ -459,6 +464,15 @@ test('Exception app', async t => {
 
       assert.equal(result.code, 'ECONNRESET');
       assert.ok(await waitForLog(file, /Error: Async WebSocket test exception before/));
+    });
+
+    await t.test('WebSocket exception (during handshake and already accepted)', async () => {
+      const dir = await Path.tempDir();
+      const file = dir.child('websocket1c.log');
+      app.log.destination = file.createWriteStream();
+
+      await assert.rejects(ua.websocket('/ws/exception/before/accepted'), {code: 'ECONNRESET'});
+      assert.ok(await waitForLog(file, /Error: Accepted WebSocket test exception before/));
     });
 
     await t.test('WebSocket exception (after handshake and async)', async () => {

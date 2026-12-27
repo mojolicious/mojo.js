@@ -631,6 +631,25 @@ class Context extends EventEmitter implements ContextEventEmitter {
   }
 
   /**
+   * Negotiate subprotocol for WebSocket connection, has to be called before the action is finished. Returns the first
+   * one that has also been requested by the client, or `null` if there is none.
+   * @example
+   * // Reject clients that do not support any of our subprotocols
+   * const protocol = ctx.withProtocols('v2.proto', 'v1.proto');
+   * if (protocol === null) return;
+   * ctx.plain(ws => ws.send(`Using ${protocol}`));
+   */
+  withProtocols(...protocols: string[]): string | null {
+    const header = this.req.get('Sec-WebSocket-Protocol') ?? '';
+    const requested = header.split(',').map(protocol => protocol.trim());
+    const protocol = protocols.find(protocol => requested.includes(protocol));
+    if (protocol === undefined) return null;
+
+    this.res.set('Sec-WebSocket-Protocol', protocol);
+    return protocol;
+  }
+
+  /**
    * Established WebSocket connection, or `null` if there is none.
    * @example
    * // Send message if there is a connection

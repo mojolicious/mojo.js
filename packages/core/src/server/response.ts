@@ -144,4 +144,16 @@ export class ServerResponse {
   type(type: string): this {
     return this.set('Content-Type', type);
   }
+
+  /**
+   * Prepare response headers for WebSocket handshake, used by servers.
+   */
+  async upgrade(): Promise<void> {
+    // Mounted applications share the response, and have already stored their session
+    if (this.isSent === true) return;
+    this.isSent = true;
+
+    const ctx = this._ctx?.deref();
+    if (ctx?.isSessionActive === true) await ctx.app.session.store(ctx, await ctx.session());
+  }
 }

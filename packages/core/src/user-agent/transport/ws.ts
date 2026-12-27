@@ -9,9 +9,12 @@ import WS from 'ws';
  */
 export class WSTransport {
   /**
-   * Establish WebSocket connection.
+   * Establish WebSocket connection. No messages will be received before the optional handshake callback is finished.
    */
-  async connect(config: UserAgentWebSocketOptions): Promise<WebSocket> {
+  async connect(
+    config: UserAgentWebSocketOptions,
+    onHandshake?: (res: UserAgentResponse) => Promise<void>
+  ): Promise<WebSocket> {
     // UNIX domain socket
     if (config.socketPath !== undefined) {
       config.url = new URL(`ws+unix://${config.socketPath}:${new URL(config.url ?? '').pathname}`);
@@ -37,8 +40,10 @@ export class WSTransport {
       ws.on('open', () => {
         // Workaround for a race condition where the first message arrives before the promise resolves
         socket.pause();
-        queueMicrotask(() => socket.resume());
-        resolve(new WebSocket(ws, handshake, {jsonMode: config.json ?? false}));
+        Promise.resolve(onHandshake?.(handshake)).then(() => {
+          queueMicrotask(() => socket.resume());
+          resolve(new WebSocket(ws, handshake, {jsonMode: config.json ?? false}));
+        }, reject);
       });
     });
   }

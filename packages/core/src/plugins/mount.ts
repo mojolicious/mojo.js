@@ -84,6 +84,7 @@ function mountMojo(app: MojoApp, mountApp: MojoApp) {
 
       // WebSockets require the contexts to be linked
       if (mountContext.isAccepted === true) {
+        await res.upgrade();
         ctx.jsonMode = mountContext.jsonMode;
         ctx.on('connection', ws => mountContext.handleUpgrade(ws));
       }

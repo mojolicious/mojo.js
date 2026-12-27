@@ -191,6 +191,9 @@ v.optional('age').num(0, 150);
 const failed = v.hasError();
 const name = v.get('name');
 
+// withProtocols: negotiate WebSocket subprotocol
+const protocol = ctx.withProtocols('v2.proto', 'v1.proto');
+
 // redirectTo: send `302` redirect response
 await ctx.redirectTo('index');
 await ctx.redirectTo('https://mojolicious.org');

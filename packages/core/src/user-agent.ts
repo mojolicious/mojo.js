@@ -259,8 +259,13 @@ class UserAgent {
 
     await this.hooks.runHook('websocket', this, filtered);
 
+    // Cookies belong to the HTTP URL
+    const cookieURL = new URL(filtered.url);
     filtered.url.protocol = filtered.url.protocol === 'https:' ? 'wss:' : 'ws:';
-    return await this.wsTransport.connect(filtered);
+    return await this.wsTransport.connect(filtered, async res => {
+      if (this.cookieJar === null || options.withJar === false) return;
+      await this.cookieJar.storeCookies(cookieURL, res.headers.getAll('Set-Cookie'));
+    });
   }
 
   async _filterConfig(config: UserAgentRequestOptions): Promise<Record<string, any>> {
