@@ -110,7 +110,8 @@ test('Plugin app', async t => {
       fiftyone: 'Fiftyone',
       fiftytwo: 'Fiftytwo',
       fiftythree: 'Fiftythree',
-      fiftyfour: 'Fiftyfour'
+      fiftyfour: 'Fiftyfour',
+      fiftyfive: '55'
     };
     (await ua.getOk('/form_helpers', {form})).statusIs(200).bodyIs(formTagHelpersFilledResult);
   });
@@ -188,6 +189,7 @@ Area3: <%= await tags.textArea('nine', {class: 'bar'}, 'Default&') %>
 Check1: <%= await ctx.tags.checkBox('ten', {value: 'Ten'}) %>
 Check2: <%= await tags.checkBox('eleven', {class: 'bar'}) %>
 Check3: <%= await tags.checkBox('twelve') %>
+Check4: <%= await tags.checkBox('fiftyfive', {value: 55}) %>
 Radio1: <%= await ctx.tags.radioButton('ten', {value: 'Ten'}) %>
 Radio2: <%= await tags.radioButton('eleven', {class: 'bar'}) %>
 Radio3: <%= await tags.radioButton('twelve') %>
@@ -250,6 +252,7 @@ Area3: <textarea class="bar" name="nine">Default&amp;</textarea>
 Check1: <input value="Ten" type="checkbox" name="ten">
 Check2: <input class="bar" type="checkbox" name="eleven">
 Check3: <input type="checkbox" name="twelve">
+Check4: <input value="55" type="checkbox" name="fiftyfive">
 Radio1: <input value="Ten" type="radio" name="ten">
 Radio2: <input class="bar" type="radio" name="eleven">
 Radio3: <input type="radio" name="twelve">
@@ -312,6 +315,7 @@ Area3: <textarea class="bar" name="nine">Nine&amp;</textarea>
 Check1: <input value="Ten" type="checkbox" name="ten" checked>
 Check2: <input class="bar" type="checkbox" name="eleven" checked>
 Check3: <input type="checkbox" name="twelve" checked>
+Check4: <input value="55" type="checkbox" name="fiftyfive" checked>
 Radio1: <input value="Ten" type="radio" name="ten" checked>
 Radio2: <input class="bar" type="radio" name="eleven" checked>
 Radio3: <input type="radio" name="twelve" checked>

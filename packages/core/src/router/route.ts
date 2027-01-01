@@ -289,11 +289,11 @@ export class Route {
    * app.any(['PUT', 'POST'], '/users').suggestedMethod();
    */
   suggestedMethod(): string {
-    const suggestions: string[] = [];
+    let suggestions: string[] = [];
     for (const route of this._branch()) {
       const {methods} = route;
       if (methods.length <= 0) continue;
-      suggestions.push(...(suggestions.length > 0 ? suggestions.filter(method => methods.includes(method)) : methods));
+      suggestions = suggestions.length > 0 ? suggestions.filter(method => methods.includes(method)) : methods;
     }
 
     const hasGet = suggestions.includes('GET');

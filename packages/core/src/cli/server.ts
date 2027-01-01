@@ -1,4 +1,5 @@
 import type {MojoApp} from '../types.ts';
+import cluster from 'node:cluster';
 import {parseArgs} from 'node:util';
 import {Server} from '../server.ts';
 
@@ -42,9 +43,13 @@ export default async function serverCommand(app: MojoApp, args: string[]): Promi
 
   const listener = (): void => {
     EVENTS.forEach(signal => process.removeListener(signal, listener));
+    cluster.worker?.removeListener('disconnect', listener);
     server.stop().catch(error => app.log.error(error));
   };
   EVENTS.forEach(signal => process.on(signal, listener));
+
+  // Signals are not always sent to workers too, but they get disconnected when the primary process stops
+  cluster.worker?.on('disconnect', listener);
 
   await server.start();
 }

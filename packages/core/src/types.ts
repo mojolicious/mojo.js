@@ -512,7 +512,7 @@ export type PlaceholderType = RegExp | string | string[];
  * Attributes for HTML tags. Attributes with the value `true` are rendered without a value, those with the value `false`
  * are left out, and an object for `data` is turned into `data-*` attributes.
  */
-export type TagAttrs = Record<string, string | boolean | Record<string, string>>;
+export type TagAttrs = Record<string, string | number | boolean | SafeString | Record<string, string>>;
 /**
  * Content for HTML tags, everything but `SafeString` objects will be escaped.
  */

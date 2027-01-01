@@ -472,6 +472,14 @@ test('DOM', async t => {
     const dom7 = new DOM('<div><b>♥</b></div>');
     dom7.at('div').replaceContent('<i>☃</i>');
     assert.equal(dom7.toString(), '<div><i>☃</i></div>');
+
+    const dom8 = new DOM('<div><p><b>♥</b></p></div>');
+    dom8.at('p').replaceContent(dom8.at('p'));
+    assert.equal(dom8.toString(), '<div><p><p><b>♥</b></p></p></div>');
+
+    const dom9 = new DOM('<div><p>♥</p></div>');
+    dom9.at('p').replaceContent(dom9.at('div'));
+    assert.equal(dom9.toString(), '<div><p><div><p>♥</p></div></p></div>');
   });
 
   await t.test('Pseudo-classes', () => {
@@ -1459,6 +1467,12 @@ test('DOM', async t => {
     assert.equal(
       DOM.newTag('div', {'data-one': 'One', data: {two: 'Two'}}, 'Hello World!').toString({xml: true}),
       '<div data-one="One" data-two="Two">Hello World!</div>'
+    );
+
+    assert.equal(DOM.newTag('input', {min: 0, max: 2.5}).toString(), '<input min="0" max="2.5">');
+    assert.equal(
+      DOM.newTag('p', {title: new SafeString('<"I ♥ Mojo">')}).toString(),
+      '<p title="&lt;&quot;I ♥ Mojo&quot;&gt;"></p>'
     );
   });
 

@@ -164,6 +164,11 @@ export class Server {
    * await server.stop();
    */
   async stop(): Promise<void> {
+    // Workers finish their requests first, and would otherwise keep running forever
+    if (this._cluster === true && cluster.isPrimary === true) {
+      await new Promise<void>(resolve => cluster.disconnect(resolve));
+    }
+
     await Promise.all(this._servers.map(async server => await new Promise(resolve => server.close(resolve))));
 
     // Clean up UNIX domain sockets

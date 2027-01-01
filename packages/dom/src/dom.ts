@@ -267,7 +267,7 @@ export default class DOM {
    */
   static newTag(
     name: string,
-    attrs: Record<string, string | boolean | Record<string, string>> | string | SafeString = {},
+    attrs: Record<string, string | number | boolean | SafeString | Record<string, string>> | string | SafeString = {},
     content: string | SafeString = ''
   ): DOM {
     if (typeof attrs === 'string' || attrs instanceof SafeString) [content, attrs] = [attrs, {}];
@@ -276,6 +276,8 @@ export default class DOM {
     for (const [name, value] of Object.entries(attrs)) {
       if (typeof value === 'boolean') {
         if (value === true) processedAttrs[name] = '';
+      } else if (typeof value === 'number' || value instanceof SafeString) {
+        processedAttrs[name] = value.toString();
       } else if (typeof value !== 'string') {
         if (name !== 'data') continue;
         Object.entries(value).forEach(([name, value]) => (processedAttrs[`data-${name}`] = value));
@@ -383,10 +385,12 @@ export default class DOM {
    * dom.toString();
    */
   replaceContent(content: string | DOM): void {
+    // The content can be this element or one of its ancestors, so it has to be copied first
+    const nodes = this._extractNodes(this._ensureNode(content));
     const current = this.currentNode;
     for (const node of current.childNodes) node.parentNode = null;
     current.childNodes = [];
-    this.appendContent(content);
+    nodes.forEach(node => current.appendChild(node));
   }
 
   /**

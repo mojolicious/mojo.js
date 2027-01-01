@@ -162,6 +162,9 @@ const similar = r.any(['DELETE', 'GET', 'PATCH'], '/similar');
 similar.any(['GET'], '/:something').to('similar#get');
 similar.any(['PATCH'], '/too').to('similar#post');
 
+// POST /nested/methods
+r.any(['POST'], '/nested').any(['GET', 'POST'], '/methods').to('nested#methods');
+
 // WebSocket /websocket/route/works
 r.any('/websocket').websocket('/route').any('/works').name('websocket_route');
 
@@ -521,6 +524,11 @@ test('Router', async t => {
     assert.equal(plan5.render().path, '/method/post_get');
     assert.equal(plan5.endpoint.suggestedMethod(), 'GET');
     assert.deepEqual(await r.plot({method: 'PUT', path: '/method/get_post', websocket: false}), null);
+
+    const plan6 = await r.plot({method: 'POST', path: '/nested/methods', websocket: false});
+    assert.deepEqual(plan6.steps, [{}, {controller: 'nested', action: 'methods'}]);
+    assert.equal(plan6.endpoint.suggestedMethod(), 'POST');
+    assert.deepEqual(await r.plot({method: 'GET', path: '/nested/methods', websocket: false}), null);
   });
 
   await t.test('Route with version', async () => {

@@ -5,6 +5,14 @@ All packages in this repository are released together with the same version and 
 
 ## v6.1.1 (unreleased)
 
+### Bug Fixes
+
+  * Fixed cluster mode, where the primary process and its workers kept running forever after they had been told to stop.
+  * Fixed `route.suggestedMethod()` for nested routes, which could return a method that is not allowed by all of them, and
+    made `ctx.tags.formFor()` generate forms that did not work.
+  * Fixed `DOM.newTag()` and tag helpers to no longer ignore attributes with numbers and `SafeString` objects as values.
+  * Fixed `dom.replaceContent()` losing content if it was the element itself or one of its ancestors.
+
 ## v6.1.0 (2026-12-27)
 
 ### Features
