@@ -9,7 +9,7 @@ All packages in this repository are released together with the same version and 
 
   * Improved performance of forms, and reading request bodies with methods like `ctx.req.json()`.
   * Improved routing performance for paths that are not in the cache, and for applications that use conditions.
-  * Improved performance of inline templates, and templates with many escaped expressions.
+  * Improved performance of inline templates, `xmlEscape()`, and templates with many escaped expressions.
   * Improved performance of JSON, YAML and template rendering. The results are now strings, so `send:before` hooks no
     longer receive `Buffer` objects for them, and template engines can also return strings.
   * Improved performance of sessions.

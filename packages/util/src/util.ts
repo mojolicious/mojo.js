@@ -441,8 +441,9 @@ export function urlSplit(url: string): URLParts | null {
  */
 export function xmlEscape(value: string | SafeString): string {
   if (value instanceof SafeString) return value.toString();
-  if (typeof value !== 'string') value = `${value}`;
-  return ('' + value).replace(/[&<>'"]/g, xmlEscapeReplace);
+  const text = typeof value === 'string' ? value : `${value}`;
+  // Most values have nothing to escape, and checking that first is a lot faster
+  return /[&<>'"]/.test(text) === true ? text.replace(/[&<>'"]/g, xmlEscapeReplace) : text;
 }
 function xmlEscapeReplace(char: string): string {
   return XML_ESCAPE[char];
