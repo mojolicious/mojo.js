@@ -1201,8 +1201,8 @@ export default function myEnginePlugin (app) {
       // This part is up to you and your template system :)
       ...
 
-      // Pass the rendered result back to the renderer as a `Buffer` object
-      return Buffer.from('Hello World!');
+      // Pass the rendered result back to the renderer as a string or `Buffer` object
+      return 'Hello World!';
 
       // Or just throw and exception if an error occurs
       throw new Error('Something went wrong with the template');

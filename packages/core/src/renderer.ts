@@ -16,7 +16,7 @@ interface ViewSuggestion {
 }
 type ViewIndex = Record<string, ViewSuggestion[]>;
 interface ViewEngine {
-  render: (ctx: MojoContext, options: MojoRenderOptions) => Promise<Buffer>;
+  render: (ctx: MojoContext, options: MojoRenderOptions) => Promise<string | Buffer>;
 }
 
 const gzipPromise = promisify(gzip);
@@ -131,14 +131,14 @@ export class Renderer {
     if (options.json !== undefined) {
       log.trace('Rendering JSON response');
       if (options.pretty === true) {
-        return {output: Buffer.from(JSON.stringify(options.json, null, 2)), format: options.format ?? 'json'};
+        return {output: JSON.stringify(options.json, null, 2), format: options.format ?? 'json'};
       }
-      return {output: Buffer.from(JSON.stringify(options.json)), format: options.format ?? 'json'};
+      return {output: JSON.stringify(options.json), format: options.format ?? 'json'};
     }
 
     if (options.yaml !== undefined) {
       log.trace('Rendering YAML response');
-      return {output: Buffer.from(stringifyYAML(options.yaml)), format: options.format ?? 'yaml'};
+      return {output: stringifyYAML(options.yaml), format: options.format ?? 'yaml'};
     }
 
     if (options.inline !== undefined) {

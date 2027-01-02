@@ -23,6 +23,10 @@ test('Renderer app', async t => {
     }
   });
 
+  app.renderer.addEngine('string', {
+    render: async (ctx, options) => `String ${options.inline} ♥`
+  });
+
   app.renderer.addEngine('broken', {
     render: () => {
       throw new Error('Broken engine');
@@ -30,6 +34,10 @@ test('Renderer app', async t => {
   });
 
   app.get('/custom', ctx => ctx.render({inline: 'test', engine: 'custom'}));
+
+  app.get('/string', ctx => ctx.render({inline: 'test', engine: 'string'}));
+
+  app.get('/unicode', ctx => ctx.render({json: {text: 'I ♥ Mojolicious'}}));
 
   app.get('/broken', ctx => ctx.render({engine: 'broken'}));
 
@@ -46,6 +54,11 @@ test('Renderer app', async t => {
 
   await t.test('Custom engine', async () => {
     (await ua.getOk('/custom')).statusIs(200).bodyLike(/Custom test/);
+    (await ua.getOk('/string')).statusIs(200).headerIs('Content-Length', '15').bodyIs('String test ♥');
+  });
+
+  await t.test('Unicode', async () => {
+    (await ua.getOk('/unicode')).statusIs(200).headerIs('Content-Length', '28').jsonIs({text: 'I ♥ Mojolicious'});
   });
 
   await t.test('Broken engine', async () => {

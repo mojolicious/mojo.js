@@ -15,7 +15,7 @@ export default function tmplEnginePlugin(app: App): void {
 class TmplEngine {
   cache = new Cache<(data?: Record<string, any>) => Promise<string>>();
 
-  async render(ctx: MojoContext, options: MojoRenderOptions): Promise<Buffer> {
+  async render(ctx: MojoContext, options: MojoRenderOptions): Promise<string> {
     let template;
 
     if (options.inline !== undefined) {
@@ -37,6 +37,6 @@ class TmplEngine {
       }
     }
 
-    return Buffer.from(await template({...ctx.stash, stash: ctx.stash, ctx, view: options, tags: ctx.tags}));
+    return await template({...ctx.stash, stash: ctx.stash, ctx, view: options, tags: ctx.tags});
   }
 }
