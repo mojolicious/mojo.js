@@ -3,6 +3,7 @@ import type {UserAgentResponse} from './user-agent/response.ts';
 import type {WebSocket} from './websocket.ts';
 import http from 'node:http';
 import https from 'node:https';
+import {Stream} from 'node:stream';
 import {URL} from 'node:url';
 import {CookieJar} from './user-agent/cookie-jar.ts';
 import {HTTPTransport} from './user-agent/transport/http.ts';
@@ -227,7 +228,7 @@ class UserAgent {
     await this.hooks.runHook('request', this, filtered);
 
     if (typeof filtered.body === 'string') filtered.body = Buffer.from(filtered.body);
-    if (filtered.body instanceof Uint8Array) filtered.headers['Content-Length'] = Buffer.byteLength(filtered.body);
+    fixHeaders(filtered.headers, filtered.body);
 
     const transport = filtered.url.protocol === 'https:' ? this.httpsTransport : this.httpTransport;
     let res = await transport.request(filtered);
@@ -406,6 +407,21 @@ class UserAgent {
   ): Promise<UserAgentResponse> {
     return await this.request({url, method, ...options});
   }
+}
+
+// Headers might have been copied from another request with different content, and there can't be a "Content-Length" header
+// together with "Transfer-Encoding" (RFC 9112, section 6.2)
+function fixHeaders(headers: Record<string, any>, body: unknown): void {
+  const isStream = body instanceof Stream;
+  const keepLength = isStream === true && hasHeader(headers, 'Transfer-Encoding') === false;
+
+  for (const name of Object.keys(headers)) {
+    const lowerCase = name.toLowerCase();
+    if (lowerCase === 'content-length' && keepLength === false) delete headers[name];
+    if (lowerCase === 'transfer-encoding' && isStream === false) delete headers[name];
+  }
+
+  if (body instanceof Uint8Array) headers['Content-Length'] = body.byteLength;
 }
 
 // Header names are case-insensitive

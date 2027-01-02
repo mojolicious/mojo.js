@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import {Writable} from 'node:stream';
+import {Readable, Writable} from 'node:stream';
 import test from 'node:test';
 import mojo, {CookieJar, Server, UserAgent} from '../src/core.ts';
 import {sleep} from '../src/util.ts';
@@ -350,6 +350,32 @@ test('UserAgent', async t => {
     const res2 = await ua.put('/body', {body: file.createReadStream()});
     assert.equal(res2.statusCode, 200);
     assert.equal(await res2.text(), 'Hello Mojo!');
+  });
+
+  await t.test('Content-Length and Transfer-Encoding', async () => {
+    const headers = {'content-length': '5', 'transfer-encoding': 'chunked'};
+    const length = {query: {header: 'Content-Length'}};
+    const encoding = {query: {header: 'Transfer-Encoding'}};
+
+    const res = await ua.put('/body', {body: Readable.from(['Hello ', 'Mojo!']), headers});
+    assert.equal(res.statusCode, 200);
+    assert.equal(await res.text(), 'Hello Mojo!');
+    const res2 = await ua.post('/headers', {
+      body: Readable.from(['Hello']),
+      headers: {'content-length': '5'},
+      ...length
+    });
+    assert.equal(await res2.text(), '5');
+
+    const res3 = await ua.post('/headers', {body: 'Hello Mojo!', headers, ...length});
+    assert.equal(await res3.text(), '11');
+    const res4 = await ua.post('/headers', {body: 'Hello Mojo!', headers, ...encoding});
+    assert.equal(await res4.text(), 'fail');
+
+    const res5 = await ua.get('/headers', {headers, ...length});
+    assert.equal(await res5.text(), 'fail');
+    const res6 = await ua.get('/headers', {headers, ...encoding});
+    assert.equal(await res6.text(), 'fail');
   });
 
   await t.test('Basic authentication', async () => {
