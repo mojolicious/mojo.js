@@ -1,6 +1,6 @@
 {
   "name": "@mojojs/template",
-  "version": "6.1.0",
+  "version": "6.1.1",
   "description": "Very fast embedded JavaScript templates",
   "keywords": [
     "mojojs",
@@ -41,6 +41,6 @@
     "node": ">= 22.19"
   },
   "dependencies": {
-    "@mojojs/util": "^6.1.0"
+    "@mojojs/util": "^6.1.1"
   }
 }
