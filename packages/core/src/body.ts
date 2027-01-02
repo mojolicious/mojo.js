@@ -140,9 +140,10 @@ export class Body {
    * const foo = params.get('foo');
    */
   async form(options?: UploadOptions): Promise<Params> {
-    if (this._form === undefined) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      for await (const _ of this.files(options));
+    if (this._form === undefined && this._isForm() === true) {
+      // Files are skipped if nobody is listening for them
+      const parser = this._parseForm(options);
+      await new Promise<void>((resolve, reject) => parser.on('error', reject).on('close', resolve));
     }
 
     return this._params;
@@ -250,31 +251,9 @@ export class Body {
 
   _formIterator(options?: UploadOptions): FormIterator {
     const ac = new AbortController();
-
-    const type = this.get('Content-Type') ?? '';
-    const params = this._params;
-
-    // Many tiny parts or parameters could use large amounts of memory
-    const parts = options?.limits?.parts ?? 1000;
-    // busboy already reports the last allowed part
-    const limits = {fields: parts, ...options?.limits, parts: parts + 1};
-    const headers = {'content-type': type, ...this.headers.toObject()};
-    // Browsers encode names as UTF-8 (RFC 7578, section 5.1)
-    const bb = busboy({defParamCharset: 'utf8', headers, limits});
-    bb.on('field', (fieldname, val: string | undefined) => {
-      // busboy could not decode the value
-      if (val === undefined) bb.destroy(new HTTPError(415, 'Unsupported charset'));
-      else params.append(fieldname, val);
-    });
-    bb.on('fieldsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parameters exceeded')));
-    bb.on('partsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parts exceeded')));
-    bb.on('end', () => ac.abort()).on('close', () => ac.abort());
-    const files = on(bb, 'file', {signal: ac.signal}) as FormIterator;
-    this.createReadStream()
-      .on('error', error => bb.destroy(error))
-      .pipe(bb);
-
-    return files;
+    const parser = this._parseForm(options);
+    parser.on('close', () => ac.abort());
+    return on(parser, 'file', {signal: ac.signal}) as FormIterator;
   }
 
   _isForm(): boolean {
@@ -286,6 +265,30 @@ export class Body {
   get _params(): Params {
     if (this._form === undefined) this._form = new Params();
     return this._form;
+  }
+
+  _parseForm(options?: UploadOptions): Writable {
+    const type = this.get('Content-Type') ?? '';
+    const params = this._params;
+
+    // Many tiny parts or parameters could use large amounts of memory
+    const parts = options?.limits?.parts ?? 1000;
+    // busboy already reports the last allowed part
+    const limits = {fields: parts, ...options?.limits, parts: parts + 1};
+    // Browsers encode names as UTF-8 (RFC 7578, section 5.1)
+    const bb = busboy({defParamCharset: 'utf8', headers: {'content-type': type}, limits});
+    bb.on('field', (fieldname, val: string | undefined) => {
+      // busboy could not decode the value
+      if (val === undefined) bb.destroy(new HTTPError(415, 'Unsupported charset'));
+      else params.append(fieldname, val);
+    });
+    bb.on('fieldsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parameters exceeded')));
+    bb.on('partsLimit', () => bb.destroy(new HTTPError(413, 'Maximum number of parts exceeded')));
+    this.createReadStream()
+      .on('error', error => bb.destroy(error))
+      .pipe(bb);
+
+    return bb;
   }
 }
 

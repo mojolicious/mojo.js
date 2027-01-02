@@ -95,6 +95,28 @@ test('Limits app', async t => {
     app.maxRequestSize = 10;
   });
 
+  await t.test('Connection closed during upload', async () => {
+    app.maxRequestSize = 1024;
+    const {port} = ua.server.urls[0];
+    const closed = new Promise(resolve => {
+      app.addContextHook('dispatch:before', async ctx => {
+        ctx.on('finish', resolve);
+      });
+    });
+    const socket = net.connect(port, '127.0.0.1', () => {
+      socket.write(
+        'POST /form HTTP/1.1\r\nHost: localhost\r\nContent-Type: multipart/form-data; boundary=x\r\n' +
+          'Content-Length: 1000\r\n\r\n--x\r\nContent-Disposition: form-data; name="a"; filename="b.txt"\r\n\r\nHello'
+      );
+    });
+    await new Promise(resolve => socket.on('connect', () => setTimeout(resolve, 50)));
+    socket.destroy();
+    await closed;
+
+    (await ua.postOk('/form', {form: {a: 'b'}})).statusIs(200).jsonIs({a: 'b'});
+    app.maxRequestSize = 10;
+  });
+
   await t.test('Limit for one request', async () => {
     (await ua.postOk('/large', {body: 'a'.repeat(100)})).statusIs(200).bodyIs('a'.repeat(100));
     (await ua.postOk('/large', {body: 'a'.repeat(101)})).statusIs(413);

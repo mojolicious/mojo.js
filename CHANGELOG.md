@@ -5,8 +5,15 @@ All packages in this repository are released together with the same version and 
 
 ## v6.1.1 (unreleased)
 
+### Features
+
+  * Improved performance of forms.
+
 ### Bug Fixes
 
+  * Fixed a security issue where clients could crash the server by closing the connection while uploading a file to an
+    action that uses `ctx.params()` or `ctx.req.form()`. Both also never resolved if the form contained files that had not
+    been processed with `ctx.req.files()` before.
   * Fixed cluster mode, where the primary process and its workers kept running forever after they had been told to stop.
   * Fixed `route.suggestedMethod()` for nested routes, which could return a method that is not allowed by all of them, and
     made `ctx.tags.formFor()` generate forms that did not work.

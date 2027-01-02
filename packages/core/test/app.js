@@ -871,6 +871,15 @@ test('App', async t => {
     (await ua.postOk('/form/data', {formData: {first: 'One', second: 'Two'}}))
       .statusIs(200)
       .jsonIs({first: 'One', second: 'Two'});
+
+    // Files that are not used
+    (
+      await ua.postOk('/form/data', {
+        formData: {first: {content: 'a'.repeat(100000), filename: 'a.txt'}, second: 'Two'}
+      })
+    )
+      .statusIs(200)
+      .jsonIs({first: 'missing', second: 'Two'});
   });
 
   await t.test('Mixed forms', async () => {

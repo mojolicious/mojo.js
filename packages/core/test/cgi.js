@@ -308,6 +308,20 @@ test('CGI', async t => {
     });
   });
 
+  await t.test('Form with files that are not used', async () => {
+    const file = '--x\r\nContent-Disposition: form-data; name="a"; filename="a.txt"\r\n\r\nb\r\n';
+    const field = '--x\r\nContent-Disposition: form-data; name="c"\r\n\r\nd\r\n';
+    const request = body =>
+      CGI.envToRequest(
+        {CONTENT_TYPE: 'multipart/form-data; boundary=x', HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
+        Stream.Readable.from([body])
+      );
+
+    assert.deepEqual((await request(file + field + '--x--\r\n').form()).toObject(), {c: 'd'});
+    await assert.rejects(request(file.repeat(3) + '--x--\r\n').form({limits: {parts: 2}}), {status: 413});
+    await assert.rejects(request(file.slice(0, -2)).form(), /Unexpected end of form/);
+  });
+
   await t.test('Unknown upload options', async () => {
     const body = '--x\r\nContent-Disposition: form-data; name="a"; filename="/b/c.txt"\r\n\r\nd\r\n--x--\r\n';
     const req = CGI.envToRequest(
