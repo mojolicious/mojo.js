@@ -594,6 +594,28 @@ test('Router', async t => {
     assert.deepEqual(await r.plot({method: 'DELETE', path: '/similar/too'}), null);
   });
 
+  await t.test('Nested routes with conditions', async () => {
+    const r2 = new Router();
+    r2.addCondition('allowed', async (ctx, name) => ctx.allowed === name);
+    const nested = r2.under('/<a>').to({a: 1});
+    nested.get('/foo').to({b: 2});
+    nested.get('/bar').requires('allowed', 'x').to({b: 3});
+    nested.any('/<b>').requires('allowed', 'y').any('/baz').to({c: 4});
+    r2.any('/<d>/bar').to({d: 5});
+
+    const plot = (path, allowed) => r2.plot({ctx: {allowed}, method: 'GET', path, websocket: false});
+    const plan = await plot('/test/bar', 'x');
+    assert.deepEqual(plan.steps, [{a: 'test'}, {b: 3}]);
+    assert.deepEqual(plan.stops, [true, true]);
+    const plan2 = await plot('/test/bar/baz', 'y');
+    assert.deepEqual(plan2.steps, [{a: 'test'}, {b: 'bar'}, {c: 4}]);
+    assert.deepEqual(plan2.stops, [true, false, true]);
+    const plan3 = await plot('/test/bar', 'z');
+    assert.deepEqual(plan3.steps, [{d: 'test'}]);
+    assert.deepEqual(plan3.stops, [true]);
+    assert.deepEqual(await plot('/test/bar/baz', 'z'), null);
+  });
+
   await t.test('Unknown type (matches nothing)', async () => {
     const r2 = new Router();
     r2.any('/<foo:does_not_exist>').to({fail: true});

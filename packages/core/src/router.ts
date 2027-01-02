@@ -15,8 +15,6 @@ interface RouteSpec {
 
 type RouteCondition = (ctx: MojoContext, requirements: any) => Promise<boolean>;
 
-const PLACEHOLDER = {};
-
 /**
  * Router class, all methods of routes can be used to add new ones.
  */
@@ -156,14 +154,7 @@ export class Router extends Route {
    */
   async plot(spec: RouteSpec): Promise<Plan | null> {
     const plan = new Plan();
-    const {steps, stops} = plan;
-
-    for (const child of this.children) {
-      if (await this._walk(plan, child, spec)) break;
-      steps.pop();
-      stops.pop();
-    }
-
+    await this._walkChildren(plan, this, spec);
     return plan.endpoint === undefined ? null : plan;
   }
 
@@ -227,18 +218,6 @@ export class Router extends Route {
   }
 
   async _walk(plan: Plan, route: Route, spec: RouteSpec): Promise<boolean> {
-    // Path
-    const isEndpoint = route.isEndpoint();
-    const result = route.pattern.matchPartial(spec.path, {isEndpoint});
-    const {steps, stops} = plan;
-    stops.push(isEndpoint || route.underRoute);
-    if (result === null) {
-      steps.push(PLACEHOLDER);
-      return false;
-    }
-    steps.push(result.captures);
-    if (isEndpoint && result.remainder.length > 0 && result.remainder !== '/') return false;
-
     // Methods
     const {methods} = route;
     if (methods.length > 0 && !methods.includes(spec.method)) return false;
@@ -261,17 +240,28 @@ export class Router extends Route {
     }
 
     // Endpoint
-    if (isEndpoint === true) {
+    if (route.isEndpoint() === true) {
       plan.endpoint = route;
       return true;
     }
 
-    // Children
+    return await this._walkChildren(plan, route, spec);
+  }
+
+  async _walkChildren(plan: Plan, route: Route, spec: RouteSpec): Promise<boolean> {
+    const {steps, stops} = plan;
+
     for (const child of route.children) {
-      const old = spec.path;
-      spec.path = result.remainder;
-      if ((await this._walk(plan, child, spec)) === true) return true;
-      spec.path = old;
+      // Most routes do not match, so check the path first and avoid the cost of an async call
+      const isEndpoint = child.isEndpoint();
+      const result = child.pattern.matchPartial(spec.path, {isEndpoint});
+      if (result === null) continue;
+      const {captures, remainder} = result;
+      if (isEndpoint && remainder.length > 0 && remainder !== '/') continue;
+
+      steps.push(captures);
+      stops.push(isEndpoint || child.underRoute);
+      if ((await this._walk(plan, child, {...spec, path: remainder})) === true) return true;
       steps.pop();
       stops.pop();
     }
