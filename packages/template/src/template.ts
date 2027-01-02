@@ -183,7 +183,7 @@ function compileTemplate(ast: AST): string {
       }
 
       value = sanitizeExpr(value);
-      source += op === 'escape' ? `__output += __escape(${value});` : `__output += ${value};`;
+      source += op === 'escape' ? `__output += __esc(${value});` : `__output += ${value};`;
     }
 
     // Text
@@ -212,7 +212,8 @@ function compileTemplate(ast: AST): string {
     }
   }
 
-  source = `let __output = ''; ${source} return __output;`;
+  // Names from outside of the "with" block have to be looked up in the locals first every time they are used
+  source = `const __esc = __escape; let __output = ''; ${source} return __output;`;
   source = `with(__locals){ ${source} }`;
   source = `try { ${source} } catch (error) { __context(error, __source) }`;
 
