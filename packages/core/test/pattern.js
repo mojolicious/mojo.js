@@ -372,6 +372,22 @@ test('Successive placeholders', async t => {
     }
   });
 
+  await t.test('Constraint with more than one possible match', () => {
+    const pattern = ['/<a>-<b><c>', {constraints: {c: ['b', 'bbc'], ext: ['html']}}];
+    assert.deepEqual(match(pattern, '/1-2bbc.html', true), {a: '1', b: '2', c: 'bbc', ext: 'html'});
+    assert.deepEqual(match(pattern, '/1-2bbc.txt', true), null);
+    const pattern2 = ['/<a>-<b>-<c>', {constraints: {c: /[^.]+/, ext: ['html', 'json']}}];
+    assert.deepEqual(match(pattern2, '/1-2-3-4.json', true), {a: '1-2', b: '3', c: '4', ext: 'json'});
+    assert.deepEqual(match(pattern2, '/' + '-'.repeat(2000) + '.txt', true), null);
+  });
+
+  await t.test('Constraint with capture group', () => {
+    for (const c of [/(\d)\d*/, /(?<first>\d)\d*/, /[(\d](\d)/]) {
+      const {a, b, c: value} = match(['/<a>-<b>-<c>', {constraints: {c}}], '/1-2-34');
+      assert.deepEqual([a, b, value], ['1', '2', '34']);
+    }
+  });
+
   await t.test('Optional placeholder', () => {
     const pattern = ['/<a>-<b>', {defaults: {b: 'test'}}];
     assert.deepEqual(match(pattern, '/1-2-3', true), {a: '1-2', b: '3'});

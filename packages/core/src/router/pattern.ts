@@ -167,13 +167,13 @@ export class Pattern {
       .concat('([^/]+)', '(.*)')
       .map(regex => escapeRegExp(regex));
     const successive = new RegExp(`(${SUCCESSIVE_RE.source})(?=((?:${others.join('|')})?)(?:(/|\\\\\\.)|\\)|$))`, 'g');
-    const regex = parts.join('').replace(successive, (match, run, other, separator = '', id) => {
-      const next = other === '' ? '(?![^/.])' : `(?=(?:${other.slice(1)}${separator})`;
-      return this._compileSuccessive(run, next, id);
-    });
     const extension = withExtension
       ? this._compileExtension(this.constraints.ext, this.defaults.ext !== undefined)
       : '';
+    const regex = parts.join('').replace(successive, (match, run, other, separator = extension, id) => {
+      const next = other === '' ? '(?![^/.])' : `(?=${removeCaptures(other + separator)})`;
+      return this._compileSuccessive(run, next, id);
+    });
     return new RegExp('^' + regex + extension, 's');
   }
 
@@ -257,4 +257,11 @@ export class Pattern {
     }
     ast.reverse();
   }
+}
+
+// Groups used to look ahead would change the order of captures
+function removeCaptures(regex: string): string {
+  return regex.replace(/\\.|\[(?:\\.|[^\]\\])*\]|\((?:\?<(?![=!])[^>]*>|(?!\?))/gs, match =>
+    match.startsWith('(') ? '(?:' : match
+  );
 }
