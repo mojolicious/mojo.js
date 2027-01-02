@@ -3,6 +3,9 @@ import Path from '@mojojs/path';
 
 type AssetIndex = Record<string, string>;
 
+// Default chunk size of file streams
+const MAX_BUFFER_SIZE = 65536;
+
 /**
  * Static file server class, available as `app.static`.
  */
@@ -154,7 +157,9 @@ export class Static {
     // Entire file (Range headers that cannot be parsed are ignored)
     const bytes = range === null ? null : range.match(/^bytes=(?:(\d+)-(\d*)|-(\d+))/);
     if (bytes === null) {
-      await res.status(200).length(length).type(type).send(file.createReadStream());
+      // Small files fit into a single chunk, so a stream would just be overhead
+      const body = length <= MAX_BUFFER_SIZE ? await file.readFile() : file.createReadStream();
+      await res.status(200).length(length).type(type).send(body);
       return;
     }
 

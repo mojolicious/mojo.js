@@ -376,6 +376,22 @@ test('Static app', async t => {
       .bodyLike(/\* foo\.css asset/);
   });
 
+  await t.test('File sizes', async t => {
+    const dir = await Path.tempDir();
+    const sizeApp = mojo();
+    sizeApp.log.level = 'fatal';
+    sizeApp.static.publicPaths = [dir.toString()];
+    const sizeUA = await sizeApp.newTestUserAgent();
+    t.after(() => sizeUA.stop());
+
+    for (const size of [0, 1, 65536, 65537, 200000]) {
+      const content = 'a'.repeat(size);
+      await dir.child('test.txt').writeFile(content);
+      (await sizeUA.getOk('/static/test.txt')).statusIs(200).headerIs('Content-Length', `${size}`).bodyIs(content);
+      (await sizeUA.headOk('/static/test.txt')).statusIs(200).headerIs('Content-Length', `${size}`).bodyIs('');
+    }
+  });
+
   await t.test('Etag for files with the same modification time', async t => {
     const dir = await Path.tempDir();
     const time = new Date('2000-01-01T00:00:00Z');

@@ -8,6 +8,8 @@ All packages in this repository are released together with the same version and 
 ### Features
 
   * Improved performance of forms.
+  * Improved performance of small static files. They are no longer streamed, so `send:before` hooks now receive a `Buffer`
+    object for files of up to 64 KiB.
 
 ### Bug Fixes
 
