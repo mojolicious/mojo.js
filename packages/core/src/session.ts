@@ -5,7 +5,6 @@ import crypto from 'node:crypto';
 import {promisify} from 'node:util';
 
 const scrypt = promisify(crypto.scrypt);
-const randomBytes = promisify(crypto.randomBytes);
 
 // Everybody knows this one
 export const DEFAULT_SECRET = 'Insecure';
@@ -128,7 +127,7 @@ export class Session {
    */
   static async encrypt(secret: string, value: string, name = ''): Promise<string> {
     const key = await deriveKey(secret);
-    const iv = await randomBytes(12);
+    const iv = crypto.randomBytes(12);
 
     const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
     cipher.setAAD(Buffer.from(name));

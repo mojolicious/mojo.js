@@ -11,6 +11,7 @@ All packages in this repository are released together with the same version and 
   * Improved routing performance for paths that are not in the cache, and for applications that use conditions.
   * Improved performance of JSON, YAML and template rendering. The results are now strings, so `send:before` hooks no longer
     receive `Buffer` objects for them, and template engines can also return strings.
+  * Improved performance of sessions.
   * Improved performance of small static files. They are no longer streamed, so `send:before` hooks now receive a `Buffer`
     object for files of up to 64 KiB.
 
