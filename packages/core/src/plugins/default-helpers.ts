@@ -223,6 +223,9 @@ async function httpException(ctx: MojoContext, error: any): Promise<boolean> {
     return true;
   }
 
+  // Nobody is going to finish a partially written event stream anymore
+  ctx.finishSSE();
+
   // Do not wait for the rest of a request body that is too large
   if (status === 413) ctx.res.set('Connection', 'close');
 

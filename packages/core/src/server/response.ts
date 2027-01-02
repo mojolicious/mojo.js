@@ -1,7 +1,7 @@
 import type {Context} from '../context.ts';
 import type {CookieOptions} from '../types.ts';
 import type {WebSocket} from '../websocket.ts';
-import type {Stream} from 'node:stream';
+import type {PassThrough, Stream} from 'node:stream';
 import {Headers} from '../headers.ts';
 import {stringifyCookie} from './cookie.ts';
 
@@ -43,6 +43,8 @@ export class ServerResponse {
   _acceptWebSocket: AcceptWebSocket | undefined;
   _ctx: WeakRef<Context> | undefined = undefined;
   _sendResponse: SendResponse;
+  // Shared with mounted applications
+  _sse: PassThrough | undefined = undefined;
 
   constructor(sendResponse: SendResponse, acceptWebSocket?: AcceptWebSocket) {
     this._acceptWebSocket = acceptWebSocket;

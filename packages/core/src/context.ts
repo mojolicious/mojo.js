@@ -151,7 +151,6 @@ class Context extends EventEmitter implements ContextEventEmitter {
   _nestedHelpersCache: Record<string, ScopedNestedHelpers> = {};
   _params: Params | undefined = undefined;
   _session: Record<string, any> | undefined = undefined;
-  _sse: PassThrough | undefined = undefined;
   _validation: Validation | undefined = undefined;
   _ws: WeakRef<WebSocket> | null = null;
 
@@ -259,7 +258,7 @@ class Context extends EventEmitter implements ContextEventEmitter {
    * ctx.finishSSE();
    */
   finishSSE(): void {
-    this._sse?.end();
+    this.res._sse?.end();
   }
 
   /**
@@ -711,9 +710,9 @@ class Context extends EventEmitter implements ContextEventEmitter {
    * ctx.finishSSE();
    */
   async writeSSE(event?: SSEEvent): Promise<void> {
-    let stream = this._sse;
+    let stream = this.res._sse;
     if (stream === undefined) {
-      stream = this._sse = new PassThrough();
+      stream = this.res._sse = new PassThrough();
       this.on('finish', () => stream?.destroy());
       await this.res.type('text/event-stream').send(stream);
     }

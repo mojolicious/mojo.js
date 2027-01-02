@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import mojo from '../src/core.ts';
+import mojo, {mountPlugin} from '../src/core.ts';
 
 test('SSE app', async t => {
   const app = mojo();
@@ -26,6 +26,15 @@ test('SSE app', async t => {
       finished = true;
     });
   });
+
+  const exception = async ctx => {
+    await ctx.writeSSE({text: 'Hello World!'});
+    throw new Error('Intentional error');
+  };
+  app.get('/exception', exception);
+  const mounted = mojo();
+  mounted.get('/exception', exception);
+  app.plugin(mountPlugin, {app: mounted, path: '/mount'});
 
   const ua = await app.newTestUserAgent();
   t.after(() => ua.stop());
@@ -53,6 +62,20 @@ test('SSE app', async t => {
     await ua.sseFinishOk();
     while (finished === false) await new Promise(resolve => setTimeout(resolve, 10));
     assert.equal(finished, true);
+  });
+
+  await t.test('Exception', async () => {
+    for (const path of ['/exception', '/mount/exception']) {
+      const logs = app.log.capture('error');
+      try {
+        (await ua.getSSEOk(path)).statusIs(200);
+        (await ua.sseOk()).sseTextIs('Hello World!');
+        await ua.sseFinishedOk();
+      } finally {
+        logs.stop();
+      }
+      assert.match(logs.toString(), /Intentional error/);
+    }
   });
 
   await t.test('User-agent', async () => {
