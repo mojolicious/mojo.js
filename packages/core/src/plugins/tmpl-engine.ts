@@ -1,9 +1,10 @@
 import type {App} from '../app.ts';
 import type {MojoContext, MojoRenderOptions} from '../types.ts';
-import {createHash} from 'node:crypto';
 import {Cache} from '../cache.ts';
 import Path from '@mojojs/path';
 import Template from '@mojojs/template';
+
+type TemplateFunction = (data?: Record<string, any>) => Promise<string>;
 
 /**
  * `@mojojs/template` engine plugin.
@@ -13,18 +14,19 @@ export default function tmplEnginePlugin(app: App): void {
 }
 
 class TmplEngine {
-  cache = new Cache<(data?: Record<string, any>) => Promise<string>>();
+  cache = new Cache<TemplateFunction>();
+  // Separate, because an inline template could look like a path
+  inlineCache = new Cache<TemplateFunction>();
 
   async render(ctx: MojoContext, options: MojoRenderOptions): Promise<string> {
     let template;
 
     if (options.inline !== undefined) {
-      const checksum = createHash('md5').update(options.inline).digest('hex');
-      template = this.cache.get(checksum);
+      template = this.inlineCache.get(options.inline);
 
       if (template === undefined) {
         template = new Template(options.inline).compile();
-        this.cache.set(checksum, template);
+        this.inlineCache.set(options.inline, template);
       }
     } else {
       template = this.cache.get(options.viewPath);

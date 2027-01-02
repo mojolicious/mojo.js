@@ -73,6 +73,15 @@ test('Renderer app', async t => {
     (await ua.getOk('/inline/layout')).statusIs(200).bodyLike(/Header: Test.+this works.+Footer/s);
   });
 
+  await t.test('Inline template that looks like a path', async () => {
+    const ctx = app.newMockContext();
+    const {path} = app.renderer.findView({view: 'foo', format: 'html'});
+    const view = await ctx.renderToString({view: 'foo', format: 'html'});
+    assert.match(view, /HTML/);
+    assert.equal(await ctx.renderToString({inline: path}), path);
+    assert.equal(await ctx.renderToString({view: 'foo', format: 'html'}), view);
+  });
+
   await t.test('Rendering order', async () => {
     const ctx = app.newMockContext();
     assert.equal(await ctx.renderToString({engine: 'test'}), 'Hello Test!');
