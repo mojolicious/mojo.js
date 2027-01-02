@@ -60,7 +60,7 @@ export default async function createPluginCommand(app: App, args: string[]): Pro
       },
       include: ['src/**/*']
     };
-    await util.cliCreateFile('tsconfig.json', JSON.stringify(tsConfig, null, 2));
+    await util.cliCreateFile('tsconfig.json', JSON.stringify(tsConfig, null, 2) + '\n');
     await util.cliFixPackage({
       ...commonSettings,
       devDependencies: await util.devDependencies(/^(@types\/node|typescript)$/),
@@ -129,7 +129,8 @@ test('myPlugin', async t => {
 });
 `;
 
-const readme = `
+const readme = `# <%= name %>
+
 A mojo.js plugin.
 
 \`\`\`js
@@ -148,7 +149,7 @@ app.start();
 
 ## Installation
 
-All you need is Node.js 16.0.0 (or newer).
+All you need is Node.js 22.19.0 (or newer).
 
 \`\`\`
 $ npm install <%= name %>

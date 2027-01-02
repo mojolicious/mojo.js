@@ -352,6 +352,8 @@ test('Command app', async t => {
     assert.match(output2.toString(), /\[fixed\].+package\.json/);
     assert.deepEqual(await dir.child('package.json').exists(), true);
     assert.match(await dir.child('package.json').readFile('utf8'), /@mojojs/);
+    assert.equal(output2.toString().match(/\[fixed\]/g).length, 1);
+    assert.match(await dir.child('package.json').readFile('utf8'), /\}\n$/);
 
     const output3 = await captureOutput(async () => {
       await app.cli.start('create-lite-app', 'myapp.js');
@@ -393,6 +395,7 @@ test('Command app', async t => {
     assert.match(output2.toString(), /\[write\].+controllers.+example\.js/);
     assert.deepEqual(await dir.child('controllers', 'example.js').exists(), true);
     assert.match(await dir.child('controllers', 'example.js').readFile('utf8'), /export default class Controller/);
+    assert.match(await dir.child('controllers', 'example.js').readFile('utf8'), /async welcome\(ctx\)/);
     assert.match(output2.toString(), /\[write\].+default\.html\.tmpl/);
     assert.deepEqual(await dir.child('views', 'layouts', 'default.html.tmpl').exists(), true);
     assert.match(await dir.child('views', 'layouts', 'default.html.tmpl').readFile('utf8'), /Welcome/);
@@ -444,6 +447,10 @@ test('Command app', async t => {
       await dir2.child('src', 'controllers', 'example.ts').readFile('utf8'),
       /export default class Controller/
     );
+    assert.match(
+      await dir2.child('src', 'controllers', 'example.ts').readFile('utf8'),
+      /async welcome\(ctx: MojoContext\)/
+    );
     assert.match(output4.toString(), /\[write\].+default\.html\.tmpl/);
     assert.deepEqual(await dir2.child('views', 'layouts', 'default.html.tmpl').exists(), true);
     assert.match(await dir2.child('views', 'layouts', 'default.html.tmpl').readFile('utf8'), /Welcome/);
@@ -458,6 +465,7 @@ test('Command app', async t => {
     const tsConfig = JSON.parse(await dir2.child('tsconfig.json').readFile('utf8'));
     assert.equal(tsConfig.compilerOptions.noEmit, true);
     assert.deepEqual(tsConfig.include, ['src/**/*']);
+    assert.match(await dir2.child('tsconfig.json').readFile('utf8'), /\}\n$/);
     assert.match(output4.toString(), /\[fixed\].+package\.json/);
     assert.deepEqual(await dir2.child('package.json').exists(), true);
     const pkg2 = JSON.parse(await dir2.child('package.json').readFile('utf8'));
@@ -509,6 +517,10 @@ test('Command app', async t => {
     assert.match(output2.toString(), /\[write\].+README\.md/);
     assert.deepEqual(await dir.child('README.md').exists(), true);
     assert.match(await dir.child('README.md').readFile('utf8'), /npm install mojo-plugin-myplugin/);
+    assert.match(await dir.child('README.md').readFile('utf8'), /^# mojo-plugin-myplugin\n/);
+    const corePkg = JSON.parse(await Path.currentFile().dirname().sibling('package.json').readFile('utf8'));
+    const nodeVersion = corePkg.engines.node.replace('>= ', '');
+    assert.ok((await dir.child('README.md').readFile('utf8')).includes(`Node.js ${nodeVersion}.0 (or newer)`));
     assert.match(output2.toString(), /\[fixed\].+package\.json/);
     assert.deepEqual(await dir.child('package.json').exists(), true);
     assert.match(await dir.child('package.json').readFile('utf8'), /module/);
@@ -564,6 +576,7 @@ test('Command app', async t => {
     assert.match(await dir3.child('test', 'basic.js').readFile('utf8'), /from '\.\.\/src\/mojo-plugin-myplugin\.ts'/);
     const tsPluginConfig = JSON.parse(await dir3.child('tsconfig.json').readFile('utf8'));
     assert.equal(tsPluginConfig.compilerOptions.moduleResolution, 'nodenext');
+    assert.match(await dir3.child('tsconfig.json').readFile('utf8'), /\}\n$/);
 
     process.chdir(cwd);
   });

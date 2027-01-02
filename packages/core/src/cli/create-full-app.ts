@@ -56,7 +56,7 @@ export default async function createFullAppCommand(app: App, args: string[]): Pr
       },
       include: ['src/**/*']
     };
-    await util.cliCreateFile('tsconfig.json', JSON.stringify(tsConfig, null, 2));
+    await util.cliCreateFile('tsconfig.json', JSON.stringify(tsConfig, null, 2) + '\n');
     await util.cliFixPackage({
       dependencies: {'@mojojs/core': `^${version}`},
       devDependencies: await util.devDependencies(/^(@types\/node|typescript)$/),
@@ -123,7 +123,7 @@ app.start();
 
 const jsController = `export default class Controller {
   // Render template "example/welcome.html.tmpl" with message
-  async welcome (ctx) {
+  async welcome(ctx) {
     ctx.stash.msg = 'Welcome to the mojo.js real-time web framework!';
     await ctx.render();
   }
@@ -134,7 +134,7 @@ const tsController = `import type {MojoContext} from '@mojojs/core';
 
 export default class Controller {
   // Render template "example/welcome.html.tmpl" with message
-  async welcome (ctx: MojoContext): Promise<void> {
+  async welcome(ctx: MojoContext): Promise<void> {
     ctx.stash.msg = 'Welcome to the mojo.js real-time web framework!';
     await ctx.render();
   }

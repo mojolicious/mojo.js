@@ -9,7 +9,6 @@ export default async function createLiteAppCommand(app: App, args: string[]): Pr
   const stdout = process.stdout;
   stdout.write('Generating single file application:\n');
   await util.cliCreateFile(args[1] ?? 'index.js', liteApp);
-  await util.cliFixPackage();
   await util.cliFixPackage({dependencies: {'@mojojs/core': `^${version}`}});
   stdout.write(tip);
 }

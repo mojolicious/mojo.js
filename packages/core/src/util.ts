@@ -201,7 +201,7 @@ export async function cliFixPackage(options: FixOptions = {}): Promise<void> {
   }
 
   stdout.write(styleText('green', ' [fixed]') + ` ${file.toString()}\n`);
-  await file.writeFile(JSON.stringify(pkg, null, 2));
+  await file.writeFile(JSON.stringify(pkg, null, 2) + '\n');
 }
 
 /**
