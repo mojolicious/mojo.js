@@ -81,21 +81,10 @@ export class Body {
    * stream.setEncoding('utf8').on('data', chunk => console.log(chunk));
    */
   createReadStream(): Readable {
-    const stream = this._stream;
-    if (stream.readableEnded === true) throw new Error('Request body has already been consumed');
-
+    const body = this._decompressedStream();
     const max = this.maxMessageSize;
-    if (max !== undefined && parseInt(this.get('Content-Length') ?? '0') > max) throw messageTooLarge();
-
-    let body = stream;
-    if (this.autoDecompress === true && this.get('content-encoding') === 'gzip') {
-      const gunzip = zlib.createGunzip();
-      stream.on('error', error => gunzip.destroy(error));
-      body = stream.pipe(gunzip);
-    }
     if (max === undefined) return body;
 
-    // Count after decompression, so small gzip bodies cannot unpack to huge ones
     let size = 0;
     const limit = new Transform({
       transform(chunk, encoding, cb) {
@@ -240,13 +229,40 @@ export class Body {
   }
 
   async _consumeBody(): Promise<Uint8Array[]> {
+    const body = this._decompressedStream();
+    const max = this.maxMessageSize ?? Infinity;
+
+    // Another stream just to count would be a lot slower for small bodies
     const chunks: Uint8Array[] = [];
+    let size = 0;
     return await new Promise((resolve, reject) => {
-      this.createReadStream()
-        .on('data', chunk => chunks.push(Buffer.from(chunk)))
+      body
+        .on('data', chunk => {
+          size += chunk.length;
+          if (size > max) {
+            body.pause();
+            reject(messageTooLarge());
+          } else {
+            chunks.push(Buffer.from(chunk));
+          }
+        })
         .on('error', reject)
         .on('end', () => resolve(chunks));
     });
+  }
+
+  // The size has to be checked again after decompression, so small gzip bodies cannot unpack to huge ones
+  _decompressedStream(): Readable {
+    const stream = this._stream;
+    if (stream.readableEnded === true) throw new Error('Request body has already been consumed');
+
+    const max = this.maxMessageSize;
+    if (max !== undefined && parseInt(this.get('Content-Length') ?? '0') > max) throw messageTooLarge();
+    if (this.autoDecompress === false || this.get('content-encoding') !== 'gzip') return stream;
+
+    const gunzip = zlib.createGunzip();
+    stream.on('error', error => gunzip.destroy(error));
+    return stream.pipe(gunzip);
   }
 
   _formIterator(options?: UploadOptions): FormIterator {

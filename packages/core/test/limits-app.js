@@ -77,6 +77,10 @@ test('Limits app', async t => {
     (await ua.postOk('/large', {body: gzipSync('hello'), headers: {'Content-Encoding': 'gzip'}}))
       .statusIs(200)
       .bodyIs('hello');
+    (await ua.postOk('/large', {body: gzipSync('a'.repeat(100)), headers: {'Content-Encoding': 'gzip'}}))
+      .statusIs(200)
+      .bodyIs('a'.repeat(100));
+    (await ua.postOk('/large', {body: gzipSync('a'.repeat(101)), headers: {'Content-Encoding': 'gzip'}})).statusIs(413);
   });
 
   await t.test('Form exceeds limit', async () => {
