@@ -221,6 +221,22 @@ $ npm run check
 $ npm test
 ```
 
+The most commonly used types can be imported from `@mojojs/core`. Most of the time they will be inferred, but you will
+need them for code in separate files, like `MojoContext` for controllers, and `MojoApp` for plugins.
+
+```ts
+import type {MojoApp, MojoContext} from '@mojojs/core';
+
+export default function greetPlugin(app: MojoApp): void {
+  app.addHelper('greet', async (ctx: MojoContext, name: string) => {
+    await ctx.render({text: `Hello ${name}!`});
+  });
+}
+```
+
+Values in `app.config` are of type `any`, since they can come from a configuration file. With stricter linter rules you
+might have to add a type yourself, like `app.secrets = app.config.secrets as string[]`.
+
 However, the use of TypeScript is completely optional, and for the rest if this guide we will stick with plain old
 JavaScript.
 
