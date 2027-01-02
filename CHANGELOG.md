@@ -10,8 +10,8 @@ All packages in this repository are released together with the same version and 
   * Improved performance of forms, and reading request bodies with methods like `ctx.req.json()`.
   * Improved routing performance for paths that are not in the cache, and for applications that use conditions.
   * Improved performance of inline templates, and templates with many escaped expressions.
-  * Improved performance of JSON, YAML and template rendering. The results are now strings, so `send:before` hooks no longer
-    receive `Buffer` objects for them, and template engines can also return strings.
+  * Improved performance of JSON, YAML and template rendering. The results are now strings, so `send:before` hooks no
+    longer receive `Buffer` objects for them, and template engines can also return strings.
   * Improved performance of sessions.
   * Improved performance of small static files. They are no longer streamed, so `send:before` hooks now receive a `Buffer`
     object for files of up to 64 KiB.
@@ -19,8 +19,10 @@ All packages in this repository are released together with the same version and 
 ### Bug Fixes
 
   * Fixed a security issue where clients could crash the server by closing the connection while uploading a file to an
-    action that uses `ctx.params()` or `ctx.req.form()`. Both also never resolved if the form contained files that had not
-    been processed with `ctx.req.files()` before.
+    action that uses `ctx.params()` or `ctx.req.form()`, or one that uses `ctx.req.files()` and does not read the file
+    right away.
+  * Fixed `ctx.params()` and `ctx.req.form()`, which never resolved if the form contained files that had not been
+    processed with `ctx.req.files()` before.
   * Fixed cluster mode, where the primary process and its workers kept running forever after they had been told to stop.
   * Fixed `route.suggestedMethod()` for nested routes, which could return a method that is not allowed by all of them, and
     made `ctx.tags.formFor()` generate forms that did not work.

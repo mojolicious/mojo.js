@@ -322,6 +322,33 @@ test('CGI', async t => {
     await assert.rejects(request(file.slice(0, -2)).form(), /Unexpected end of form/);
   });
 
+  await t.test('Truncated files', async () => {
+    const upload = async fn => {
+      const req = CGI.envToRequest(
+        {CONTENT_TYPE: 'multipart/form-data; boundary=x', HTTP_HOST: 'localhost', REQUEST_METHOD: 'POST'},
+        Stream.Readable.from(['--x\r\nContent-Disposition: form-data; name="a"; filename="a.txt"\r\n\r\nb'])
+      );
+      for await (const {file} of req.files()) await fn(file);
+    };
+
+    // Read, ignored, and read after the error
+    await assert.rejects(
+      upload(file => file.toArray()),
+      /Unexpected end of form/
+    );
+    await assert.rejects(
+      upload(file => file.resume()),
+      /Unexpected end of form/
+    );
+    await assert.rejects(
+      upload(async file => {
+        await util.sleep(10);
+        await file.toArray();
+      }),
+      /Unexpected end of form/
+    );
+  });
+
   await t.test('Unknown upload options', async () => {
     const body = '--x\r\nContent-Disposition: form-data; name="a"; filename="/b/c.txt"\r\n\r\nd\r\n--x--\r\n';
     const req = CGI.envToRequest(

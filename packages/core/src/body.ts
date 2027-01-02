@@ -269,6 +269,8 @@ export class Body {
     const ac = new AbortController();
     const parser = this._parseForm(options);
     parser.on('close', () => ac.abort());
+    // Files nobody is reading (yet) would otherwise cause an uncaught exception if the connection gets closed
+    parser.on('file', (name: string, file: Readable) => file.on('error', () => {}));
     return on(parser, 'file', {signal: ac.signal}) as FormIterator;
   }
 
